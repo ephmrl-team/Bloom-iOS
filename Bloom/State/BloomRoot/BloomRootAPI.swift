@@ -58,11 +58,13 @@ final class BloomRootAPI: BloomAPI {
     }
 
     func searchUsers(query: String) async throws -> Data {
-        throw BloomAPIError.notConnected
+        let users = try await client.searchUsers(query: query)
+        return try BloomRootJSON.makeEncoder().encode(users)
     }
 
     func user(id: String) async throws -> Data {
-        throw BloomAPIError.notConnected
+        let user = try await client.getUser(id: id)
+        return try BloomRootJSON.makeEncoder().encode(user)
     }
 
     func createChat(with user: User) async throws -> Data {

@@ -12,6 +12,8 @@ struct NewMessageView: View {
 
     @State private var users: [User] = []
     @State private var loadFailed = false
+    @State private var isSearching = false
+    @State private var searchText = ""
 
     var body: some View {
         NavigationStack {
@@ -41,15 +43,30 @@ struct NewMessageView: View {
                 }
                 .topVariableBlur()
                 .bottomSafeAreaGradient()
-                .task {
+                .searchable(
+                    text: $searchText,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("Search people")
+                )
+                .task(id: searchText) {
                     await loadUsers()
                 }
         }
     }
 
+    private var query: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     @ViewBuilder
     private var content: some View {
-        if loadFailed {
+        if query.isEmpty {
+            ContentUnavailableView {
+                Label("Find people", systemImage: "magnifyingglass")
+            } description: {
+                Text("Start typing a name to search.")
+            }
+        } else if loadFailed {
             ContentUnavailableView {
                 Label("Couldn't load people", systemImage: "wifi.exclamationmark")
             } description: {
@@ -58,6 +75,16 @@ struct NewMessageView: View {
                 Button("Try again") {
                     Task { await loadUsers() }
                 }
+            }
+        } else if isSearching {
+            ProgressView()
+                .controlSize(.large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if users.isEmpty {
+            ContentUnavailableView {
+                Label("No people found", systemImage: "person.crop.circle.badge.questionmark")
+            } description: {
+                Text("Try a different search.")
             }
         } else {
             List(users, id: \.id) { user in
@@ -74,13 +101,33 @@ struct NewMessageView: View {
     }
 
     private func loadUsers() async {
-        do {
-            users = try await bloomManager.searchUsers("")
+        guard !query.isEmpty else {
+            users = []
             loadFailed = false
+            isSearching = false
+            return
+        }
+
+        isSearching = true
+        loadFailed = false
+
+        do {
+            try await Task.sleep(for: .milliseconds(250))
+        } catch {
+            return
+        }
+
+        do {
+            let result = try await bloomManager.searchUsers(query)
+            guard !Task.isCancelled else { return }
+            users = result
+            loadFailed = false
+            isSearching = false
         } catch {
             guard !Task.isCancelled else { return }
             Logger.bloom.error("user list load failed: \(error, privacy: .public)")
             loadFailed = true
+            isSearching = false
         }
     }
 
