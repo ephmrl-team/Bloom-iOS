@@ -25,9 +25,8 @@ enum AppMode: String {
             {
                 return mode
             }
-            // A launch argument only survives an Xcode launch. Debug builds default to mock
-            // so the app still has a backend after it is reopened from the home screen.
-            return .mock
+            // Mock is opt-in: a Debug build without the flag talks to the real backend.
+            return .dev
         #else
             return .release
         #endif

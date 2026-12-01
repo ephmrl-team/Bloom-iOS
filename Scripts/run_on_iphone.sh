@@ -2,8 +2,7 @@
 #
 # Build, install and launch Bloom on the iPhone connected by USB.
 # Usage: ./Scripts/run_on_iphone.sh [--debug|--release] [--launch-arg <arg>]... [--launch-args "<args>"]
-#   BLOOM_LAUNCH_ARGS="-AppMode=mock" ./Scripts/run_on_iphone.sh
-#   ./Scripts/run_on_iphone.sh --launch-arg -AppMode=mock --launch-arg -MockScenario=large
+#   BLOOM_LAUNCH_ARGS="-AppleLanguages (en)" ./Scripts/run_on_iphone.sh
 #
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,7 +26,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         -h | --help)
-            sed -n '2,7p' "$0"
+            sed -n '2,6p' "$0"
             exit 0
             ;;
         *)
