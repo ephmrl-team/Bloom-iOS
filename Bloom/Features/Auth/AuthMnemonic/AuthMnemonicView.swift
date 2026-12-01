@@ -57,10 +57,10 @@ struct AuthMnemonicView: View {
         .scrollEdgeEffectHidden(true, for: .all)
         .topVariableBlur()
         .ignoresSafeArea(.container, edges: .bottom)
-        .alert("Login Error", isPresented: $showErrorAlert) {
+        .alert("Could Not Sign In", isPresented: $showErrorAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Invalid mnemonic phrase. Please make sure all words are correct.")
+            Text("We couldn't sign in with this phrase. Check the words or make sure the account exists.")
         }
     }
 

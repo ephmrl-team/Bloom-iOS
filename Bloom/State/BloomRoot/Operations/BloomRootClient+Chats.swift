@@ -6,17 +6,14 @@ extension BloomRootClient {
         let data = try await run { client in
             let sdkRequest = ClientCreateChatRequest()
             sdkRequest.userID = request.userId
-            sdkRequest.mlKem768PublicKey = request.mlKem768PublicKey
-            sdkRequest.x448PublicKey = request.x448PublicKey
-            sdkRequest.ed448PublicKey = request.ed448PublicKey
-            return try client.createChat(sdkRequest)
+            return try client.createChat(nil, receiverUser: sdkRequest)
         }
         return try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: data)
     }
 
     func getChats() async throws -> [ChatResponse] {
         let data = try await run { client in
-            try client.getChats()
+            try client.getChats(nil)
         }
         return try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
     }

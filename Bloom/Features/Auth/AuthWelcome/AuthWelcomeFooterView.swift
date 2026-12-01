@@ -109,7 +109,7 @@ struct AuthWelcomeFooterView: View {
             task?.cancel()
         }
         .alert(
-            failure == .login ? "Login Error" : "Registration Error",
+            failure == .login ? "Could Not Sign In" : "Could Not Create Account",
             isPresented: $isFailurePresented
         ) {
             if failure == .login {
@@ -121,9 +121,9 @@ struct AuthWelcomeFooterView: View {
             Button("OK", role: .cancel) {}
         } message: {
             if failure == .login {
-                Text("Could not sign in with the saved key. Use your phrase instead.")
+                Text("The saved iCloud key could not be used. Try your recovery phrase.")
             } else {
-                Text("Failed to register. Please check your internet connection and try again.")
+                Text("We couldn't create your account. Check your internet connection and try again.")
             }
         }
     }

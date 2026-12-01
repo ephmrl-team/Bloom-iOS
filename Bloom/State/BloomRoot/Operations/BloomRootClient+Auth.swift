@@ -4,7 +4,7 @@ import Foundation
 extension BloomRootClient {
     func register() async throws -> RegisterResult {
         try await run { client in
-            let result = try client.register()
+            let result = try client.register(nil as ClientCancelToken?)
             return RegisterResult(
                 userJSON: result.userJSON,
                 rawRecoveryKey: result.rawRecoveryKey
@@ -14,7 +14,7 @@ extension BloomRootClient {
 
     func login(rawRecoveryKey: String) async throws -> LoginResult {
         try await run { client in
-            let result = try client.login(rawRecoveryKey)
+            let result = try client.login(nil, rawRecoveryKey: rawRecoveryKey)
             return LoginResult(userJSON: result.userJSON)
         }
     }
@@ -28,7 +28,7 @@ extension BloomRootClient {
 
     func updateCredentials(userJSON: Data) async throws {
         try await run { client in
-            try client.updateCredentialsUserJSON(userJSON)
+            _ = try client.updateCredentialsUserJSON(userJSON)
         }
     }
 

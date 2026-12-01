@@ -19,7 +19,7 @@
 
         func initialize() throws {}
 
-        func restoreSession() throws -> Data? {
+        func restoreSession() async throws -> Data? {
             nil
         }
 

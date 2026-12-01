@@ -41,9 +41,9 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 
 ## Security
 
-- Never log, print, sync or paste secrets: mnemonic, keys, tokens, message bodies.
-- Keychain writes set `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, never `kSecAttrSynchronizable`,
-  and return typed errors instead of swallowing them.
+- Never log, print or paste secrets; only the recovery key may sync via the dedicated iCloud Keychain store.
+- Keychain writes use `ThisDeviceOnly` locally; the iCloud recovery key uses `WhenUnlocked` and
+  `kSecAttrSynchronizable`, with typed errors instead of swallowing them.
 - ATS stays on. No new permissions, SDKs, endpoints or entitlements without asking first.
 - Do not weaken Keychain or biometric handling, and do not claim protections the code does not implement.
 

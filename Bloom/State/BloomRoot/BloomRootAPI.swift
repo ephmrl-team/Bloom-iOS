@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 @MainActor
 final class BloomRootAPI: BloomAPI {
@@ -6,6 +7,8 @@ final class BloomRootAPI: BloomAPI {
     var onUserUpdate: (@MainActor (User) -> Void)?
 
     private let client: BloomRootClient
+    private var chatsObserver: BloomRootChatsObserver?
+    private var userObserver: BloomRootUserObserver?
 
     init(client: BloomRootClient) {
         self.client = client
@@ -15,16 +18,29 @@ final class BloomRootAPI: BloomAPI {
         try client.initialize()
     }
 
-    func restoreSession() throws -> Data? {
-        throw BloomAPIError.notConnected
+    func restoreSession() async throws -> Data? {
+        try await client.restoreSession().userJSON
     }
 
     func register() async throws -> (recoveryPhrase: String?, userJSON: Data) {
-        throw BloomAPIError.notConnected
+        let result = try await client.register()
+        guard let userJSON = result.userJSON else {
+            throw BloomAPIError.missingPayload
+        }
+
+        saveRecoveryKey(result.rawRecoveryKey)
+        return (try? MnemonicPhrase.phrase(fromRawKey: result.rawRecoveryKey), userJSON)
     }
 
     func login(recoveryKey: String) async throws -> Data {
-        throw BloomAPIError.notConnected
+        let rawKey = try MnemonicPhrase.rawKey(from: recoveryKey)
+        let result = try await client.login(rawRecoveryKey: rawKey)
+        guard let userJSON = result.userJSON else {
+            throw BloomAPIError.missingPayload
+        }
+
+        saveRecoveryKey(rawKey)
+        return userJSON
     }
 
     func messages(chatID: Int) async throws -> Data {
@@ -48,20 +64,55 @@ final class BloomRootAPI: BloomAPI {
     }
 
     func savedRecoveryKey() -> String? {
-        nil
+        ICloudKeychain.read()
     }
 
     func recoveryPhrase() -> String? {
-        nil
+        guard let rawKey = ICloudKeychain.read() else { return nil }
+        return try? MnemonicPhrase.phrase(fromRawKey: rawKey)
     }
 
-    func clearCredentials() {}
+    func clearCredentials() {
+        client.clearCredentials()
+    }
 
-    func startSync() {}
+    func startSync() {
+        guard chatsObserver == nil else { return }
 
-    func stopSync() {}
+        let observer = BloomRootChatsObserver { [weak self] data in
+            self?.onChatsUpdate?(data)
+        }
+        chatsObserver = observer
+        client.registerChatsListener(observer)
+        client.startChatsSync()
+    }
 
-    func startUserUpdates() {}
+    func stopSync() {
+        client.stopChatsSync()
+        client.unregisterChatsListener()
+        chatsObserver = nil
+    }
 
-    func stopUserUpdates() {}
+    func startUserUpdates() {
+        guard userObserver == nil else { return }
+
+        let observer = BloomRootUserObserver { [weak self] user in
+            self?.onUserUpdate?(user)
+        }
+        userObserver = observer
+        client.registerUserListener(observer)
+    }
+
+    func stopUserUpdates() {
+        client.unregisterUserListener()
+        userObserver = nil
+    }
+
+    private func saveRecoveryKey(_ rawKey: String) {
+        do {
+            try ICloudKeychain.save(rawKey)
+        } catch {
+            Logger.bloom.error("icloud keychain save failed: \(error, privacy: .public)")
+        }
+    }
 }

@@ -2205,6 +2205,86 @@
           }
         }
       }
+    },
+    "Could Not Sign In" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Sign In"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось войти"
+          }
+        }
+      }
+    },
+    "Could Not Create Account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Create Account"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось создать аккаунт"
+          }
+        }
+      }
+    },
+    "The saved iCloud key could not be used. Try your recovery phrase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved iCloud key could not be used. Try your recovery phrase."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось использовать сохранённый ключ iCloud. Попробуйте войти по фразе."
+          }
+        }
+      }
+    },
+    "We couldn't create your account. Check your internet connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't create your account. Check your internet connection and try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось создать аккаунт. Проверьте подключение к интернету и попробуйте снова."
+          }
+        }
+      }
+    },
+    "We couldn't sign in with this phrase. Check the words or make sure the account exists." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't sign in with this phrase. Check the words or make sure the account exists."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось войти с этой фразой. Проверьте слова или убедитесь, что аккаунт существует."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

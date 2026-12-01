@@ -48,13 +48,14 @@ final class BloomManager {
             return
         }
 
-        restoreSession()
+        await restoreSession()
+
         startup = .ready
     }
 
     /// A missing or expired session is a normal state: the app opens on the welcome screen.
-    private func restoreSession() {
-        guard let data = try? backend.restoreSession() else { return }
+    private func restoreSession() async {
+        guard let data = try? await backend.restoreSession() else { return }
 
         do {
             let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)

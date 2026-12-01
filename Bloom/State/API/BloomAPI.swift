@@ -11,7 +11,7 @@ protocol BloomAPI: AnyObject {
     var onUserUpdate: (@MainActor (User) -> Void)? { get set }
 
     func initialize() throws
-    func restoreSession() throws -> Data?
+    func restoreSession() async throws -> Data?
     func register() async throws -> (recoveryPhrase: String?, userJSON: Data)
     func login(recoveryKey: String) async throws -> Data
     func messages(chatID: Int) async throws -> Data

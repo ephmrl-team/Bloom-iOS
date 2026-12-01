@@ -34,7 +34,16 @@ review() { # description, pattern, paths...
 check "print() in app code"                          '\bprint\('                     Bloom
 check "NSLog in app code"                            '\bNSLog\('                     Bloom
 check "arbitrary loads / ATS exceptions"             'NSAllowsArbitraryLoads|NSExceptionDomains' Bloom Bloom.xcodeproj
-check "iCloud-synced keychain items"                 'kSecAttrSynchronizable.*(true|kCFBooleanTrue)' Bloom
+# The recovery key is intentionally stored in iCloud Keychain (E2EE) so the user
+# can sign in on another device. This is the only allowed synchronizable item.
+icloud_sync_hits=$(grep -rnE --include='*.swift' --include='*.m' --include='*.h' -- \
+    'kSecAttrSynchronizable.*(true|kCFBooleanTrue)' Bloom 2>/dev/null \
+    | grep -v '^Bloom/Helpers/ICloudKeychain.swift:')
+if [ -n "$icloud_sync_hits" ]; then
+    echo "SECURITY CHECK FAILED: iCloud-synced keychain items"
+    echo "$icloud_sync_hits"
+    fail=1
+fi
 check "force try / force cast in app code"           'try!|[^a-zA-Z]as!\s'           Bloom
 check "secrets-looking literals"                     '(api[_-]?key|secret|token|password)[[:space:]]*[:=][[:space:]]*"[^"]+"' Bloom
 

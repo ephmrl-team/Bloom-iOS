@@ -8,8 +8,8 @@ struct BloomRootConfiguration: Sendable {
 
     static func production() throws -> BloomRootConfiguration {
         BloomRootConfiguration(
-            baseURL: "https://api.bloomapp.pw",
-            websocketURL: "wss://api.bloomapp.pw/ws",
+            baseURL: "https://api.thebloom.pw",
+            websocketURL: "wss://api.thebloom.pw/ws",
             storagePath: try BloomRootStorage.databaseDirectory(),
             encryptionKey: try BloomRootStorage.databaseKey()
         )
