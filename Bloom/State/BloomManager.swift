@@ -26,6 +26,8 @@ final class BloomManager {
     private(set) var isConnected = false
 
     @ObservationIgnored private let backend: any BloomAPI
+    private var nextPendingChatID = -1
+    private var pendingChats: [Int: ChatResponse] = [:]
 
     init(backend: any BloomAPI) {
         self.backend = backend
@@ -131,21 +133,44 @@ final class BloomManager {
     }
 
     func openChat(with user: User) async -> Int? {
-        do {
-            let payload = try await backend.createChat(with: user)
-            let chat = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
-            if !conversations.contains(where: { $0.id == chat.id }) {
-                conversations.insert(chat, at: 0)
-            }
-            return chat.id
-        } catch {
-            Logger.bloom.error("chat creation failed: \(error, privacy: .public)")
-            return nil
+        if let existing = conversations.first(where: { $0.recipient?.id == user.id }) {
+            return existing.id
         }
+        if let pending = pendingChats.values.first(where: { $0.recipient?.id == user.id }) {
+            return pending.id
+        }
+
+        let tempID = nextPendingChatID
+        nextPendingChatID -= 1
+        let rawChat = RawChat(
+            id: tempID,
+            members: [user],
+            handshake: nil,
+            title: nil,
+            type: "direct",
+            createdAt: .now
+        )
+        let chat = ChatResponse(rawChat: rawChat, me: currentUser, recipient: user)
+        pendingChats[tempID] = chat
+        return tempID
     }
 
     func makeMessagesStore(chatID: Int) -> MessagesStore {
-        MessagesStore(chatID: chatID, backend: backend, currentUserID: currentUser?.id ?? "")
+        let chat = conversations.first { $0.id == chatID } ?? pendingChats[chatID]
+        return MessagesStore(
+            chatID: chatID,
+            chat: chat,
+            pendingRecipient: chatID < 0 ? chat?.recipient : nil,
+            backend: backend,
+            currentUserID: currentUser?.id ?? "",
+            onChatCreated: { [weak self] oldID, created in
+                guard let self else { return }
+                pendingChats.removeValue(forKey: oldID)
+                if !conversations.contains(where: { $0.id == created.id }) {
+                    conversations.insert(created, at: 0)
+                }
+            }
+        )
     }
 
     func logout() {
@@ -155,6 +180,8 @@ final class BloomManager {
         conversations = []
         currentUser = nil
         hasChatListError = false
+        nextPendingChatID = -1
+        pendingChats = [:]
     }
 
     private func setupSession(user: User) {

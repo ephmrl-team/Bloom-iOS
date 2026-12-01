@@ -50,11 +50,12 @@ final class BloomRootAPI: BloomAPI {
     }
 
     func messages(chatID: Int) async throws -> Data {
-        throw BloomAPIError.notConnected
+        Data("[]".utf8)
     }
 
     func sendMessage(chatID: Int, content: String) async throws -> Data {
-        throw BloomAPIError.notConnected
+        let message = try await client.sendMessage(chatID: chatID, content: content)
+        return try BloomRootJSON.makeEncoder().encode(message)
     }
 
     func searchUsers(query: String) async throws -> Data {
@@ -68,7 +69,8 @@ final class BloomRootAPI: BloomAPI {
     }
 
     func createChat(with user: User) async throws -> Data {
-        throw BloomAPIError.notConnected
+        let chat = try await client.createChat(CreateChatRequest(userId: user.id))
+        return try BloomRootJSON.makeEncoder().encode(chat)
     }
 
     func savedRecoveryKey() -> String? {

@@ -33,26 +33,43 @@ final class MessagesStore {
     private(set) var loadFailed = false
     var lastSeenId: Int = 0
 
-    private let chatID: Int
+    private(set) var chatID: Int
+    private(set) var chat: ChatResponse?
     private let backend: (any BloomAPI)?
     private let currentUserID: String
+    private var pendingRecipient: User?
+    private let onChatCreated: (@MainActor (Int, ChatResponse) -> Void)?
     /// Pending rows count down from -1, so no scan of `data` is needed per send.
     private var nextPendingID = -1
 
-    init(chatID: Int, backend: any BloomAPI, currentUserID: String) {
+    init(
+        chatID: Int,
+        chat: ChatResponse? = nil,
+        pendingRecipient: User? = nil,
+        backend: any BloomAPI,
+        currentUserID: String,
+        onChatCreated: (@MainActor (Int, ChatResponse) -> Void)? = nil
+    ) {
         self.chatID = chatID
+        self.chat = chat
+        self.pendingRecipient = pendingRecipient
         self.backend = backend
         self.currentUserID = currentUserID
+        self.onChatCreated = onChatCreated
     }
 
     /// Empty store for previews.
     init() {
         chatID = 0
+        chat = nil
+        pendingRecipient = nil
         backend = nil
         currentUserID = ""
+        onChatCreated = nil
     }
 
     func load() async {
+        guard chatID >= 0 else { return }
         guard let backend else { return }
 
         isLoading = true
@@ -91,6 +108,16 @@ final class MessagesStore {
 
         Task {
             do {
+                if chatID < 0, let recipient = pendingRecipient {
+                    let payload = try await backend.createChat(with: recipient)
+                    let created = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
+                    let oldID = chatID
+                    chatID = created.id
+                    chat = created
+                    pendingRecipient = nil
+                    onChatCreated?(oldID, created)
+                }
+
                 let payload = try await backend.sendMessage(chatID: chatID, content: body)
                 let message = try BloomRootJSON.makeDecoder().decode(
                     DecryptedMessageWithReply.self,

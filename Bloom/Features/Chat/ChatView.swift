@@ -21,7 +21,7 @@ struct ChatView: View {
     @State private var bottomSpacerID = UUID()
 
     private var chat: ChatResponse? {
-        bloomManager.conversations.first { $0.id == chatId }
+        store?.chat ?? bloomManager.conversations.first { $0.id == chatId }
     }
 
     var body: some View {
