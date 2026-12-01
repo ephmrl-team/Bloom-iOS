@@ -45,4 +45,14 @@ enum BloomRootStorage {
         }
         return key
     }
+
+    /// Drops the local database files but keeps the Keychain key. Used when a database written by
+    /// an older build cannot be opened: the cache is rebuilt on the next launch.
+    static func resetDatabase() throws {
+        let directory = try databaseDirectory()
+        let manager = FileManager.default
+        for name in try manager.contentsOfDirectory(atPath: directory) {
+            try manager.removeItem(atPath: (directory as NSString).appendingPathComponent(name))
+        }
+    }
 }

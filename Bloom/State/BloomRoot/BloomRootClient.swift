@@ -1,4 +1,4 @@
-@preconcurrency import BloomKit
+@preconcurrency import BloomRoot
 import Foundation
 
 @MainActor
@@ -24,7 +24,16 @@ final class BloomRootClient {
         do {
             try client.initialize()
         } catch {
-            throw BloomRootError.initializationFailed(error)
+            guard BloomRootError.isDatabaseFailure(error) else {
+                throw BloomRootError.initializationFailed(error)
+            }
+            // The database was written by an older build: recreate it once instead of refusing to start.
+            try BloomRootStorage.resetDatabase()
+            do {
+                try client.initialize()
+            } catch {
+                throw BloomRootError.initializationFailed(error)
+            }
         }
 
         isInitialized = true

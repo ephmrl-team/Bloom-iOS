@@ -7,6 +7,13 @@ enum BloomRootError: LocalizedError {
     case missingPayload
     case initializationFailed(Error)
 
+    /// The SDK reports SQLite problems as plain text: a database from an older build fails
+    /// while creating the schema instead of opening.
+    nonisolated static func isDatabaseFailure(_ error: Error) -> Bool {
+        let text = error.localizedDescription.lowercased()
+        return text.contains("sqlite") || text.contains("schema") || text.contains("database")
+    }
+
     var errorDescription: String? {
         switch self {
         case .missingStorage:
