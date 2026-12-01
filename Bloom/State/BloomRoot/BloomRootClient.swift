@@ -1,4 +1,4 @@
-import BloomKit
+@preconcurrency import BloomKit
 import Foundation
 
 @MainActor
@@ -28,5 +28,12 @@ final class BloomRootClient {
         }
 
         isInitialized = true
+    }
+
+    func run<T: Sendable>(_ operation: @escaping @Sendable (ClientBloomClient) throws -> T) async throws -> T {
+        let client = client
+        return try await Task.detached(priority: .userInitiated) { @Sendable in
+            try operation(client)
+        }.value
     }
 }
