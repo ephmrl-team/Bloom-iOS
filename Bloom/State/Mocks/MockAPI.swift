@@ -42,10 +42,15 @@
             return try MockData.encoded(MockData.me)
         }
 
-        func messages(chatID: Int) async throws -> Data {
+        func messages(chatID: Int, beforeID: Int, sourceType _: String) async throws -> Data {
             try await Task.sleep(for: latency)
             try failIfNeeded()
-            return try MockData.encoded(messages(for: chatID))
+
+            let all = messages(for: chatID)
+            let page = beforeID > 0
+                ? Array(all.filter { $0.id < beforeID }.suffix(20))
+                : Array(all.suffix(20))
+            return try MockData.encoded(page)
         }
 
         func sendMessage(chatID: Int, content: String) async throws -> Data {

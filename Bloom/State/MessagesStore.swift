@@ -30,7 +30,9 @@ final class MessagesStore {
     private(set) var data: Deque<MessageItem> = []
     private(set) var appearingMessageIDs: Set<UUID> = []
     private(set) var isLoading = false
+    private(set) var isLoadingOlder = false
     private(set) var loadFailed = false
+    private(set) var hasMore = false
     var lastSeenId: Int = 0
 
     private(set) var chatID: Int
@@ -39,6 +41,7 @@ final class MessagesStore {
     private let currentUserID: String
     private var pendingRecipient: User?
     private let onChatCreated: (@MainActor (Int, ChatResponse) -> Void)?
+    private let onMessageSent: (@MainActor (Int, DecryptedMessageWithReply) -> Void)?
     /// Pending rows count down from -1, so no scan of `data` is needed per send.
     private var nextPendingID = -1
 
@@ -48,7 +51,8 @@ final class MessagesStore {
         pendingRecipient: User? = nil,
         backend: any BloomAPI,
         currentUserID: String,
-        onChatCreated: (@MainActor (Int, ChatResponse) -> Void)? = nil
+        onChatCreated: (@MainActor (Int, ChatResponse) -> Void)? = nil,
+        onMessageSent: (@MainActor (Int, DecryptedMessageWithReply) -> Void)? = nil
     ) {
         self.chatID = chatID
         self.chat = chat
@@ -56,6 +60,7 @@ final class MessagesStore {
         self.backend = backend
         self.currentUserID = currentUserID
         self.onChatCreated = onChatCreated
+        self.onMessageSent = onMessageSent
     }
 
     /// Empty store for previews.
@@ -66,6 +71,7 @@ final class MessagesStore {
         backend = nil
         currentUserID = ""
         onChatCreated = nil
+        onMessageSent = nil
     }
 
     func load() async {
@@ -74,13 +80,28 @@ final class MessagesStore {
 
         isLoading = true
         loadFailed = false
+        hasMore = false
         defer { isLoading = false }
 
-        // Demo hold: keeps the skeleton on screen long enough to read.
-        try? await Task.sleep(for: .milliseconds(1000))
+        do {
+            let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")
+            let messages = try BloomRootJSON.makeDecoder().decode(
+                [DecryptedMessageWithReply].self,
+                from: payload
+            )
+            if !messages.isEmpty {
+                data = Deque(
+                    messages
+                        .sorted { $0.id < $1.id }
+                        .map { MessageItem($0, currentUserID: currentUserID) }
+                )
+            }
+        } catch {
+            Logger.bloom.error("cached messages load failed: \(error, privacy: .public)")
+        }
 
         do {
-            let payload = try await backend.messages(chatID: chatID)
+            let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
             let messages = try BloomRootJSON.makeDecoder().decode(
                 [DecryptedMessageWithReply].self,
                 from: payload
@@ -90,9 +111,46 @@ final class MessagesStore {
                     .sorted { $0.id < $1.id }
                     .map { MessageItem($0, currentUserID: currentUserID) }
             )
+            hasMore = messages.count >= 20
         } catch {
-            loadFailed = true
+            if data.isEmpty {
+                loadFailed = true
+            }
             Logger.bloom.error("messages load failed: \(error, privacy: .public)")
+        }
+    }
+
+    func loadOlder() async {
+        guard let backend, chatID >= 0, !isLoading, !isLoadingOlder, hasMore,
+              let oldestID = data.first?.id, oldestID > 0
+        else {
+            return
+        }
+
+        isLoadingOlder = true
+        defer { isLoadingOlder = false }
+
+        do {
+            let payload = try await backend.messages(
+                chatID: chatID,
+                beforeID: oldestID,
+                sourceType: "auto"
+            )
+            let messages = try BloomRootJSON.makeDecoder().decode(
+                [DecryptedMessageWithReply].self,
+                from: payload
+            )
+            let existing = Set(data.map(\.id))
+            let older = messages
+                .filter { !existing.contains($0.id) }
+                .sorted { $0.id < $1.id }
+            if messages.count < 20 || older.isEmpty {
+                hasMore = false
+            }
+            guard !older.isEmpty else { return }
+            data.prepend(contentsOf: older.map { MessageItem($0, currentUserID: currentUserID) })
+        } catch {
+            Logger.bloom.error("older messages load failed: \(error, privacy: .public)")
         }
     }
 
@@ -127,6 +185,7 @@ final class MessagesStore {
                     let item = MessageItem(message, currentUserID: currentUserID, renderID: data[index].renderID)
                     data[index] = item
                 }
+                onMessageSent?(chatID, message)
             } catch {
                 appearingMessageIDs.remove(item.renderID)
                 data.removeAll { $0.id == pendingID }

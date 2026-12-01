@@ -144,6 +144,15 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    if store.hasMore, !store.data.isEmpty {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .onAppear {
+                                Task { await store.loadOlder() }
+                            }
+                    }
+
                     ForEach(store.data, id: \.renderID) { item in
                         messageRow(item, seenID: seenID, store: store)
                     }

@@ -169,6 +169,17 @@ final class BloomManager {
                 if !conversations.contains(where: { $0.id == created.id }) {
                     conversations.insert(created, at: 0)
                 }
+            },
+            onMessageSent: { [weak self] chatID, message in
+                guard let self,
+                      let index = conversations.firstIndex(where: { $0.id == chatID })
+                else {
+                    return
+                }
+
+                conversations[index].lastMessage = message
+                let chat = conversations.remove(at: index)
+                conversations.insert(chat, at: 0)
             }
         )
     }

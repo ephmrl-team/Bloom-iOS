@@ -49,8 +49,20 @@ final class BloomRootAPI: BloomAPI {
         return userJSON
     }
 
-    func messages(chatID: Int) async throws -> Data {
-        Data("[]".utf8)
+    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data {
+        do {
+            let messages = try await client.loadMessages(
+                chatID: chatID,
+                beforeID: beforeID,
+                sourceType: sourceType
+            )
+            return try BloomRootJSON.makeEncoder().encode(messages)
+        } catch {
+            if Self.isNotFound(error) {
+                return Data("[]".utf8)
+            }
+            throw error
+        }
     }
 
     func sendMessage(chatID: Int, content: String) async throws -> Data {

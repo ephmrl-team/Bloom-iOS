@@ -2,6 +2,24 @@
 import Foundation
 
 extension BloomRootClient {
+    func loadMessages(
+        chatID: Int,
+        beforeID: Int = 0,
+        sourceType: String = "auto"
+    ) async throws -> [DecryptedMessageWithReply] {
+        let data = try await run { client in
+            try client.loadMessagesJSON(nil, sourceType: sourceType, chatID: chatID, beforeID: beforeID)
+        }
+        return try BloomRootJSON.makeDecoder().decode([DecryptedMessageWithReply].self, from: data)
+    }
+
+    func syncMessages(chatID: Int, afterID: Int = 0) async throws -> [DecryptedMessageWithReply] {
+        let data = try await run { client in
+            try client.syncMessagesJSON(nil, chatID: chatID, afterID: afterID)
+        }
+        return try BloomRootJSON.makeDecoder().decode([DecryptedMessageWithReply].self, from: data)
+    }
+
     func sendMessage(
         chatID: Int,
         replyToID: Int = -1,
