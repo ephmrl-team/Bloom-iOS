@@ -143,27 +143,8 @@ struct ChatView: View {
     private func messageScroll(_ store: MessagesStore, seenID: Int) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    if store.hasMore, !store.data.isEmpty {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .onAppear {
-                                Task { await store.loadOlder() }
-                            }
-                    }
-
-                    ForEach(store.data, id: \.renderID) { item in
-                        messageRow(item, seenID: seenID, store: store)
-                    }
-
-                    ChatMessageKeyboardHold()
-
-                    Color.clear
-                        .frame(height: 1)
-                        .id(bottomSpacerID)
-                }
-                .padding(.top, topInset)
+                messageStack(store, seenID: seenID)
+                    .padding(.top, topInset)
             }
             // Anchored here too: after a push the outer anchor can land before the inset settles.
             .defaultScrollAnchor(.bottom)
@@ -179,6 +160,29 @@ struct ChatView: View {
         }
     }
 
+    private func messageStack(_ store: MessagesStore, seenID: Int) -> some View {
+        LazyVStack(spacing: 0) {
+            if store.hasMore, !store.data.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .onAppear {
+                        Task { await store.loadOlder() }
+                    }
+            }
+
+            ForEach(store.data, id: \.renderID) { item in
+                messageRow(item, seenID: seenID, store: store)
+            }
+
+            ChatMessageKeyboardHold()
+
+            Color.clear
+                .frame(height: 1)
+                .id(bottomSpacerID)
+        }
+    }
+
     private func scrollOnNewMessages(
         proxy: ScrollViewProxy,
         store: MessagesStore,
@@ -186,9 +190,13 @@ struct ChatView: View {
         newCount: Int
     ) {
         guard newCount > oldCount, isAtBottom || store.data.last?.me == true else { return }
-        // The first batch is placed by the bottom anchor; scrolling to it would read as a jump.
+        // The first batch arrives while the reveal still masks the list: place it at the bottom
+        // before it becomes visible, so the swap from the skeleton does not read as a jump.
         guard oldCount > 0 else {
-            listReady = true
+            Task { @MainActor in
+                proxy.scrollTo(bottomSpacerID, anchor: .bottom)
+                listReady = true
+            }
             return
         }
         withAnimation(.smooth(duration: 0.235)) {
