@@ -11,10 +11,14 @@ extension BloomRootClient {
         return try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: data)
     }
 
-    func getChats() async throws -> [ChatResponse] {
-        let data = try await run { client in
+    func getChatsData() async throws -> Data {
+        try await run { client in
             try client.getChats(nil)
         }
+    }
+
+    func getChats() async throws -> [ChatResponse] {
+        let data = try await getChatsData()
         return try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
     }
 

@@ -164,6 +164,8 @@ final class BloomManager {
     }
 
     private func startSyncingChats() {
+        hasLoadedChats = false
+        hasChatListError = false
         backend.onChatsUpdate = { [weak self] data in
             self?.parseAndSetChats(data)
         }

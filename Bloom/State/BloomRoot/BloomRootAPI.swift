@@ -99,6 +99,7 @@ final class BloomRootAPI: BloomAPI {
         client.registerChatsListener(observer)
         client.startChatsSync()
         onConnectionUpdate?(client.isWebSocketConnected())
+        refreshChats()
     }
 
     func stopSync() {
@@ -123,6 +124,25 @@ final class BloomRootAPI: BloomAPI {
     func stopUserUpdates() {
         client.unregisterUserListener()
         userObserver = nil
+    }
+
+    private func refreshChats() {
+        Task { [weak self] in
+            guard let self else { return }
+
+            do {
+                let data = try await self.client.getChatsData()
+                self.onChatsUpdate?(data)
+            } catch {
+                guard Self.isNotFound(error) else { return }
+                self.onChatsUpdate?(Data("[]".utf8))
+            }
+        }
+    }
+
+    private static func isNotFound(_ error: Error) -> Bool {
+        let description = String(describing: error).lowercased()
+        return description.contains("404") || description.contains("not found")
     }
 
     private func saveRecoveryKey(_ rawKey: String) {
