@@ -12,13 +12,13 @@ enum ChatListTitleState: Equatable {
     case offline
     case error
 
-    /// Offline wins over an error, an error over a load that is still in flight.
-    init(isOnline: Bool, hasLoadedChats: Bool, hasError: Bool) {
+    /// Offline wins over an error, an error over a socket that is still connecting.
+    init(isOnline: Bool, isConnected: Bool, hasError: Bool) {
         if !isOnline {
             self = .offline
         } else if hasError {
             self = .error
-        } else if !hasLoadedChats {
+        } else if !isConnected {
             self = .connecting
         } else {
             self = .online

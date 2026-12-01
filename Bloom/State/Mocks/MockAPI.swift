@@ -10,6 +10,11 @@
     final class MockAPI: BloomAPI {
         var onChatsUpdate: (@MainActor (Data) -> Void)?
         var onUserUpdate: (@MainActor (User) -> Void)?
+        var onConnectionUpdate: (@MainActor (Bool) -> Void)?
+
+        var isConnected: Bool {
+            scenario != .error
+        }
 
         private let scenario = MockScenario.current
         private let latency = Duration.milliseconds(150)
@@ -108,6 +113,7 @@
 
         func startSync() {
             syncTask?.cancel()
+            onConnectionUpdate?(isConnected)
             syncTask = Task { @MainActor in
                 try? await Task.sleep(for: latency)
                 guard !Task.isCancelled, let data = try? MockData.encodedChats() else { return }
@@ -118,6 +124,7 @@
         func stopSync() {
             syncTask?.cancel()
             syncTask = nil
+            onConnectionUpdate?(false)
         }
 
         func startUserUpdates() {}

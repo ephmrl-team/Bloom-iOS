@@ -5,10 +5,16 @@ import OSLog
 final class BloomRootAPI: BloomAPI {
     var onChatsUpdate: (@MainActor (Data) -> Void)?
     var onUserUpdate: (@MainActor (User) -> Void)?
+    var onConnectionUpdate: (@MainActor (Bool) -> Void)?
 
     private let client: BloomRootClient
     private var chatsObserver: BloomRootChatsObserver?
     private var userObserver: BloomRootUserObserver?
+    private var connectionObserver: BloomRootConnectionListener?
+
+    var isConnected: Bool {
+        client.isWebSocketConnected()
+    }
 
     init(client: BloomRootClient) {
         self.client = client
@@ -77,7 +83,14 @@ final class BloomRootAPI: BloomAPI {
     }
 
     func startSync() {
+        onConnectionUpdate?(client.isWebSocketConnected())
         guard chatsObserver == nil else { return }
+
+        let connection = BloomRootConnectionListener { [weak self] connected in
+            self?.onConnectionUpdate?(connected)
+        }
+        connectionObserver = connection
+        client.registerConnectionListener(connection)
 
         let observer = BloomRootChatsObserver { [weak self] data in
             self?.onChatsUpdate?(data)
@@ -85,12 +98,16 @@ final class BloomRootAPI: BloomAPI {
         chatsObserver = observer
         client.registerChatsListener(observer)
         client.startChatsSync()
+        onConnectionUpdate?(client.isWebSocketConnected())
     }
 
     func stopSync() {
         client.stopChatsSync()
         client.unregisterChatsListener()
         chatsObserver = nil
+        client.unregisterConnectionListener()
+        connectionObserver = nil
+        onConnectionUpdate?(false)
     }
 
     func startUserUpdates() {

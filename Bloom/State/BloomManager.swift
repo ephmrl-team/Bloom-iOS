@@ -23,14 +23,20 @@ final class BloomManager {
     private(set) var hasRestoredSession = false
     private(set) var hasLoadedChats = false
     private(set) var hasChatListError = false
+    private(set) var isConnected = false
 
     @ObservationIgnored private let backend: any BloomAPI
 
     init(backend: any BloomAPI) {
         self.backend = backend
+        isConnected = backend.isConnected
 
         backend.onUserUpdate = { [weak self] user in
             self?.currentUser = user
+        }
+
+        backend.onConnectionUpdate = { [weak self] connected in
+            self?.isConnected = connected
         }
 
         Task { await start() }
@@ -162,11 +168,13 @@ final class BloomManager {
             self?.parseAndSetChats(data)
         }
         backend.startSync()
+        isConnected = backend.isConnected
     }
 
     private func stopSyncingChats() {
         backend.stopSync()
         backend.onChatsUpdate = nil
+        isConnected = false
     }
 
     private func parseAndSetChats(_ data: Data) {

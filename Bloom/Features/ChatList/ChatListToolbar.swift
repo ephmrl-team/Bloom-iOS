@@ -29,7 +29,7 @@ struct ChatListToolbar: ToolbarContent {
         ToolbarItem(placement: .principal) {
             ChatListTitle(state: ChatListTitleState(
                 isOnline: networkMonitor.isOnline,
-                hasLoadedChats: bloomManager.hasLoadedChats,
+                isConnected: bloomManager.isConnected,
                 hasError: bloomManager.hasChatListError
             ))
         }
