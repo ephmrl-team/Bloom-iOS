@@ -5,8 +5,6 @@
 
 import Foundation
 
-/// Everything `BloomManager` needs from a backend. Payloads are raw JSON so the
-/// real (`BloomKit`) and mock implementations stay interchangeable.
 @MainActor
 protocol BloomAPI: AnyObject {
     var onChatsUpdate: (@MainActor (Data) -> Void)? { get set }

@@ -16,6 +16,9 @@ struct AppEnvironment {
                 return AppEnvironment(bloomManager: BloomManager(backend: MockAPI()))
             }
         #endif
-        return try AppEnvironment(bloomManager: BloomManager(backend: BloomKitAPI()))
+
+        let configuration = try BloomRootConfiguration.production()
+        let bloomRoot = try BloomRootClient(configuration: configuration)
+        return AppEnvironment(bloomManager: BloomManager(backend: BloomRootAPI(client: bloomRoot)))
     }
 }

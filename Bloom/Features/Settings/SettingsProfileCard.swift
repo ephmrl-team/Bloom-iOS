@@ -20,7 +20,7 @@ struct SettingsProfileCard: View {
     }
 
     private var image: String? {
-        user.avatarUrl
+        nil
     }
 
     /// The photo's own accent; the generated gradient accent until the photo has been sampled.

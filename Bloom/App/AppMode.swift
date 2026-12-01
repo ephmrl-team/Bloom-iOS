@@ -33,7 +33,6 @@ enum AppMode: String {
         #endif
     }
 
-    /// MOCK must never be able to reach BloomKit or the network.
     var allowsRealAPI: Bool {
         #if DEBUG
             return self != .mock

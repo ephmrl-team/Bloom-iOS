@@ -64,7 +64,10 @@ final class MessagesStore {
 
         do {
             let payload = try await backend.messages(chatID: chatID)
-            let messages = try JSONDecoder.bloomDecoder.decode([DecryptedMessageWithReply].self, from: payload)
+            let messages = try BloomRootJSON.makeDecoder().decode(
+                [DecryptedMessageWithReply].self,
+                from: payload
+            )
             data = Deque(
                 messages
                     .sorted { $0.id < $1.id }
@@ -89,13 +92,13 @@ final class MessagesStore {
         Task {
             do {
                 let payload = try await backend.sendMessage(chatID: chatID, content: body)
-                let message = try JSONDecoder.bloomDecoder.decode(DecryptedMessageWithReply.self, from: payload)
+                let message = try BloomRootJSON.makeDecoder().decode(
+                    DecryptedMessageWithReply.self,
+                    from: payload
+                )
                 if let index = data.firstIndex(where: { $0.id == pendingID }) {
                     let item = MessageItem(message, currentUserID: currentUserID, renderID: data[index].renderID)
                     data[index] = item
-                }
-                if message.seen != nil {
-                    lastSeenId = message.id
                 }
             } catch {
                 appearingMessageIDs.remove(item.renderID)
@@ -109,21 +112,17 @@ final class MessagesStore {
         appearingMessageIDs.remove(id)
     }
 
-    fileprivate static func formatted(_ date: Date) -> String {
+    nonisolated fileprivate static func formatted(_ date: Date) -> String {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }
 
 private extension MessageItem {
     init(_ message: DecryptedMessageWithReply, currentUserID: String, renderID: UUID = UUID()) {
-        let date = message.timestamp > 0
-            ? Date(timeIntervalSince1970: TimeInterval(message.timestamp))
-            : message.createdAt
-
         self.init(
             id: message.id,
             content: message.content,
-            date: MessagesStore.formatted(date),
+            date: MessagesStore.formatted(message.date),
             me: message.authorId == currentUserID,
             renderID: renderID
         )

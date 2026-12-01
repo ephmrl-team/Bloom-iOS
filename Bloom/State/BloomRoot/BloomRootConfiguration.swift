@@ -1,0 +1,17 @@
+import Foundation
+
+struct BloomRootConfiguration: Sendable {
+    let baseURL: String
+    let websocketURL: String
+    let storagePath: String
+    let encryptionKey: Data
+
+    static func production() throws -> BloomRootConfiguration {
+        BloomRootConfiguration(
+            baseURL: "https://api.bloomapp.pw",
+            websocketURL: "wss://api.bloomapp.pw/ws",
+            storagePath: try BloomRootStorage.databaseDirectory(),
+            encryptionKey: try BloomRootStorage.databaseKey()
+        )
+    }
+}

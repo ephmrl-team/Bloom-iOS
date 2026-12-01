@@ -14,7 +14,7 @@ struct ChatsListRowView: View {
 
     private func formatTime(from timestamp: Int64?) -> String {
         guard let timestamp else { return "" }
-        return Date(timeIntervalSince1970: TimeInterval(timestamp))
+        return Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
             .formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
@@ -26,7 +26,6 @@ struct ChatsListRowView: View {
         HStack(alignment: .top, spacing: 0) {
             AvatarView(
                 size: .lg,
-                image: chat.recipient?.avatarUrl,
                 id: chat.recipient?.id ?? String(chat.id),
                 name: recipientName
             )

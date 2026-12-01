@@ -45,9 +45,9 @@ struct SettingsEncryptionKeysView: View {
     private var rows: [KeyRow] {
         guard let user = bloomManager.currentUser else { return [] }
         let rows = [
-            KeyRow(id: "ml-kem", title: "ML-KEM-768 Fingerprint", key: user.mlKemPublicKey),
-            KeyRow(id: "x448", title: "X448 Fingerprint", key: user.ecdhPublicKey),
-            KeyRow(id: "ed448", title: "Ed448 Fingerprint", key: user.edPublicKey),
+            KeyRow(id: "ml-kem", title: "ML-KEM-768 Fingerprint", key: user.mlKem768PublicKey),
+            KeyRow(id: "x448", title: "X448 Fingerprint", key: user.x448PublicKey),
+            KeyRow(id: "ed448", title: "Ed448 Fingerprint", key: user.ed448PublicKey),
         ]
         return rows.filter { !$0.key.isEmpty }
     }

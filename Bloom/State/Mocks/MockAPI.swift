@@ -6,8 +6,6 @@
 #if DEBUG
     import Foundation
 
-    /// In-memory backend for `AppMode.mock`: no BloomKit client, no network,
-    /// no Keychain. State lives only for the lifetime of the process.
     @MainActor
     final class MockAPI: BloomAPI {
         var onChatsUpdate: (@MainActor (Data) -> Void)?
@@ -51,13 +49,13 @@
 
             var stored = messages(for: chatID)
             let message = DecryptedMessageWithReply(
-                id: (stored.last?.id ?? 0) + 1,
-                content: content,
-                authorId: MockData.me.id,
-                timestamp: Int64(Date().timeIntervalSince1970),
-                seen: nil,
-                createdAt: .now,
-                replyTo: nil
+                message: DecryptedMessage(
+                    id: (stored.last?.id ?? 0) + 1,
+                    content: content,
+                    authorId: MockData.me.id,
+                    timestamp: Int64(Date().timeIntervalSince1970 * 1000),
+                    createdAt: .now
+                )
             )
             stored.append(message)
             messagesByChat[chatID] = stored

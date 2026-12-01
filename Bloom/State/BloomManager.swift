@@ -57,7 +57,7 @@ final class BloomManager {
         guard let data = try? backend.restoreSession() else { return }
 
         do {
-            let user = try JSONDecoder.bloomDecoder.decode(User.self, from: data)
+            let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)
             hasRestoredSession = true
             setupSession(user: user)
         } catch {
@@ -75,7 +75,7 @@ final class BloomManager {
         }
 
         do {
-            let user = try JSONDecoder.bloomDecoder.decode(User.self, from: result.userJSON)
+            let user = try BloomRootJSON.makeDecoder().decode(User.self, from: result.userJSON)
             setupSession(user: user)
             return (user, result.recoveryPhrase)
         } catch {
@@ -91,7 +91,7 @@ final class BloomManager {
 
         do {
             let data = try await backend.login(recoveryKey: key)
-            let user = try JSONDecoder.bloomDecoder.decode(User.self, from: data)
+            let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)
             setupSession(user: user)
             return user
         } catch {
@@ -110,13 +110,13 @@ final class BloomManager {
 
     func searchUsers(_ query: String) async throws -> [User] {
         let payload = try await backend.searchUsers(query: query)
-        return try JSONDecoder.bloomDecoder.decode([User].self, from: payload)
+        return try BloomRootJSON.makeDecoder().decode([User].self, from: payload)
     }
 
     func user(id: String) async -> User? {
         do {
             let payload = try await backend.user(id: id)
-            return try JSONDecoder.bloomDecoder.decode(User.self, from: payload)
+            return try BloomRootJSON.makeDecoder().decode(User.self, from: payload)
         } catch {
             Logger.bloom.error("user load failed: \(error, privacy: .public)")
             return nil
@@ -126,7 +126,7 @@ final class BloomManager {
     func openChat(with user: User) async -> Int? {
         do {
             let payload = try await backend.createChat(with: user)
-            let chat = try JSONDecoder.bloomDecoder.decode(ChatResponse.self, from: payload)
+            let chat = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
             if !conversations.contains(where: { $0.id == chat.id }) {
                 conversations.insert(chat, at: 0)
             }
@@ -180,7 +180,7 @@ final class BloomManager {
         defer { hasLoadedChats = true }
 
         do {
-            conversations = try JSONDecoder.bloomDecoder.decode([ChatResponse].self, from: data)
+            conversations = try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
             hasChatListError = false
         } catch {
             hasChatListError = true
