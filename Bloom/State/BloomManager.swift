@@ -229,7 +229,15 @@ final class BloomManager {
         defer { hasLoadedChats = true }
 
         do {
-            conversations = try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
+            let chats = try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
+            conversations = chats.sorted { lhs, rhs in
+                let lhsDate = lhs.lastMessage?.date ?? lhs.createdAt
+                let rhsDate = rhs.lastMessage?.date ?? rhs.createdAt
+                if lhsDate != rhsDate {
+                    return lhsDate > rhsDate
+                }
+                return lhs.id > rhs.id
+            }
             hasChatListError = false
         } catch {
             hasChatListError = true
