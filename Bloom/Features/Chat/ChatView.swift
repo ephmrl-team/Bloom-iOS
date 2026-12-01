@@ -63,6 +63,9 @@ struct ChatView: View {
         .bottomSafeAreaGradient()
         .topVariableBlur()
         .onDisappear {
+            if let store {
+                bloomManager.deactivateMessagesStore(store)
+            }
             keyboard.dismiss()
             keyboard.resetContextMenuLock()
             contextMenu.dismissImmediately()
@@ -71,6 +74,7 @@ struct ChatView: View {
             guard store == nil else { return }
             let store = bloomManager.makeMessagesStore(chatID: chatId)
             self.store = store
+            bloomManager.activateMessagesStore(store)
             await store.load()
         }
     }

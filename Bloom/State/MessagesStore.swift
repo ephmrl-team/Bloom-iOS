@@ -144,6 +144,13 @@ final class MessagesStore {
         }
     }
 
+    func receive(_ message: DecryptedMessageWithReply) {
+        guard message.chatId == chatID else { return }
+        guard !data.contains(where: { $0.id == message.id }) else { return }
+
+        data.append(MessageItem(message, currentUserID: currentUserID))
+    }
+
     func send(_ text: String) {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, let backend else { return }
@@ -179,9 +186,19 @@ final class MessagesStore {
                 DecryptedMessageWithReply.self,
                 from: payload
             )
+            let existingIndex = data.firstIndex(where: { $0.id == message.id })
             if let index = data.firstIndex(where: { $0.id == pendingID }) {
-                let item = MessageItem(message, currentUserID: currentUserID, renderID: data[index].renderID)
-                data[index] = item
+                if existingIndex == nil {
+                    let item = MessageItem(
+                        message,
+                        currentUserID: currentUserID,
+                        renderID: data[index].renderID
+                    )
+                    data[index] = item
+                } else {
+                    appearingMessageIDs.remove(item.renderID)
+                    data.remove(at: index)
+                }
             }
             onMessageSent?(chatID, message)
         } catch {

@@ -2,6 +2,7 @@ import Foundation
 
 struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
     var id: Int
+    var chatId: Int?
     var content: String
     var authorId: String
     var timestamp: Int64
@@ -15,6 +16,7 @@ struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id
+        case chatId = "chat_id"
         case content
         case authorId = "author_id"
         case timestamp
@@ -23,12 +25,14 @@ struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
 
     init(
         id: Int,
+        chatId: Int? = nil,
         content: String,
         authorId: String,
         timestamp: Int64,
         createdAt: Date
     ) {
         self.id = id
+        self.chatId = chatId
         self.content = content
         self.authorId = authorId
         self.timestamp = timestamp
@@ -38,6 +42,7 @@ struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(Int.self, forKey: .id) ?? 0
+        chatId = try container.decodeIfPresent(Int.self, forKey: .chatId)
         content = try container.decodeIfPresent(String.self, forKey: .content) ?? ""
         authorId = try container.decodeIfPresent(String.self, forKey: .authorId) ?? ""
         timestamp = try container.decodeIfPresent(Int64.self, forKey: .timestamp) ?? 0

@@ -11,6 +11,7 @@
         var onChatsUpdate: (@MainActor (Data) -> Void)?
         var onUserUpdate: (@MainActor (User) -> Void)?
         var onConnectionUpdate: (@MainActor (Bool) -> Void)?
+        var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
 
         var isConnected: Bool {
             scenario != .error

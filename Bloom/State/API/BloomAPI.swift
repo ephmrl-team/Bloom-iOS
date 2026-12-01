@@ -10,6 +10,7 @@ protocol BloomAPI: AnyObject {
     var onChatsUpdate: (@MainActor (Data) -> Void)? { get set }
     var onUserUpdate: (@MainActor (User) -> Void)? { get set }
     var onConnectionUpdate: (@MainActor (Bool) -> Void)? { get set }
+    var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)? { get set }
     var isConnected: Bool { get }
 
     func initialize() throws

@@ -26,6 +26,7 @@ final class BloomManager {
     private(set) var isConnected = false
 
     @ObservationIgnored private let backend: any BloomAPI
+    @ObservationIgnored private weak var activeMessagesStore: MessagesStore?
     private var nextPendingChatID = -1
     private var pendingChats: [Int: ChatResponse] = [:]
 
@@ -39,6 +40,10 @@ final class BloomManager {
 
         backend.onConnectionUpdate = { [weak self] connected in
             self?.isConnected = connected
+        }
+
+        backend.onMessageUpdate = { [weak self] message in
+            self?.handleIncomingMessage(message)
         }
 
         Task { await start() }
@@ -153,6 +158,30 @@ final class BloomManager {
         let chat = ChatResponse(rawChat: rawChat, me: currentUser, recipient: user)
         pendingChats[tempID] = chat
         return tempID
+    }
+
+    func activateMessagesStore(_ store: MessagesStore) {
+        activeMessagesStore = store
+    }
+
+    func deactivateMessagesStore(_ store: MessagesStore) {
+        if activeMessagesStore === store {
+            activeMessagesStore = nil
+        }
+    }
+
+    private func handleIncomingMessage(_ message: DecryptedMessageWithReply) {
+        guard let chatID = message.chatId else { return }
+
+        if let index = conversations.firstIndex(where: { $0.id == chatID }) {
+            conversations[index].lastMessage = message
+            let chat = conversations.remove(at: index)
+            conversations.insert(chat, at: 0)
+        }
+
+        if activeMessagesStore?.chatID == chatID {
+            activeMessagesStore?.receive(message)
+        }
     }
 
     func makeMessagesStore(chatID: Int) -> MessagesStore {

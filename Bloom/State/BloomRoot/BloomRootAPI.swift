@@ -6,11 +6,13 @@ final class BloomRootAPI: BloomAPI {
     var onChatsUpdate: (@MainActor (Data) -> Void)?
     var onUserUpdate: (@MainActor (User) -> Void)?
     var onConnectionUpdate: (@MainActor (Bool) -> Void)?
+    var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
 
     private let client: BloomRootClient
     private var chatsObserver: BloomRootChatsObserver?
     private var userObserver: BloomRootUserObserver?
     private var connectionObserver: BloomRootConnectionListener?
+    private var messagesObserver: BloomRootMessagesObserver?
 
     var isConnected: Bool {
         client.isWebSocketConnected()
@@ -113,6 +115,13 @@ final class BloomRootAPI: BloomAPI {
         }
         chatsObserver = observer
         client.registerChatsListener(observer)
+
+        let messages = BloomRootMessagesObserver { [weak self] message in
+            self?.onMessageUpdate?(message)
+        }
+        messagesObserver = messages
+        client.registerMessagesListener(messages)
+
         client.startChatsSync()
         onConnectionUpdate?(client.isWebSocketConnected())
         refreshChats()
@@ -122,6 +131,8 @@ final class BloomRootAPI: BloomAPI {
         client.stopChatsSync()
         client.unregisterChatsListener()
         chatsObserver = nil
+        client.unregisterMessagesListener()
+        messagesObserver = nil
         client.unregisterConnectionListener()
         connectionObserver = nil
         onConnectionUpdate?(false)
