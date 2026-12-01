@@ -34,12 +34,19 @@ Glass, and a thin `NavigationPath` router on top.
   recovery phrase.
 - **Recovery phrase** — shown once after registration with a "test yourself"
   quiz, hidden from the app switcher and from screenshots.
-- **Chats** — list with search, empty and error states, and real message
-  history with optimistic sending. A long press lifts a bubble into a custom
-  glass menu — quick reactions plus copy, reply, forward and delete — with the
-  keyboard put away and the messages held in place under it.
+- **Chats** — list sorted by the last message, with a live socket status in the
+  header, empty and error states, and search that opens its own results screen:
+  matching chats as an avatar strip, people from the backend below it. Message
+  history is cache-first with pagination and optimistic sending. A long press
+  lifts a bubble into a custom glass menu — quick reactions plus copy, reply,
+  forward and delete — with the keyboard put away and the messages held in place
+  under it.
+- **New message** — global user search with a pending-chat flow: the chat opens
+  instantly and fills in once the backend answers.
 - **Saved** — reserved for kept messages; currently an empty state.
-- **Settings** — profile summary and log out.
+- **Settings** — profile summary, appearance (accent colour, clear glass,
+  light/dark/system), encryption keys and fingerprint, recovery phrase, storage
+  usage, notifications, language and log out.
 - **Localization** — English and Russian in `Bloom/Localizable.xcstrings`.
 
 ## Stack
@@ -53,8 +60,8 @@ Glass, and a thin `NavigationPath` router on top.
 | Blur | `BlurUIKit` / `BlurSwiftUI` variable blur |
 | Collections | `swift-collections` (`Deque` for message lists) |
 | Mnemonic | `Bip39.swift` (BIP39 validation and entropy handling) |
-| Backend | `BloomKit.xcframework` — a prebuilt client library, **not in this repository** |
-| Storage | Keychain, device-only items |
+| Backend | `BloomRoot.xcframework` — the [`bloom-root`](https://github.com/ephmrl-team/bloom-root) Go SDK, built with `gomobile bind`; **not in this repository** |
+| Storage | Keychain for credentials, encrypted SQLite inside the SDK for messages and chats |
 
 Language mode is `SWIFT_VERSION = 5.0` with approachable concurrency and
 `MainActor` as the default isolation. Deployment target is iOS 26.0.
@@ -73,8 +80,14 @@ Language mode is `SWIFT_VERSION = 5.0` with approachable concurrency and
    git clone https://github.com/ephmrl-team/Bloom-iOS.git
    cd Bloom-iOS
    ```
-2. Put `BloomKit.xcframework` in the repository root. The project links it and
-   will not compile without it; the binary is distributed separately.
+2. Put `BloomRoot.xcframework` in the repository root. The project links it and
+   will not compile without it; the binary is distributed separately. To build it
+   from [`bloom-root`](https://github.com/ephmrl-team/bloom-root):
+   ```bash
+   go install golang.org/x/mobile/cmd/gomobile@latest && gomobile init
+   git clone https://github.com/ephmrl-team/bloom-root && cd bloom-root
+   gomobile bind -target=ios -o BloomRoot.xcframework ./client
+   ```
 3. Open `Bloom.xcodeproj`, pick your team under *Signing & Capabilities*, and run.
 
 Command line:
@@ -99,13 +112,13 @@ swiftformat --lint Bloom         # formatting from .swiftformat
 
 CI (`.github/workflows/ci.yml`) runs the checks on every push and pull request, then builds Debug and
 a strict-concurrency variant and runs the unit tests. The build job is skipped while
-`BloomKit.xcframework` is absent, because the app cannot link without it.
+`BloomRoot.xcframework` is absent, because the app cannot link without it.
 
 ### Device workflow (USB iPhone)
 
 ```bash
 ./Scripts/run_on_iphone.sh              # build, install and launch on the connected iPhone
-./Scripts/run_on_iphone.sh --launch-arg -AppMode=mock   # same, opening a mock screen
+./Scripts/run_on_iphone.sh --release     # same, Release configuration
 ./Scripts/visual_check.sh screen --run  # screenshot -> build/screen.png -> vision review
 ./Scripts/visual_check.sh anim 4        # 4 s recording -> build/sheet.png -> animation review
 ```
@@ -117,11 +130,12 @@ tool list are in [`docs/device-workflow.md`](docs/device-workflow.md).
 
 The app picks its backend at launch (`Bloom/App/AppMode.swift`):
 
-- **dev** — debug builds, mock scenarios only.
-- **mock** — in-memory backend with fake users and chats, Debug only:
+- **dev** — the default for Debug builds: the real backend.
+- **mock** — in-memory backend with fake users and chats, Debug only and opt-in:
   `-AppMode=mock`, optionally `-MockScenario=empty|error|large`. In this mode
-  *Continue with iCloud* opens the chats without any credentials.
-- **release** — production. The real `BloomKit` client is the only backend.
+  *Continue with iCloud* opens the chats without any credentials. UI and
+  performance tests launch the app this way.
+- **release** — production. The real `BloomRoot` client is the only backend.
 
 ## Tests
 
@@ -159,17 +173,18 @@ docs/                   reference notes behind AGENTS.md
 
 ## Security status — read before trusting claims
 
-- Messages and keys are handled by `BloomKit`; this repository contains the UI
+- Messages and keys are handled by `BloomRoot`; this repository contains the UI
   and the local credential handling.
-- Keychain items are written with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`
-  and are not synced to iCloud.
+- Credentials live in the Keychain as device-only items. The one exception is the
+  recovery key for *Continue with iCloud*, which is stored in a separate
+  synchronizable Keychain service (`pw.bloomapp.icloud`) so the account can be
+  restored on another device.
 - **There is no biometric lock yet.** No `LocalAuthentication` gate, no
   `NSFaceIDUsageDescription`. Do not describe the app as Face ID protected until
   it exists.
 - Screens that show the recovery phrase are hidden from the app switcher.
-- A local database that cannot be opened is cleared on launch instead of
-  trapping the app in a failing state; the encryption key is never deleted on
-  its own.
+- A local database written by an older build is rebuilt once on launch instead of
+  trapping the app in a failing state; the database key in the Keychain is kept.
 
 ## Contributing
 

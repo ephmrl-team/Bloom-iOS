@@ -4,12 +4,29 @@ struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
     var message: DecryptedMessage
     var replyTo: DecryptedMessage?
 
-    var id: Int { message.id }
-    var content: String { message.content }
-    var authorId: String { message.authorId }
-    var timestamp: Int64 { message.timestamp }
-    var createdAt: Date { message.createdAt }
-    var date: Date { message.date }
+    var id: Int {
+        message.id
+    }
+
+    var content: String {
+        message.content
+    }
+
+    var authorId: String {
+        message.authorId
+    }
+
+    var timestamp: Int64 {
+        message.timestamp
+    }
+
+    var createdAt: Date {
+        message.createdAt
+    }
+
+    var date: Date {
+        message.date
+    }
 
     enum CodingKeys: String, CodingKey {
         case replyTo = "reply_to"

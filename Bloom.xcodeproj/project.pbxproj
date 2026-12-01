@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */ = {isa = PBXBuildFile; productRef = 5E9B9A8F302F91DA00C4CD91 /* Bip39 */; };
 		5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */ = {isa = PBXBuildFile; productRef = 5E9B9AA2302F91DA00C4CD91 /* SkulletX */; };
-		B1000001302CED1C009523BE /* BloomKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1000002302CED1C009523BE /* BloomKit.xcframework */; };
+		B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1000002302CED1C009523BE /* BloomRoot.xcframework */; };
 		DBBEC4D1302CED1C009523BE /* BlurSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D0302CED1C009523BE /* BlurSwiftUI */; };
 		DBBEC4D3302CED1C009523BE /* BlurUIKit in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D2302CED1C009523BE /* BlurUIKit */; };
 		DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4E4302CF133009523BE /* DequeModule */; };
@@ -56,7 +56,7 @@
 		AA0000000000000000000001 /* BloomTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000002 /* BloomUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000003 /* BloomPerformanceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomPerformanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		B1000002302CED1C009523BE /* BloomKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = BloomKit.xcframework; sourceTree = "<group>"; };
+		B1000002302CED1C009523BE /* BloomRoot.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = BloomRoot.xcframework; sourceTree = "<group>"; };
 		DBBEC4723029C65A009523BE /* Bloom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bloom.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -127,7 +127,7 @@
 				DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */,
 				5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */,
 				5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */,
-				B1000001302CED1C009523BE /* BloomKit.xcframework in Frameworks */,
+				B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -138,7 +138,7 @@
 			isa = PBXGroup;
 			children = (
 				DBBEC4743029C65A009523BE /* Bloom */,
-				B1000002302CED1C009523BE /* BloomKit.xcframework */,
+				B1000002302CED1C009523BE /* BloomRoot.xcframework */,
 				AA0000000000000000000011 /* BloomTests */,
 				AA0000000000000000000012 /* BloomUITests */,
 				AA0000000000000000000013 /* BloomPerformanceTests */,

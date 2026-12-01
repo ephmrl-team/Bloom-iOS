@@ -75,8 +75,7 @@ final class MessagesStore {
     }
 
     func load() async {
-        guard chatID >= 0 else { return }
-        guard let backend else { return }
+        guard chatID >= 0, let backend else { return }
 
         isLoading = true
         loadFailed = false
@@ -85,16 +84,9 @@ final class MessagesStore {
 
         do {
             let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")
-            let messages = try BloomRootJSON.makeDecoder().decode(
-                [DecryptedMessageWithReply].self,
-                from: payload
-            )
+            let messages = try decodeMessages(payload)
             if !messages.isEmpty {
-                data = Deque(
-                    messages
-                        .sorted { $0.id < $1.id }
-                        .map { MessageItem($0, currentUserID: currentUserID) }
-                )
+                replaceData(with: messages)
             }
         } catch {
             Logger.bloom.error("cached messages load failed: \(error, privacy: .public)")
@@ -102,15 +94,8 @@ final class MessagesStore {
 
         do {
             let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
-            let messages = try BloomRootJSON.makeDecoder().decode(
-                [DecryptedMessageWithReply].self,
-                from: payload
-            )
-            data = Deque(
-                messages
-                    .sorted { $0.id < $1.id }
-                    .map { MessageItem($0, currentUserID: currentUserID) }
-            )
+            let messages = try decodeMessages(payload)
+            replaceData(with: messages)
             hasMore = messages.count >= 20
         } catch {
             if data.isEmpty {
@@ -118,6 +103,18 @@ final class MessagesStore {
             }
             Logger.bloom.error("messages load failed: \(error, privacy: .public)")
         }
+    }
+
+    private func decodeMessages(_ payload: Data) throws -> [DecryptedMessageWithReply] {
+        try BloomRootJSON.makeDecoder().decode([DecryptedMessageWithReply].self, from: payload)
+    }
+
+    private func replaceData(with messages: [DecryptedMessageWithReply]) {
+        data = Deque(
+            messages
+                .sorted { $0.id < $1.id }
+                .map { MessageItem($0, currentUserID: currentUserID) }
+        )
     }
 
     func loadOlder() async {
@@ -131,15 +128,8 @@ final class MessagesStore {
         defer { isLoadingOlder = false }
 
         do {
-            let payload = try await backend.messages(
-                chatID: chatID,
-                beforeID: oldestID,
-                sourceType: "auto"
-            )
-            let messages = try BloomRootJSON.makeDecoder().decode(
-                [DecryptedMessageWithReply].self,
-                from: payload
-            )
+            let payload = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
+            let messages = try decodeMessages(payload)
             let existing = Set(data.map(\.id))
             let older = messages
                 .filter { !existing.contains($0.id) }
@@ -164,33 +154,40 @@ final class MessagesStore {
         appearingMessageIDs.insert(item.renderID)
         data.append(item)
 
-        Task {
-            do {
-                if chatID < 0, let recipient = pendingRecipient {
-                    let payload = try await backend.createChat(with: recipient)
-                    let created = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
-                    let oldID = chatID
-                    chatID = created.id
-                    chat = created
-                    pendingRecipient = nil
-                    onChatCreated?(oldID, created)
-                }
+        Task { await deliver(item, pendingID: pendingID, body: body, backend: backend) }
+    }
 
-                let payload = try await backend.sendMessage(chatID: chatID, content: body)
-                let message = try BloomRootJSON.makeDecoder().decode(
-                    DecryptedMessageWithReply.self,
-                    from: payload
-                )
-                if let index = data.firstIndex(where: { $0.id == pendingID }) {
-                    let item = MessageItem(message, currentUserID: currentUserID, renderID: data[index].renderID)
-                    data[index] = item
-                }
-                onMessageSent?(chatID, message)
-            } catch {
-                appearingMessageIDs.remove(item.renderID)
-                data.removeAll { $0.id == pendingID }
-                Logger.bloom.error("message send failed: \(error, privacy: .public)")
+    private func deliver(
+        _ item: MessageItem,
+        pendingID: Int,
+        body: String,
+        backend: any BloomAPI
+    ) async {
+        do {
+            if chatID < 0, let recipient = pendingRecipient {
+                let payload = try await backend.createChat(with: recipient)
+                let created = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
+                let oldID = chatID
+                chatID = created.id
+                chat = created
+                pendingRecipient = nil
+                onChatCreated?(oldID, created)
             }
+
+            let payload = try await backend.sendMessage(chatID: chatID, content: body)
+            let message = try BloomRootJSON.makeDecoder().decode(
+                DecryptedMessageWithReply.self,
+                from: payload
+            )
+            if let index = data.firstIndex(where: { $0.id == pendingID }) {
+                let item = MessageItem(message, currentUserID: currentUserID, renderID: data[index].renderID)
+                data[index] = item
+            }
+            onMessageSent?(chatID, message)
+        } catch {
+            appearingMessageIDs.remove(item.renderID)
+            data.removeAll { $0.id == pendingID }
+            Logger.bloom.error("message send failed: \(error, privacy: .public)")
         }
     }
 
@@ -198,7 +195,7 @@ final class MessagesStore {
         appearingMessageIDs.remove(id)
     }
 
-    nonisolated fileprivate static func formatted(_ date: Date) -> String {
+    fileprivate nonisolated static func formatted(_ date: Date) -> String {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }

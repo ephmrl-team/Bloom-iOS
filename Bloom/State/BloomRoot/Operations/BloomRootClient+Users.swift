@@ -1,4 +1,4 @@
-@preconcurrency import BloomKit
+@preconcurrency import BloomRoot
 import Foundation
 
 extension BloomRootClient {

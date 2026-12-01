@@ -9,12 +9,29 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
     var lastReadMessageId: Int?
     var unreadCount: Int
 
-    var id: Int { rawChat.id }
-    var members: [User]? { rawChat.members }
-    var handshake: Handshake? { rawChat.handshake }
-    var title: String? { rawChat.title }
-    var type: String { rawChat.type }
-    var createdAt: Date { rawChat.createdAt }
+    var id: Int {
+        rawChat.id
+    }
+
+    var members: [User]? {
+        rawChat.members
+    }
+
+    var handshake: Handshake? {
+        rawChat.handshake
+    }
+
+    var title: String? {
+        rawChat.title
+    }
+
+    var type: String {
+        rawChat.type
+    }
+
+    var createdAt: Date {
+        rawChat.createdAt
+    }
 
     enum CodingKeys: String, CodingKey {
         case me

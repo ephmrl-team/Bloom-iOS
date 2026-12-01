@@ -14,7 +14,7 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
   otherwise. Move parsing, crypto, audio and I/O off it with `nonisolated`, an `actor` or `@concurrent`.
 - State: `@Observable` injected with `.environment(...)`. Never add `ObservableObject`, `@Published` or Combine.
 - Navigation goes through `Navigation/Router.swift` (`Route`, `ModalRoute`). No second navigation mechanism.
-- `BloomKit.xcframework` is not in the repository but is required to build. Its API is a trust boundary:
+- `BloomRoot.xcframework` is not in the repository but is required to build. Its API is a trust boundary:
   validate payloads and log decode failures instead of swallowing them.
 - Sources sit in a file-system-synchronized group: new files under `Bloom/` are picked up automatically.
   Never edit `project.pbxproj` to add Swift files — only for build settings, targets or packages.
@@ -65,7 +65,7 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 2. Run `./Scripts/verify.sh` (AGENTS.md length, file sizes, security audit, swiftformat, `swiftlint --strict`,
    Debug build, strict-concurrency build) and fix every failure until it exits 0.
 3. The USB iPhone stays connected for the whole task: after `Bloom/` changes run `./Scripts/run_on_iphone.sh`
-   (`--launch-arg -AppMode=mock` or `BLOOM_LAUNCH_ARGS`) and report install and launch; if it drops off, say so.
+   (`BLOOM_LAUNCH_ARGS` for extra launch arguments) and report install and launch; if it drops off, say so.
 4. Changed UI, layout or animation → `./Scripts/visual_check.sh screen` (or `anim 4`), read the `vision` report,
    fix clear defects. Two iterations at most. If the model returns nothing or capture fails, say so and list
    exactly what to check on the phone.

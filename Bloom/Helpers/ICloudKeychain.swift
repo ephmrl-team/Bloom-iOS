@@ -15,12 +15,7 @@ enum ICloudKeychain {
             throw KeychainError.invalidValue
         }
 
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
-        ]
+        let query = baseQuery(service: service, account: account)
 
         let updateStatus = SecItemUpdate(
             query as CFDictionary,
@@ -44,18 +39,23 @@ enum ICloudKeychain {
         }
     }
 
-    static func read(
-        service: String = service,
-        account: String = recoveryKeyAccount
-    ) -> String? {
-        let query: [String: Any] = [
+    private static func baseQuery(service: String, account: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecAttrSynchronizable as String: kCFBooleanTrue as Any,
+        ]
+    }
+
+    static func read(
+        service: String = service,
+        account: String = recoveryKeyAccount
+    ) -> String? {
+        let query = baseQuery(service: service, account: account).merging([
             kSecReturnData as String: kCFBooleanTrue as Any,
             kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
+        ]) { $1 }
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)

@@ -1,4 +1,4 @@
-import BloomKit
+import BloomRoot
 import Foundation
 
 final class BloomRootChatsObserver: NSObject, ClientChatsListenerProtocol, @unchecked Sendable {

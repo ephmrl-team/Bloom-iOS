@@ -7,11 +7,11 @@ struct BloomRootConfiguration: Sendable {
     let encryptionKey: Data
 
     static func production() throws -> BloomRootConfiguration {
-        BloomRootConfiguration(
+        try BloomRootConfiguration(
             baseURL: "https://api.thebloom.pw",
             websocketURL: "wss://api.thebloom.pw/ws",
-            storagePath: try BloomRootStorage.databaseDirectory(),
-            encryptionKey: try BloomRootStorage.databaseKey()
+            storagePath: BloomRootStorage.databaseDirectory(),
+            encryptionKey: BloomRootStorage.databaseKey()
         )
     }
 }

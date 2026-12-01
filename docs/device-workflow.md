@@ -9,7 +9,7 @@ Everything runs on the physical iPhone. The simulator is broken on this Mac and 
 3. Grant the terminal (Terminal/iTerm/opencode) **Camera**, **Screen Recording** and **Accessibility** in
    System Settings → Privacy & Security, then restart the terminal. Without Camera/Screen Recording the
    capture tool cannot see the iPhone video stream.
-4. `BloomKit.xcframework` must sit in the repository root — the app does not link without it.
+4. `BloomRoot.xcframework` must sit in the repository root — the app does not link without it.
 5. Tools used by the visual loop: `brew install ffmpeg` (or `python3 -m pip install --user imageio-ffmpeg`
    and copy its binary to `/usr/local/bin/ffmpeg`), `python3 -m pip install --user Pillow`,
    `brew install swiftformat swiftlint`.
@@ -21,8 +21,8 @@ Everything runs on the physical iPhone. The simulator is broken on this Mac and 
 ./Scripts/run_on_iphone.sh --release  # same with -configuration Release
 
 # open a specific screen: launch arguments are passed through to the app
-./Scripts/run_on_iphone.sh --launch-arg -AppMode=mock --launch-arg -MockScenario=large
-BLOOM_LAUNCH_ARGS="-AppMode=mock" ./Scripts/run_on_iphone.sh
+./Scripts/run_on_iphone.sh --launch-arg -AppleLanguages --launch-arg "(en)"
+BLOOM_LAUNCH_ARGS="-MockScenario=large" ./Scripts/run_on_iphone.sh --launch-arg -AppMode=mock
 ```
 
 The script prints the device UDID and the `devicectl` identifier it picked, the built `Bloom.app` path, and

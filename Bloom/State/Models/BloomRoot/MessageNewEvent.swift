@@ -6,12 +6,29 @@ struct MessageNewEvent: Codable, Identifiable, Hashable, Sendable {
     var userId: String
     var replyTo: RawMessage?
 
-    var id: Int { rawMessage.id }
-    var version: String { rawMessage.version }
-    var ciphertext: String { rawMessage.ciphertext }
-    var nonce: String { rawMessage.nonce }
-    var salt: String { rawMessage.salt }
-    var chatId: Int { rawMessage.chatId }
+    var id: Int {
+        rawMessage.id
+    }
+
+    var version: String {
+        rawMessage.version
+    }
+
+    var ciphertext: String {
+        rawMessage.ciphertext
+    }
+
+    var nonce: String {
+        rawMessage.nonce
+    }
+
+    var salt: String {
+        rawMessage.salt
+    }
+
+    var chatId: Int {
+        rawMessage.chatId
+    }
 
     enum CodingKeys: String, CodingKey {
         case type

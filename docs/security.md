@@ -38,7 +38,7 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 
 ## Boundaries
 
-- Everything that comes back from `BloomKit` (`chatsJSON`, `userJSON`, messages) is untrusted: decode with
+- Everything that comes back from `BloomRoot` (chats, users, messages as JSON) is untrusted: decode with
   strict models, bound sizes, and log decode failures instead of `catch {}`.
 - ATS stays on: no `NSAllowsArbitraryLoads`, no per-domain exceptions. No new permission, SDK, endpoint or
   entitlement without maintainer approval.

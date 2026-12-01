@@ -30,4 +30,4 @@ skills-lock.json
 *.crash
 
 # Binary framework, distributed out of band
-BloomKit.xcframework
+BloomRoot.xcframework

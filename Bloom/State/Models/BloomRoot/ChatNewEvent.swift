@@ -10,9 +10,17 @@ struct ChatNewEvent: Codable, Identifiable, Hashable, Sendable {
     var handshake: Handshake?
     var encryptedGroupKey: EncryptedGroupKey?
 
-    var id: Int { chat.id }
-    var title: String? { chat.title }
-    var createdAt: Date { chat.createdAt }
+    var id: Int {
+        chat.id
+    }
+
+    var title: String? {
+        chat.title
+    }
+
+    var createdAt: Date {
+        chat.createdAt
+    }
 
     enum CodingKeys: String, CodingKey {
         case type

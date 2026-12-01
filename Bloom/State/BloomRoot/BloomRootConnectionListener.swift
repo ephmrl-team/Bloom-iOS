@@ -1,4 +1,4 @@
-@preconcurrency import BloomKit
+@preconcurrency import BloomRoot
 import Foundation
 
 final class BloomRootConnectionListener: NSObject, ClientConnectionListenerProtocol, @unchecked Sendable {

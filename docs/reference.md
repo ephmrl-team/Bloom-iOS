@@ -12,7 +12,7 @@ exists so the rules loaded in every session stay short.
 - Debug builds with `-Onone`; Release uses whole-module optimization. The shared scheme's Run action uses
   the Release configuration, so `#if DEBUG` code does not execute on a normal run.
 - Dependencies: `Bip39.swift`, `BlurUIKit`/`BlurSwiftUI`, `swift-collections` (`Deque`), and the binary
-  `BloomKit.xcframework` (not in the repository, must be placed in the repo root to build).
+  `BloomRoot.xcframework` (not in the repository, must be placed in the repo root to build).
 - `Bloom.xctestplan` holds two configurations: **Default** (unit + UI tests) and **Performance**
   (launch and scroll metrics, disabled by default).
 
@@ -56,7 +56,7 @@ grep -rn "<symbolName>" "$SDK/System/Library/Frameworks/UIKit.framework/Headers"
 
 1. `static-checks` — `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`, `swiftlint lint --strict`.
 2. `build-and-test` — Debug build, strict-concurrency build, then `BloomTests` on a simulator. The whole job
-   is skipped when `BloomKit.xcframework/Info.plist` is missing, because the app cannot link without it.
+   is skipped when `BloomRoot.xcframework/Info.plist` is missing, because the app cannot link without it.
 
 Simulator use is allowed inside CI only. Locally, every build, test and profile run targets a physical device.
 
@@ -109,7 +109,7 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
 
 - Unit tests are deterministic and fast (< 100 ms), with no network, no production Keychain service name and
   no real clock or randomness — inject small protocols.
-- `BloomKit` access goes behind a protocol (`Bloom/State/API/BloomAPI.swift`) so tests use `FakeAPI`.
+- `BloomRoot` access goes behind a protocol (`Bloom/State/API/BloomAPI.swift`) so tests use `FakeAPI`.
 - UI tests use accessibility identifiers, never display text. Coverage target for new non-UI logic: ≥ 80 %.
 
 ## Commit messages
@@ -124,6 +124,6 @@ verification commands, before/after numbers, or what was not verified.
 - Prefer the platform SDK. A new package needs maintainer approval, a version range, a GPLv3-compatible
   license and a note about the data it can access.
 - Do not commit `DerivedData/`, `build/`, `*.xcuserstate`, `xcuserdata/`, `*.xcresult`, signing material or
-  `BloomKit.xcframework`. Commit `Package.resolved` when it changes.
+  `BloomRoot.xcframework`. Commit `Package.resolved` when it changes.
 - Known stale spots: `README.md` used to claim Swift 6.0 and Face ID protection; the code is Swift 5.0 with
   no biometric gate.

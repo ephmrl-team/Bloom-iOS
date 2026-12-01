@@ -62,8 +62,7 @@ struct RawMessage: Codable, Identifiable, Hashable, Sendable {
     private static func decodeReplyToID(
         from container: KeyedDecodingContainer<CodingKeys>
     ) -> Int? {
-        guard container.contains(.replyTo) else { return nil }
-        guard (try? container.decodeNil(forKey: .replyTo)) != true else { return nil }
+        guard container.contains(.replyTo), (try? container.decodeNil(forKey: .replyTo)) != true else { return nil }
 
         if let id = try? container.decode(Int.self, forKey: .replyTo) {
             return id

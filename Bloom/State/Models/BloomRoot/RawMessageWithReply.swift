@@ -4,13 +4,33 @@ struct RawMessageWithReply: Codable, Identifiable, Hashable, Sendable {
     var rawMessage: RawMessage
     var replyToMessage: RawMessage?
 
-    var id: Int { rawMessage.id }
-    var version: String { rawMessage.version }
-    var ciphertext: String { rawMessage.ciphertext }
-    var nonce: String { rawMessage.nonce }
-    var salt: String { rawMessage.salt }
-    var chatId: Int { rawMessage.chatId }
-    var replyTo: Int? { rawMessage.replyTo }
+    var id: Int {
+        rawMessage.id
+    }
+
+    var version: String {
+        rawMessage.version
+    }
+
+    var ciphertext: String {
+        rawMessage.ciphertext
+    }
+
+    var nonce: String {
+        rawMessage.nonce
+    }
+
+    var salt: String {
+        rawMessage.salt
+    }
+
+    var chatId: Int {
+        rawMessage.chatId
+    }
+
+    var replyTo: Int? {
+        rawMessage.replyTo
+    }
 
     enum CodingKeys: String, CodingKey {
         case replyTo = "reply_to"
