@@ -26,6 +26,7 @@ struct ChatMenuControls: View {
     let model: ChatContextMenuModel
 
     @Namespace private var glass
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     var body: some View {
         GlassEffectContainer(spacing: config.gap) {
@@ -47,7 +48,8 @@ struct ChatMenuControls: View {
         return Color.clear
             .frame(width: rect.width, height: rect.height)
             .glassEffect(
-                .regular.tint(state.item.me ? config.plateTintMine : config.plateTintTheirs),
+                (clearGlass ? Glass.clear : Glass.regular)
+                    .tint(state.item.me ? config.plateTintMine : config.plateTintTheirs),
                 in: RoundedRectangle(cornerRadius: config.plateCornerRadius, style: .continuous)
             )
             .glassEffectID("plate", in: glass)
@@ -68,7 +70,7 @@ struct ChatMenuControls: View {
         }
         .frame(width: rect.width, height: rect.height)
         .clipShape(Capsule())
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .glassEffect((clearGlass ? Glass.clear : Glass.regular).interactive(), in: Capsule())
         .glassEffectID("reactions", in: glass)
         .offset(x: rect.minX, y: rect.minY)
         .animation(state.collapseAnimation, value: state.reactionsFull)
@@ -87,7 +89,7 @@ struct ChatMenuControls: View {
         .frame(width: rect.width, height: rect.height, alignment: .top)
         .clipShape(RoundedRectangle(cornerRadius: config.cornerRadius, style: .continuous))
         .glassEffect(
-            .regular.interactive(),
+            (clearGlass ? Glass.clear : Glass.regular).interactive(),
             in: RoundedRectangle(cornerRadius: config.cornerRadius, style: .continuous)
         )
         .glassEffectID("actions", in: glass)

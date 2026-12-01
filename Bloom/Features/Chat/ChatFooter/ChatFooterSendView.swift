@@ -16,8 +16,14 @@ struct ChatFooterSendView: View {
     let namespace: Namespace.ID
 
     @Environment(MessagesStore.self) private var store
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     @State private var holdTask: Task<Void, Never>?
+
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
+    }
 
     private var hasText: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -29,12 +35,15 @@ struct ChatFooterSendView: View {
         } label: {
             Image(systemName: "arrow.up")
                 .font(.headline)
-                .foregroundStyle(Theme.colors.white)
+                .foregroundStyle(accent.contentColor)
                 .frame(width: Self.size, height: Self.size)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(Theme.colors.primary).interactive(), in: .circle)
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular).tint(Theme.colors.primary).interactive(),
+            in: .circle
+        )
         .glassEffectID("sendButton", in: namespace)
         .accessibilityLabel("Send message")
         .accessibilityIdentifier("chatSendButton")

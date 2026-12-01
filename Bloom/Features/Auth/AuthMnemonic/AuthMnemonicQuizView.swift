@@ -10,8 +10,13 @@ struct AuthMnemonicQuizView: View {
     let onFinish: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @State private var challenges: [MnemonicChallenge] = []
     @State private var picks: [Int: String] = [:]
+
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
+    }
 
     private var isConfirmed: Bool {
         !challenges.isEmpty && challenges.allSatisfy { picks[$0.id] == $0.answer }
@@ -63,7 +68,7 @@ struct AuthMnemonicQuizView: View {
             } label: {
                 Text("Continue")
                     .font(.system(.headline, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(accent.contentColor)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
             }

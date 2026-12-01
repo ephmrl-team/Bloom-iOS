@@ -44,7 +44,12 @@ struct ChatMenuConfiguration {
     var reactionMorphDelay: TimeInterval = 0.06
     var enterBlur: CGFloat = 4
     var exitBlur: CGFloat = 6
-    var plateTintMine: Color = Theme.colors.primary.opacity(0.34)
+
+    /// Computed so the plate follows the accent of the overlay window it is drawn in.
+    var plateTintMine: Color {
+        Theme.colors.primary.opacity(0.34)
+    }
+
     var plateTintTheirs: Color = Theme.colors.glassTint
     var liftAnimation: Animation = .spring(response: 0.32, dampingFraction: 0.88)
     var controlAnimation: Animation = .spring(response: 0.3, dampingFraction: 0.82)

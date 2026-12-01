@@ -21,6 +21,7 @@ final class ChatContextMenuModel {
     var configuration = ChatMenuConfiguration()
 
     @ObservationIgnored private var window: UIWindow?
+    @ObservationIgnored private var host: UIHostingController<AnyView>?
     @ObservationIgnored private var pendingAction: (() -> Void)?
     @ObservationIgnored private let ref = ChatContextMenuModelRef()
 
@@ -96,21 +97,51 @@ final class ChatContextMenuModel {
             .first { $0.activationState == .foregroundActive }
     }
 
+    /// The overlay lives in its own window, so it does not inherit the app's accent or color scheme.
+    private var accent: AppAccent {
+        AppAccent(rawValue: UserDefaults.standard.string(forKey: AppAccent.storageKey) ?? "") ?? .blue
+    }
+
+    private var interfaceStyle: UIUserInterfaceStyle {
+        switch AppearanceMode(rawValue: UserDefaults.standard.string(forKey: AppearanceMode.storageKey) ?? "") {
+        case .light: .light
+        case .dark: .dark
+        default: .unspecified
+        }
+    }
+
     private func ensureWindow(in scene: UIWindowScene) -> UIWindow {
-        if let window {
-            return window
+        let window: UIWindow
+        if let existing = self.window {
+            window = existing
+        } else {
+            window = UIWindow(windowScene: scene)
+            window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 1)
+            window.backgroundColor = .clear
+            window.isHidden = true
+            self.window = window
         }
 
         ref.model = self
-        let window = UIWindow(windowScene: scene)
-        window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 1)
-        window.backgroundColor = .clear
-        let host = UIHostingController(rootView: ChatContextMenuRootView(ref: ref))
-        host.view.backgroundColor = .clear
-        window.rootViewController = host
-        window.isHidden = true
-        self.window = window
+        window.overrideUserInterfaceStyle = interfaceStyle
+        updateHost(in: window)
         return window
+    }
+
+    private func updateHost(in window: UIWindow) {
+        let root = AnyView(
+            ChatContextMenuRootView(ref: ref)
+                .accentColor(accent.color)
+                .tint(accent.color)
+        )
+        if let host {
+            host.rootView = root
+        } else {
+            let host = UIHostingController(rootView: root)
+            host.view.backgroundColor = .clear
+            window.rootViewController = host
+            self.host = host
+        }
     }
 }
 

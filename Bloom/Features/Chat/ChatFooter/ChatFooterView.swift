@@ -19,6 +19,7 @@ struct ChatFooterView: View {
     @Namespace private var inputNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(KeyboardTracker.self) private var keyboard
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     private var isExpanded: Bool {
         inputBarHeight > Self.controlSize
@@ -70,7 +71,10 @@ struct ChatFooterView: View {
             alignment: .leading
         )
         .clipShape(RoundedRectangle(cornerRadius: Theme.radius.composer))
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: Theme.radius.composer))
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular).interactive(),
+            in: RoundedRectangle(cornerRadius: Theme.radius.composer)
+        )
         .glassEffectID("messageInput", in: inputNS)
         .onTapGesture {
             focused = true

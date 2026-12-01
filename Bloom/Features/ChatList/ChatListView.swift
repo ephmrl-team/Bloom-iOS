@@ -14,8 +14,12 @@ struct ChatListView: View {
     @State private var searchText = ""
     @State private var bottomInset: CGFloat = 0
 
+    private var searchQuery: String {
+        searchText.trim()
+    }
+
     private var visibleChats: [ChatResponse] {
-        let query = searchText.trim().lowercased()
+        let query = searchQuery.lowercased()
         guard !query.isEmpty else { return bloomManager.conversations }
 
         return bloomManager.conversations.filter { chat in
@@ -51,10 +55,10 @@ struct ChatListView: View {
 
     @ViewBuilder
     private var content: some View {
-        if !visibleChats.isEmpty {
+        if !searchQuery.isEmpty {
+            ChatSearchResultsView(query: searchQuery, chats: visibleChats, bottomInset: bottomInset)
+        } else if !visibleChats.isEmpty {
             chats
-        } else if !searchText.trim().isEmpty && bloomManager.hasLoadedChats {
-            ContentUnavailableView.search(text: searchText)
         } else if bloomManager.hasLoadedChats {
             emptyState
         } else {

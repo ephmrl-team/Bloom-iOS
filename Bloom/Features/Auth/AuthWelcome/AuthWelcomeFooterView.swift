@@ -12,6 +12,8 @@ struct AuthWelcomeFooterView: View {
     @Binding var path: NavigationPath
     @Environment(BloomManager.self) private var bloomManager
     @Environment(AppState.self) private var appState
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     @State private var isLoading = false
     @State private var task: Task<Void, Never>?
@@ -22,6 +24,10 @@ struct AuthWelcomeFooterView: View {
     private enum Failure {
         case registration
         case login
+    }
+
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
     }
 
     var body: some View {
@@ -50,7 +56,7 @@ struct AuthWelcomeFooterView: View {
                 HStack(spacing: 8) {
                     if isLoading {
                         ProgressView()
-                            .tint(.white)
+                            .tint(accent.contentColor)
                     } else {
                         Image("cloud")
                             .renderingMode(.template)
@@ -61,7 +67,7 @@ struct AuthWelcomeFooterView: View {
                     Text("Continue with iCloud")
                 }
                 .font(.system(.headline, design: .rounded, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(accent.contentColor)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .contentShape(Capsule())
@@ -70,7 +76,7 @@ struct AuthWelcomeFooterView: View {
             .disabled(isLoading)
             .accessibilityIdentifier("continueButton")
             .glassEffect(
-                .regular
+                (clearGlass ? Glass.clear : Glass.regular)
                     .interactive()
                     .tint(isLoading ? Color.gray.opacity(0.5) : Theme.colors.primary)
             )

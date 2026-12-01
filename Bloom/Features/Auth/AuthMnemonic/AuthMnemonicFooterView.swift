@@ -13,7 +13,13 @@ struct AuthMnemonicFooterView: View {
     var title: LocalizedStringKey = "Continue"
     let action: () -> Void
 
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @State private var isKeyboardVisible = false
+
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -21,12 +27,12 @@ struct AuthMnemonicFooterView: View {
                 HStack(spacing: 8) {
                     if isLoading {
                         ProgressView()
-                            .tint(isEnabled ? .white : .primary)
+                            .tint(isEnabled ? accent.contentColor : .primary)
                     }
                     Text(title)
                 }
                 .font(.system(.headline, design: .rounded, weight: .semibold))
-                .foregroundStyle(isEnabled ? .white : .primary)
+                .foregroundStyle(isEnabled ? accent.contentColor : .primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .contentShape(Capsule())
@@ -35,7 +41,7 @@ struct AuthMnemonicFooterView: View {
             .disabled(!isEnabled)
             .accessibilityIdentifier("continueButton")
             .glassEffect(
-                .regular
+                (clearGlass ? Glass.clear : Glass.regular)
                     .interactive()
                     .tint(isEnabled ? Theme.colors.primary.opacity(0.85) : Color.clear)
             )
