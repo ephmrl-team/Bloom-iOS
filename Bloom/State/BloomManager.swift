@@ -25,10 +25,10 @@ final class BloomManager {
     private(set) var hasChatListError = false
     private(set) var isConnected = false
 
-    @ObservationIgnored private let backend: any BloomAPI
-    @ObservationIgnored private weak var activeMessagesStore: MessagesStore?
+    @ObservationIgnored let backend: any BloomAPI
+    @ObservationIgnored weak var activeMessagesStore: MessagesStore?
     private var nextPendingChatID = -1
-    private var pendingChats: [Int: ChatResponse] = [:]
+    var pendingChats: [Int: ChatResponse] = [:]
 
     init(backend: any BloomAPI) {
         self.backend = backend
@@ -167,59 +167,6 @@ final class BloomManager {
         return tempID
     }
 
-    func activateMessagesStore(_ store: MessagesStore) {
-        activeMessagesStore = store
-    }
-
-    func deactivateMessagesStore(_ store: MessagesStore) {
-        if activeMessagesStore === store {
-            activeMessagesStore = nil
-        }
-    }
-
-    private func handleIncomingMessage(_ message: DecryptedMessageWithReply) {
-        guard let chatID = message.chatId else { return }
-
-        if let index = conversations.firstIndex(where: { $0.id == chatID }) {
-            conversations[index].lastMessage = message
-            let chat = conversations.remove(at: index)
-            conversations.insert(chat, at: 0)
-        }
-
-        if activeMessagesStore?.chatID == chatID {
-            activeMessagesStore?.receive(message)
-        }
-    }
-
-    func makeMessagesStore(chatID: Int) -> MessagesStore {
-        let chat = conversations.first { $0.id == chatID } ?? pendingChats[chatID]
-        return MessagesStore(
-            chatID: chatID,
-            chat: chat,
-            pendingRecipient: chatID < 0 ? chat?.recipient : nil,
-            backend: backend,
-            currentUserID: currentUser?.id ?? "",
-            onChatCreated: { [weak self] oldID, created in
-                guard let self else { return }
-                pendingChats.removeValue(forKey: oldID)
-                if !conversations.contains(where: { $0.id == created.id }) {
-                    conversations.insert(created, at: 0)
-                }
-            },
-            onMessageSent: { [weak self] chatID, message in
-                guard let self,
-                      let index = conversations.firstIndex(where: { $0.id == chatID })
-                else {
-                    return
-                }
-
-                conversations[index].lastMessage = message
-                let chat = conversations.remove(at: index)
-                conversations.insert(chat, at: 0)
-            }
-        )
-    }
-
     func logout() {
         stopSyncingChats()
         backend.stopUserUpdates()
@@ -254,11 +201,7 @@ final class BloomManager {
     }
 
     private func parseAndSetChats(_ data: Data) {
-        Task { @MainActor in
-            // Demo hold: keeps the skeleton on screen long enough to read.
-            try? await Task.sleep(for: .milliseconds(1000))
-            applyChats(data)
-        }
+        applyChats(data)
     }
 
     private func applyChats(_ data: Data) {

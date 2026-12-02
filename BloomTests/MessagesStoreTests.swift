@@ -126,4 +126,24 @@ struct MessagesStoreTests {
         #expect(store.isLoading == false)
         #expect(store.loadFailed == false)
     }
+
+    @Test("Keeps the grouped rows in sync with the messages")
+    func rebuildsRows() async throws {
+        let api = FakeAPI()
+        api.messagesData = try Fixtures.messagesJSON([
+            Fixtures.message(id: 1, authorId: "user_1"),
+            Fixtures.message(id: 2, authorId: "user_1")
+        ])
+        let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
+
+        await store.load()
+
+        let messageIDs = store.rows.compactMap { row -> Int? in
+            if case .message(let item, _, _) = row {
+                return item.id
+            }
+            return nil
+        }
+        #expect(messageIDs == store.data.map(\.id))
+    }
 }

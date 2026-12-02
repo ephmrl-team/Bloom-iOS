@@ -14,9 +14,9 @@ enum Fixtures {
             username: name.lowercased(),
             displayName: name,
             description: nil,
-            mlKemPublicKey: "mlkem",
-            ecdhPublicKey: "ecdh",
-            edPublicKey: "ed25519",
+            mlKem768PublicKey: "mlkem",
+            x448PublicKey: "ecdh",
+            ed448PublicKey: "ed25519",
             date: Date(timeIntervalSince1970: 1_700_000_000)
         )
     }
@@ -60,6 +60,7 @@ enum Fixtures {
         lastMessage: DecryptedMessageWithReply? = nil
     ) throws -> Data {
         var object: [String: Any] = ["id": id, "type": "direct"]
+        object["created_at"] = "2023-11-14T22:13:20Z"
         object["me"] = try userJSON(me).base64EncodedString()
         if let recipient {
             object["recipient"] = try userJSON(recipient).base64EncodedString()
@@ -93,4 +94,32 @@ extension JSONEncoder {
         }
         return encoder
     }()
+}
+
+extension DecryptedMessageWithReply {
+    init(
+        id: Int,
+        content: String,
+        authorId: String,
+        timestamp: Int64,
+        seen: Date? = nil,
+        createdAt: Date,
+        replyTo: DecryptedMessage? = nil
+    ) {
+        self.init(
+            message: DecryptedMessage(
+                id: id,
+                content: content,
+                authorId: authorId,
+                timestamp: timestamp,
+                createdAt: createdAt
+            ),
+            replyTo: replyTo,
+            seen: seen
+        )
+    }
+}
+
+extension JSONDecoder {
+    static var bloomDecoder: JSONDecoder { BloomRootJSON.makeDecoder() }
 }

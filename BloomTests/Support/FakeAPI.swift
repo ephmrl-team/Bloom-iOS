@@ -12,6 +12,9 @@ struct StubError: Error {}
 final class FakeAPI: BloomAPI {
     var onChatsUpdate: (@MainActor (Data) -> Void)?
     var onUserUpdate: (@MainActor (User) -> Void)?
+    var onConnectionUpdate: (@MainActor (Bool) -> Void)?
+    var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+    var isConnected = true
 
     var initializeError: Error?
     var restoreData: Data?
@@ -19,6 +22,7 @@ final class FakeAPI: BloomAPI {
     var registerResult: (recoveryPhrase: String?, userJSON: Data)?
     var loginData: Data?
     var messagesData: Data?
+    var syncData: Data?
     var sendResult: Result<Data, Error>?
     var searchResult: Result<Data, Error>?
     var userData: Data?
@@ -32,6 +36,7 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
     private(set) var sentMessages: [(chatID: Int, content: String)] = []
+    private(set) var seenMessages: [(chatID: Int, messageIDs: [Int])] = []
     private(set) var loginKeys: [String] = []
     private(set) var searchQueries: [String] = []
 
@@ -56,12 +61,21 @@ final class FakeAPI: BloomAPI {
         return loginData
     }
 
-    func messages(chatID: Int) async throws -> Data {
+    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data {
         guard let messagesData else { throw StubError() }
         return messagesData
     }
 
-    func sendMessage(chatID: Int, content: String) async throws -> Data {
+    func syncMessages(chatID: Int, afterID: Int) async throws -> Data {
+        guard let syncData else { throw StubError() }
+        return syncData
+    }
+
+    func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
+        seenMessages.append((chatID, messageIDs))
+    }
+
+    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> Data {
         sentMessages.append((chatID, content))
         guard let sendResult else { throw StubError() }
         return try sendResult.get()
@@ -84,6 +98,8 @@ final class FakeAPI: BloomAPI {
     }
 
     func savedRecoveryKey() -> String? { savedKey }
+
+    func recoveryPhrase() -> String? { nil }
 
     func clearCredentials() {
         clearedCredentials = true

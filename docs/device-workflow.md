@@ -10,9 +10,9 @@ Everything runs on the physical iPhone. The simulator is broken on this Mac and 
    System Settings → Privacy & Security, then restart the terminal. Without Camera/Screen Recording the
    capture tool cannot see the iPhone video stream.
 4. `BloomRoot.xcframework` must sit in the repository root — the app does not link without it.
-5. Tools used by the visual loop: `brew install ffmpeg` (or `python3 -m pip install --user imageio-ffmpeg`
-   and copy its binary to `/usr/local/bin/ffmpeg`), `python3 -m pip install --user Pillow`,
-   `brew install swiftformat swiftlint`.
+5. Tools used by the visual loop (no Homebrew — see AGENTS.md): `ffmpeg` from ffmpeg.org (or
+   `python3 -m pip install --user imageio-ffmpeg` and copy its binary to `/usr/local/bin/ffmpeg`),
+   `python3 -m pip install --user Pillow`, `swiftformat` and `swiftlint` from their official GitHub releases.
 
 ## Build, install, launch
 

@@ -21,10 +21,10 @@ extension BloomRootClient {
     }
 
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
-        let messageIDsJSON = String(
-            decoding: try JSONEncoder().encode(messageIDs),
-            as: UTF8.self
-        )
+        let messageIDsJSON = try String(
+            data: JSONEncoder().encode(messageIDs),
+            encoding: .utf8
+        ) ?? "[]"
         _ = try await run { client in
             try client.markMessagesSeenJSON(
                 nil,

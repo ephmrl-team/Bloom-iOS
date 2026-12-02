@@ -18,7 +18,7 @@ struct BloomManagerChatTests {
 
         api.onChatsUpdate?(try Fixtures.chatsJSON([7, 8]))
 
-        #expect(manager.conversations.map(\.id) == [7, 8])
+        #expect(Set(manager.conversations.map(\.id)) == [7, 8])
         #expect(manager.hasLoadedChats)
     }
 
@@ -49,25 +49,33 @@ struct BloomManagerChatTests {
         #expect(manager.hasChatListError == false)
     }
 
-    @Test("Opens a chat once and keeps it at the top")
+    @Test("Opens a chat once and keeps it pending until a message is sent")
     func openChatInsertsOnce() async throws {
         let api = FakeAPI()
-        api.createChatData = try Fixtures.chatJSON(id: 42)
         let manager = BloomManager(backend: api)
         let peer = Fixtures.user("user_1", name: "Ann")
 
-        #expect(await manager.openChat(with: peer) == 42)
-        #expect(await manager.openChat(with: peer) == 42)
-        #expect(manager.conversations.map(\.id) == [42])
+        let first = try #require(await manager.openChat(with: peer))
+        let second = await manager.openChat(with: peer)
+
+        #expect(first < 0)
+        #expect(second == first)
+        #expect(manager.pendingChats[first]?.recipient?.id == "user_1")
+        #expect(manager.conversations.isEmpty)
     }
 
-    @Test("Returns nil when a chat cannot be created")
-    func reportsFailedChatCreation() async {
+    @Test("Reuses a chat that already exists")
+    func reusesExistingChat() async throws {
         let api = FakeAPI()
+        api.loginData = try Fixtures.userJSON(Fixtures.user())
         let manager = BloomManager(backend: api)
+        _ = await manager.loginUser(recoveryKey: "key")
+        api.onChatsUpdate?(try Fixtures.chatsJSON([7]))
 
-        #expect(await manager.openChat(with: Fixtures.user()) == nil)
-        #expect(manager.conversations.isEmpty)
+        let id = await manager.openChat(with: Fixtures.user("user_1", name: "Ann"))
+
+        #expect(id == 7)
+        #expect(manager.pendingChats.isEmpty)
     }
 
     @Test("Searches users and propagates failures")

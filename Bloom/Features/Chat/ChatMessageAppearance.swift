@@ -38,15 +38,29 @@ struct ChatMessageAppearance: View {
         )
         .equatable()
         .padding(.horizontal, Theme.spacing.lg)
-        .opacity(appeared ? 1 : 0)
+        .opacity(appeared || reduceMotion ? 1 : 0)
         .blur(radius: appeared || reduceMotion ? 0 : 10)
         .offset(y: appeared || reduceMotion ? 0 : 135)
-        .onAppear {
-            guard !appeared else { return }
-            onAnimated()
-            withAnimation(.smooth(duration: 0.235)) {
-                appeared = true
+        // The bubble is usually inserted under the composer, so an `onAppear` reveal plays while it
+        // is still hidden and is over by the time the scroll brings it up. Reveal it when it shows.
+        .onScrollVisibilityChange(threshold: 0.5) { visible in
+            if visible {
+                reveal()
             }
+        }
+        .task {
+            guard !appeared else { return }
+            // A bubble taller than the viewport never reaches the threshold: reveal it anyway.
+            try? await Task.sleep(for: .milliseconds(450))
+            reveal()
+        }
+    }
+
+    private func reveal() {
+        guard !appeared else { return }
+        onAnimated()
+        withAnimation(.smooth(duration: 0.3)) {
+            appeared = true
         }
     }
 }

@@ -19,9 +19,9 @@ struct DecodingTests {
           "username": "ann",
           "display_name": "Ann Lee",
           "description": null,
-          "ml_kem_public_key": "mlkem",
-          "ecdh_public_key": "ecdh",
-          "ed_public_key": "ed",
+          "ml_kem768_public_key": "mlkem",
+          "x448_public_key": "ecdh",
+          "ed448_public_key": "ed",
           "date": "2023-11-14T22:13:20Z"
         }
         """
@@ -67,9 +67,9 @@ struct DecodingTests {
           "username": "ann",
           "display_name": null,
           "description": null,
-          "ml_kem_public_key": "mlkem",
-          "ecdh_public_key": "ecdh",
-          "ed_public_key": "ed",
+          "ml_kem768_public_key": "mlkem",
+          "x448_public_key": "ecdh",
+          "ed448_public_key": "ed",
           "date": "2023-11-14T22:13:20Z"
         }
         """

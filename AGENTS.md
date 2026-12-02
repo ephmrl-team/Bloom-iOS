@@ -18,7 +18,8 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
   validate payloads and log decode failures instead of swallowing them.
 - Sources sit in a file-system-synchronized group: new files under `Bloom/` are picked up automatically.
   Never edit `project.pbxproj` to add Swift files — only for build settings, targets or packages.
-- macOS scripts live in `Scripts/` only, never in `Bloom/`; their artefacts go to `build/`.
+- macOS scripts live in `Scripts/` only, never in `Bloom/`; artefacts go to `build/`. No Homebrew on this
+  legacy Intel Mac: use installed tools or official upstream tarballs unpacked outside the repository.
 
 ## Code style
 
@@ -50,8 +51,7 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 ## Scope and tests
 
 - Touch only the files the task needs. No drive-by refactors, renames or reformatting.
-- Do not write tests unless the task asks for them; when asked, use Swift Testing in `BloomTests/` and keep
-  them deterministic. Every bug fix then ships with a regression test.
+- No tests unless the task asks; when asked use Swift Testing in `BloomTests/`. Bug fixes ship a regression test.
 - Never change bundle ID, deployment target, signing, Swift version or actor-isolation defaults unless asked.
 
 ## Git
