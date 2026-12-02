@@ -12,13 +12,22 @@ struct MessageItem: Identifiable, Hashable, Sendable {
     let id: Int
     let content: String
     let date: String
+    let sentAt: Date
     let me: Bool
     let renderID: UUID
 
-    init(id: Int, content: String, date: String, me: Bool, renderID: UUID = UUID()) {
+    init(
+        id: Int,
+        content: String,
+        date: String,
+        sentAt: Date = .now,
+        me: Bool,
+        renderID: UUID = UUID()
+    ) {
         self.id = id
         self.content = content
         self.date = date
+        self.sentAt = sentAt
         self.me = me
         self.renderID = renderID
     }
@@ -310,6 +319,7 @@ private extension MessageItem {
             id: message.id,
             content: message.content,
             date: MessagesStore.formatted(message.date),
+            sentAt: message.date,
             me: message.authorId == currentUserID,
             renderID: renderID
         )

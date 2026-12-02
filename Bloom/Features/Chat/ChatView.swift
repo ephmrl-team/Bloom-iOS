@@ -175,8 +175,24 @@ struct ChatView: View {
                     }
             }
 
-            ForEach(store.data, id: \.renderID) { item in
-                messageRow(item, seenID: seenID, store: store)
+            ForEach(MessageGrouping.sections(from: Array(store.data)), id: \.id) { section in
+                Text(section.title)
+                    .font(.system(.footnote, design: .rounded, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.spacing.sm)
+
+                ForEach(section.groups) { group in
+                    ForEach(Array(group.messages.enumerated()), id: \.element.renderID) { index, item in
+                        messageRow(
+                            item,
+                            seenID: seenID,
+                            store: store,
+                            isGroupStart: index == 0,
+                            isGroupEnd: index == group.messages.count - 1
+                        )
+                    }
+                }
             }
 
             ChatMessageKeyboardHold()
@@ -208,11 +224,19 @@ struct ChatView: View {
         }
     }
 
-    private func messageRow(_ item: MessageItem, seenID: Int, store: MessagesStore) -> some View {
+    private func messageRow(
+        _ item: MessageItem,
+        seenID: Int,
+        store: MessagesStore,
+        isGroupStart: Bool,
+        isGroupEnd: Bool
+    ) -> some View {
         ChatMessageAppearance(
             item: item,
             isSeen: item.id > 0 && item.id <= seenID,
-            animate: store.appearingMessageIDs.contains(item.renderID)
+            animate: store.appearingMessageIDs.contains(item.renderID),
+            isGroupStart: isGroupStart,
+            isGroupEnd: isGroupEnd
         ) {
             store.didShowMessage(item.renderID)
         }

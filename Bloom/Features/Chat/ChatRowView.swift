@@ -11,6 +11,8 @@ struct ChatRowView: View, Equatable {
     let item: MessageItem
     let isSeen: Bool
     var isLifted = false
+    var isGroupStart = true
+    var isGroupEnd = true
 
     var onCopy: (Int) -> Void = { _ in }
     var onReply: (Int) -> Void = { _ in }
@@ -18,7 +20,11 @@ struct ChatRowView: View, Equatable {
     var onDelete: (Int) -> Void = { _ in }
 
     static func == (lhs: ChatRowView, rhs: ChatRowView) -> Bool {
-        lhs.item == rhs.item && lhs.isSeen == rhs.isSeen && lhs.isLifted == rhs.isLifted
+        lhs.item == rhs.item
+            && lhs.isSeen == rhs.isSeen
+            && lhs.isLifted == rhs.isLifted
+            && lhs.isGroupStart == rhs.isGroupStart
+            && lhs.isGroupEnd == rhs.isGroupEnd
     }
 
     private enum Layout {
@@ -43,14 +49,18 @@ struct ChatRowView: View, Equatable {
             }
 
             VStack(alignment: item.me ? .trailing : .leading, spacing: 0) {
-                ChatBubbleContent(item: item)
-                    .chatBubbleLift(item: item, isLifted: isLifted, actions: actions)
+                ChatBubbleContent(
+                    item: item,
+                    isGroupStart: isGroupStart,
+                    isGroupEnd: isGroupEnd
+                )
+                .chatBubbleLift(item: item, isLifted: isLifted, actions: actions)
 
-                if item.me {
+                if item.me, isGroupEnd {
                     readReceipt
                 }
             }
-            .padding(.top, Theme.spacing.lg)
+            .padding(.top, isGroupStart ? Theme.spacing.lg : 2)
 
             if !item.me {
                 Spacer(minLength: Layout.sideSpacer)
