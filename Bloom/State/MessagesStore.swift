@@ -10,6 +10,7 @@ import OSLog
 
 struct MessageItem: Identifiable, Hashable, Sendable {
     let id: Int
+    let clientMessageId: String?
     let content: String
     let date: String
     let sentAt: Date
@@ -18,6 +19,7 @@ struct MessageItem: Identifiable, Hashable, Sendable {
 
     init(
         id: Int,
+        clientMessageId: String? = nil,
         content: String,
         date: String,
         sentAt: Date = .now,
@@ -25,6 +27,7 @@ struct MessageItem: Identifiable, Hashable, Sendable {
         renderID: UUID = UUID()
     ) {
         self.id = id
+        self.clientMessageId = clientMessageId
         self.content = content
         self.date = date
         self.sentAt = sentAt
@@ -230,6 +233,17 @@ final class MessagesStore {
 
     func receive(_ message: DecryptedMessageWithReply) {
         guard message.chatId == chatID else { return }
+
+        if message.authorId == currentUserID,
+           let clientMessageId = message.clientMessageId,
+           let index = data.firstIndex(where: {
+               $0.clientMessageId == clientMessageId && $0.id < 0
+           })
+        {
+            appearingMessageIDs.remove(data[index].renderID)
+            data.remove(at: index)
+        }
+
         guard !data.contains(where: { $0.id == message.id }) else { return }
 
         data.append(MessageItem(message, currentUserID: currentUserID))
@@ -242,16 +256,32 @@ final class MessagesStore {
 
         let pendingID = nextPendingID
         nextPendingID -= 1
-        let item = MessageItem(id: pendingID, content: body, date: Self.formatted(.now), me: true)
+        let clientMessageID = UUID().uuidString
+        let item = MessageItem(
+            id: pendingID,
+            clientMessageId: clientMessageID,
+            content: body,
+            date: Self.formatted(.now),
+            me: true
+        )
         appearingMessageIDs.insert(item.renderID)
         data.append(item)
 
-        Task { await deliver(item, pendingID: pendingID, body: body, backend: backend) }
+        Task {
+            await deliver(
+                item,
+                pendingID: pendingID,
+                clientMessageID: clientMessageID,
+                body: body,
+                backend: backend
+            )
+        }
     }
 
     private func deliver(
         _ item: MessageItem,
         pendingID: Int,
+        clientMessageID: String,
         body: String,
         backend: any BloomAPI
     ) async {
@@ -266,7 +296,11 @@ final class MessagesStore {
                 onChatCreated?(oldID, created)
             }
 
-            let payload = try await backend.sendMessage(chatID: chatID, content: body)
+            let payload = try await backend.sendMessage(
+                chatID: chatID,
+                content: body,
+                clientMessageID: clientMessageID
+            )
             let message = try BloomRootJSON.makeDecoder().decode(
                 DecryptedMessageWithReply.self,
                 from: payload
@@ -344,6 +378,7 @@ private extension MessageItem {
     init(_ message: DecryptedMessageWithReply, currentUserID: String, renderID: UUID = UUID()) {
         self.init(
             id: message.id,
+            clientMessageId: message.clientMessageId,
             content: message.content,
             date: MessagesStore.formatted(message.date),
             sentAt: message.date,

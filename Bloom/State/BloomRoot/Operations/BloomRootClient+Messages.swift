@@ -37,10 +37,17 @@ extension BloomRootClient {
     func sendMessage(
         chatID: Int,
         replyToID: Int = -1,
-        content: String
+        content: String,
+        clientMessageID: String
     ) async throws -> DecryptedMessageWithReply {
         let data = try await run { client in
-            try client.sendMessage(nil, chatID: chatID, replyToID: replyToID, content: content)
+            try client.sendMessage(
+                withClientID: nil,
+                chatID: chatID,
+                replyToID: replyToID,
+                content: content,
+                clientMessageID: clientMessageID
+            )
         }
         return try BloomRootJSON.makeDecoder().decode(DecryptedMessageWithReply.self, from: data)
     }

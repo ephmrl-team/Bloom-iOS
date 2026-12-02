@@ -12,6 +12,10 @@ struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
         message.chatId
     }
 
+    var clientMessageId: String? {
+        message.clientMessageId
+    }
+
     var content: String {
         message.content
     }

@@ -64,7 +64,11 @@
 
         func markMessagesSeen(chatID _: Int, messageIDs _: [Int]) async throws {}
 
-        func sendMessage(chatID: Int, content: String) async throws -> Data {
+        func sendMessage(
+            chatID: Int,
+            content: String,
+            clientMessageID: String
+        ) async throws -> Data {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
@@ -72,6 +76,7 @@
             let message = DecryptedMessageWithReply(
                 message: DecryptedMessage(
                     id: (stored.last?.id ?? 0) + 1,
+                    clientMessageId: clientMessageID,
                     content: content,
                     authorId: MockData.me.id,
                     timestamp: Int64(Date().timeIntervalSince1970 * 1000),
