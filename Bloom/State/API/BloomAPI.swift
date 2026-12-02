@@ -19,6 +19,7 @@ protocol BloomAPI: AnyObject {
     func login(recoveryKey: String) async throws -> Data
     func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data
     func syncMessages(chatID: Int, afterID: Int) async throws -> Data
+    func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws
     func sendMessage(chatID: Int, content: String) async throws -> Data
     func searchUsers(query: String) async throws -> Data
     func user(id: String) async throws -> Data

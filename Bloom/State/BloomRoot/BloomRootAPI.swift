@@ -79,6 +79,10 @@ final class BloomRootAPI: BloomAPI {
         }
     }
 
+    func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
+        try await client.markMessagesSeen(chatID: chatID, messageIDs: messageIDs)
+    }
+
     func sendMessage(chatID: Int, content: String) async throws -> Data {
         let message = try await client.sendMessage(chatID: chatID, content: content)
         return try BloomRootJSON.makeEncoder().encode(message)

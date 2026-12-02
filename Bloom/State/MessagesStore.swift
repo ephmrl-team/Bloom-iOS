@@ -44,6 +44,9 @@ final class MessagesStore {
     private let onMessageSent: (@MainActor (Int, DecryptedMessageWithReply) -> Void)?
     /// Pending rows count down from -1, so no scan of `data` is needed per send.
     private var nextPendingID = -1
+    private var pendingSeenIDs: Set<Int> = []
+    private var sentSeenIDs: Set<Int> = []
+    private var seenFlushTask: Task<Void, Never>?
 
     init(
         chatID: Int,
@@ -113,6 +116,8 @@ final class MessagesStore {
         } catch {
             Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
         }
+
+        markIncomingAsSeen()
     }
 
     private func decodeMessages(_ payload: Data) throws -> [DecryptedMessageWithReply] {
@@ -181,6 +186,7 @@ final class MessagesStore {
             }
             guard !older.isEmpty else { return }
             data.prepend(contentsOf: older.map { MessageItem($0, currentUserID: currentUserID) })
+            markIncomingAsSeen()
         } catch {
             Logger.bloom.error("older messages load failed: \(error, privacy: .public)")
         }
@@ -191,6 +197,7 @@ final class MessagesStore {
         guard !data.contains(where: { $0.id == message.id }) else { return }
 
         data.append(MessageItem(message, currentUserID: currentUserID))
+        markIncomingAsSeen()
     }
 
     func send(_ text: String) {
@@ -252,6 +259,44 @@ final class MessagesStore {
 
     func didShowMessage(_ id: UUID) {
         appearingMessageIDs.remove(id)
+    }
+
+    private func markIncomingAsSeen() {
+        guard chatID > 0,
+              let lastIncomingID = data.reversed().first(where: { !$0.me && $0.id > 0 })?.id,
+              !sentSeenIDs.contains(lastIncomingID)
+        else {
+            return
+        }
+
+        pendingSeenIDs.removeAll()
+        pendingSeenIDs.insert(lastIncomingID)
+        scheduleSeenFlush()
+    }
+
+    private func scheduleSeenFlush() {
+        seenFlushTask?.cancel()
+        seenFlushTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await self?.flushSeen()
+        }
+    }
+
+    private func flushSeen() async {
+        guard let backend, !pendingSeenIDs.isEmpty else { return }
+
+        let ids = pendingSeenIDs.sorted()
+        pendingSeenIDs.removeAll()
+        sentSeenIDs.formUnion(ids)
+
+        do {
+            try await backend.markMessagesSeen(chatID: chatID, messageIDs: ids)
+        } catch {
+            sentSeenIDs.subtract(ids)
+            pendingSeenIDs.formUnion(ids)
+            Logger.bloom.error("mark messages seen failed: \(error, privacy: .public)")
+        }
     }
 
     fileprivate nonisolated static func formatted(_ date: Date) -> String {

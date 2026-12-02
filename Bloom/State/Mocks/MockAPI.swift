@@ -62,6 +62,8 @@
             return try MockData.encoded(messages)
         }
 
+        func markMessagesSeen(chatID _: Int, messageIDs _: [Int]) async throws {}
+
         func sendMessage(chatID: Int, content: String) async throws -> Data {
             try await Task.sleep(for: latency)
             try failIfNeeded()

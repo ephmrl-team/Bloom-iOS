@@ -20,6 +20,20 @@ extension BloomRootClient {
         return try BloomRootJSON.makeDecoder().decode([DecryptedMessageWithReply].self, from: data)
     }
 
+    func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
+        let messageIDsJSON = String(
+            decoding: try JSONEncoder().encode(messageIDs),
+            as: UTF8.self
+        )
+        _ = try await run { client in
+            try client.markMessagesSeenJSON(
+                nil,
+                chatID: chatID,
+                messageIDsJSON: messageIDsJSON
+            )
+        }
+    }
+
     func sendMessage(
         chatID: Int,
         replyToID: Int = -1,
