@@ -40,6 +40,7 @@ final class MessagesStore {
     private(set) var appearingMessageIDs: Set<UUID> = []
     private(set) var isLoading = false
     private(set) var isLoadingOlder = false
+    private(set) var isSyncing = false
     private(set) var loadFailed = false
     private(set) var hasMore = false
     var lastSeenId: Int = 0
@@ -171,6 +172,32 @@ final class MessagesStore {
         let pending = items.filter { $0.id < 0 }
         let confirmed = items.filter { $0.id >= 0 }.sorted { $0.id < $1.id }
         data = Deque(confirmed + pending)
+    }
+
+    func sync() async {
+        guard let backend, chatID > 0, !isLoading, !isLoadingOlder, !isSyncing else { return }
+
+        let newestID = data.map(\.id).filter { $0 > 0 }.max() ?? 0
+        guard newestID > 0 else { return }
+
+        isSyncing = true
+        defer { isSyncing = false }
+
+        do {
+            let payload = try await backend.syncMessages(chatID: chatID, afterID: newestID)
+            let messages = try decodeMessages(payload)
+            guard !messages.isEmpty else { return }
+
+            let existing = Set(data.map(\.id))
+            mergeData(with: messages)
+            markIncomingAsSeen()
+
+            if let lastNew = messages.filter({ !existing.contains($0.id) }).max(by: { $0.id < $1.id }) {
+                onMessageSent?(chatID, lastNew)
+            }
+        } catch {
+            Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
+        }
     }
 
     func loadOlder() async {

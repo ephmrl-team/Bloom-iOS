@@ -39,7 +39,14 @@ final class BloomManager {
         }
 
         backend.onConnectionUpdate = { [weak self] connected in
-            self?.isConnected = connected
+            guard let self else { return }
+
+            let wasConnected = isConnected
+            isConnected = connected
+
+            if connected, !wasConnected, let store = activeMessagesStore {
+                Task { await store.sync() }
+            }
         }
 
         backend.onMessageUpdate = { [weak self] message in

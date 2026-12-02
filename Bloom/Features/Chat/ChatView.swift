@@ -11,6 +11,7 @@ struct ChatView: View {
     let profileZoom: Namespace.ID
 
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(\.scenePhase) private var scenePhase
     @State private var store: MessagesStore?
     @State private var keyboard = KeyboardTracker()
     @State private var contextMenu = ChatContextMenuModel()
@@ -69,6 +70,10 @@ struct ChatView: View {
             keyboard.dismiss()
             keyboard.resetContextMenuLock()
             contextMenu.dismissImmediately()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, let store else { return }
+            Task { await store.sync() }
         }
         .task {
             guard store == nil else { return }
