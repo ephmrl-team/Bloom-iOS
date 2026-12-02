@@ -67,6 +67,18 @@ final class BloomRootAPI: BloomAPI {
         }
     }
 
+    func syncMessages(chatID: Int, afterID: Int) async throws -> Data {
+        do {
+            let messages = try await client.syncMessages(chatID: chatID, afterID: afterID)
+            return try BloomRootJSON.makeEncoder().encode(messages)
+        } catch {
+            if Self.isNotFound(error) {
+                return Data("[]".utf8)
+            }
+            throw error
+        }
+    }
+
     func sendMessage(chatID: Int, content: String) async throws -> Data {
         let message = try await client.sendMessage(chatID: chatID, content: content)
         return try BloomRootJSON.makeEncoder().encode(message)

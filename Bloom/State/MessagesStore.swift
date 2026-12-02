@@ -103,6 +103,16 @@ final class MessagesStore {
             }
             Logger.bloom.error("messages load failed: \(error, privacy: .public)")
         }
+
+        let newestID = data.map(\.id).filter { $0 > 0 }.max() ?? 0
+        guard newestID > 0 else { return }
+
+        do {
+            let payload = try await backend.syncMessages(chatID: chatID, afterID: newestID)
+            mergeData(with: try decodeMessages(payload))
+        } catch {
+            Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
+        }
     }
 
     private func decodeMessages(_ payload: Data) throws -> [DecryptedMessageWithReply] {
@@ -110,11 +120,43 @@ final class MessagesStore {
     }
 
     private func replaceData(with messages: [DecryptedMessageWithReply]) {
-        data = Deque(
-            messages
-                .sorted { $0.id < $1.id }
-                .map { MessageItem($0, currentUserID: currentUserID) }
-        )
+        var renderIDs: [Int: UUID] = [:]
+        for item in data where item.id > 0 {
+            renderIDs[item.id] = item.renderID
+        }
+
+        let pending = data.filter { $0.id < 0 }
+        let confirmed = messages
+            .sorted { $0.id < $1.id }
+            .map { message in
+                MessageItem(
+                    message,
+                    currentUserID: currentUserID,
+                    renderID: renderIDs[message.id] ?? UUID()
+                )
+            }
+        data = Deque(confirmed + pending)
+    }
+
+    private func mergeData(with messages: [DecryptedMessageWithReply]) {
+        guard !messages.isEmpty else { return }
+
+        var items = Array(data)
+        for message in messages.sorted(by: { $0.id < $1.id }) {
+            if let index = items.firstIndex(where: { $0.id == message.id }) {
+                items[index] = MessageItem(
+                    message,
+                    currentUserID: currentUserID,
+                    renderID: items[index].renderID
+                )
+            } else {
+                items.append(MessageItem(message, currentUserID: currentUserID))
+            }
+        }
+
+        let pending = items.filter { $0.id < 0 }
+        let confirmed = items.filter { $0.id >= 0 }.sorted { $0.id < $1.id }
+        data = Deque(confirmed + pending)
     }
 
     func loadOlder() async {
