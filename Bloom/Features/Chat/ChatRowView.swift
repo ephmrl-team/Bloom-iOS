@@ -49,18 +49,14 @@ struct ChatRowView: View, Equatable {
             }
 
             VStack(alignment: item.me ? .trailing : .leading, spacing: 0) {
-                ChatBubbleContent(
-                    item: item,
-                    isGroupStart: isGroupStart,
-                    isGroupEnd: isGroupEnd
-                )
-                .chatBubbleLift(item: item, isLifted: isLifted, actions: actions)
+                ChatBubbleContent(item: item)
+                    .chatBubbleLift(item: item, isLifted: isLifted, actions: actions)
 
                 if item.me, isGroupEnd {
                     readReceipt
                 }
             }
-            .padding(.top, isGroupStart ? Theme.spacing.lg : 2)
+            .padding(.top, isGroupStart ? Theme.spacing.lg : 6)
 
             if !item.me {
                 Spacer(minLength: Layout.sideSpacer)

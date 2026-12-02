@@ -10,8 +10,6 @@ import SwiftUI
 struct ChatBubbleContent: View {
     let item: MessageItem
     var accentOverride: AppAccent?
-    var isGroupStart = true
-    var isGroupEnd = true
 
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
@@ -33,27 +31,6 @@ struct ChatBubbleContent: View {
 
     private var backgroundColor: Color {
         item.me ? accent.color : Color(.secondarySystemBackground)
-    }
-
-    private var bubbleShape: UnevenRoundedRectangle {
-        let large = Layout.bubbleCornerRadius
-        let small: CGFloat = 8
-
-        if item.me {
-            return UnevenRoundedRectangle(
-                topLeadingRadius: large,
-                bottomLeadingRadius: large,
-                bottomTrailingRadius: isGroupEnd ? large : small,
-                topTrailingRadius: isGroupStart ? large : small
-            )
-        }
-
-        return UnevenRoundedRectangle(
-            topLeadingRadius: isGroupStart ? large : small,
-            bottomLeadingRadius: isGroupEnd ? large : small,
-            bottomTrailingRadius: large,
-            topTrailingRadius: large
-        )
     }
 
     private var emojiSize: CGFloat {
@@ -106,7 +83,7 @@ struct ChatBubbleContent: View {
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
             .frame(minWidth: Layout.minBubbleWidth, minHeight: Layout.minBubbleHeight, alignment: .leading)
-            .background(backgroundColor, in: bubbleShape)
+            .background(backgroundColor, in: RoundedRectangle(cornerRadius: Layout.bubbleCornerRadius))
             .overlay(
                 Text(item.date)
                     .font(.system(.footnote, design: .rounded, weight: .regular))
