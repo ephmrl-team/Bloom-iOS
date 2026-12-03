@@ -8,7 +8,7 @@ import Foundation
 import Observation
 import OSLog
 
-struct MessageItem: Identifiable, Hashable, Sendable {
+nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
     let id: Int
     let clientMessageId: String?
     let content: String
@@ -16,6 +16,9 @@ struct MessageItem: Identifiable, Hashable, Sendable {
     let sentAt: Date
     let me: Bool
     let renderID: UUID
+    let isOnlyEmojis: Bool
+    let isSingleEmoji: Bool
+    let emojiSize: CGFloat
 
     init(
         id: Int,
@@ -33,6 +36,15 @@ struct MessageItem: Identifiable, Hashable, Sendable {
         self.sentAt = sentAt
         self.me = me
         self.renderID = renderID
+        isOnlyEmojis = content.isOnlyEmojis
+        let count = content.count
+        isSingleEmoji = count == 1 && isOnlyEmojis
+        switch count {
+        case 0: emojiSize = 0
+        case 1: emojiSize = 120
+        case 2: emojiSize = 80
+        default: emojiSize = max(32, 120 / (CGFloat(count) * 0.75))
+        }
     }
 }
 
@@ -157,11 +169,7 @@ final class MessagesStore {
     }
 
     func rebuildRows() {
-        rows = MessageGrouping.rows(from: Array(data))
-    }
-
-    func decodeMessages(_ payload: Data) throws -> [DecryptedMessageWithReply] {
-        try BloomRootJSON.makeDecoder().decode([DecryptedMessageWithReply].self, from: payload)
+        rows = MessageGrouping.rows(from: data)
     }
 
     nonisolated static func formatted(_ date: Date) -> String {

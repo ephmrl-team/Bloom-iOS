@@ -17,13 +17,13 @@ protocol BloomAPI: AnyObject {
     func restoreSession() async throws -> Data?
     func register() async throws -> (recoveryPhrase: String?, userJSON: Data)
     func login(recoveryKey: String) async throws -> Data
-    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data
-    func syncMessages(chatID: Int, afterID: Int) async throws -> Data
+    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply]
+    func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply]
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws
-    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> Data
-    func searchUsers(query: String) async throws -> Data
-    func user(id: String) async throws -> Data
-    func createChat(with user: User) async throws -> Data
+    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> DecryptedMessageWithReply
+    func searchUsers(query: String) async throws -> [User]
+    func user(id: String) async throws -> User
+    func createChat(with user: User) async throws -> ChatResponse
     func savedRecoveryKey() -> String?
     func recoveryPhrase() -> String?
     func clearCredentials()

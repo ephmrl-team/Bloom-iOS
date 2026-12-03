@@ -88,7 +88,7 @@ struct ChatContextMenuOverlay: View {
     private func liftedContent(_ item: MessageItem, layout: ChatMenuLayout) -> some View {
         ChatLiftedContent(
             item: item,
-            anchor: model.anchor,
+            width: model.bounds.width,
             center: lifted ? layout.content.center : model.anchor.center,
             scale: reduceMotion ? 1 : (lifted ? config.liftScale : 1),
             shadow: config.shadow,

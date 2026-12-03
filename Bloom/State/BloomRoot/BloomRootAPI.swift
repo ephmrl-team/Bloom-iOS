@@ -51,29 +51,27 @@ final class BloomRootAPI: BloomAPI {
         return userJSON
     }
 
-    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data {
+    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply] {
         do {
-            let messages = try await client.loadMessages(
+            return try await client.loadMessages(
                 chatID: chatID,
                 beforeID: beforeID,
                 sourceType: sourceType
             )
-            return try BloomRootJSON.makeEncoder().encode(messages)
         } catch {
             if Self.isNotFound(error) {
-                return Data("[]".utf8)
+                return []
             }
             throw error
         }
     }
 
-    func syncMessages(chatID: Int, afterID: Int) async throws -> Data {
+    func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply] {
         do {
-            let messages = try await client.syncMessages(chatID: chatID, afterID: afterID)
-            return try BloomRootJSON.makeEncoder().encode(messages)
+            return try await client.syncMessages(chatID: chatID, afterID: afterID)
         } catch {
             if Self.isNotFound(error) {
-                return Data("[]".utf8)
+                return []
             }
             throw error
         }
@@ -87,28 +85,24 @@ final class BloomRootAPI: BloomAPI {
         chatID: Int,
         content: String,
         clientMessageID: String
-    ) async throws -> Data {
-        let message = try await client.sendMessage(
+    ) async throws -> DecryptedMessageWithReply {
+        try await client.sendMessage(
             chatID: chatID,
             content: content,
             clientMessageID: clientMessageID
         )
-        return try BloomRootJSON.makeEncoder().encode(message)
     }
 
-    func searchUsers(query: String) async throws -> Data {
-        let users = try await client.searchUsers(query: query)
-        return try BloomRootJSON.makeEncoder().encode(users)
+    func searchUsers(query: String) async throws -> [User] {
+        try await client.searchUsers(query: query)
     }
 
-    func user(id: String) async throws -> Data {
-        let user = try await client.getUser(id: id)
-        return try BloomRootJSON.makeEncoder().encode(user)
+    func user(id: String) async throws -> User {
+        try await client.getUser(id: id)
     }
 
-    func createChat(with user: User) async throws -> Data {
-        let chat = try await client.createChat(CreateChatRequest(userId: user.id))
-        return try BloomRootJSON.makeEncoder().encode(chat)
+    func createChat(with user: User) async throws -> ChatResponse {
+        try await client.createChat(CreateChatRequest(userId: user.id))
     }
 
     func savedRecoveryKey() -> String? {

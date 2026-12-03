@@ -7,7 +7,7 @@ import Foundation
 
 /// One line of the message list. Flat on purpose: a bubble keeps its identity when older messages
 /// are prepended into the group above it, which a group keyed by its first message cannot do.
-nonisolated enum MessageRow: Identifiable, Sendable {
+nonisolated enum MessageRow: Identifiable, Equatable, Sendable {
     case day(date: Date, title: String)
     case message(item: MessageItem, isGroupStart: Bool, isGroupEnd: Bool)
 

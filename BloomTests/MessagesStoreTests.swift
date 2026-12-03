@@ -21,7 +21,7 @@ struct MessagesStoreTests {
     @Test("Loads messages sorted by id")
     func loadsMessagesSorted() async throws {
         let api = FakeAPI()
-        api.messagesData = try Fixtures.messagesJSON([
+        api.messagesResult = .success([
             Fixtures.message(id: 3),
             Fixtures.message(id: 1),
             Fixtures.message(id: 2)
@@ -38,7 +38,7 @@ struct MessagesStoreTests {
     @Test("Marks own messages")
     func marksOwnMessages() async throws {
         let api = FakeAPI()
-        api.messagesData = try Fixtures.messagesJSON([
+        api.messagesResult = .success([
             Fixtures.message(id: 1, authorId: "user_me"),
             Fixtures.message(id: 2, authorId: "user_1")
         ])
@@ -52,7 +52,7 @@ struct MessagesStoreTests {
     @Test("Reports a failed load")
     func reportsFailedLoad() async {
         let api = FakeAPI()
-        api.messagesData = Data("{".utf8)
+        api.messagesResult = .failure(StubError())
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
         await store.load()
@@ -65,7 +65,7 @@ struct MessagesStoreTests {
     @Test("Shows the message immediately and replaces it with the server copy")
     func sendsOptimistically() async throws {
         let api = FakeAPI()
-        api.sendResult = .success(try Fixtures.messageJSON(Fixtures.message(id: 10, content: "hi")))
+        api.sendResult = .success(Fixtures.message(id: 10, content: "hi"))
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
         store.send("  hi \n")
@@ -106,7 +106,7 @@ struct MessagesStoreTests {
     @Test("Records the seen id when the server confirms it")
     func recordsSeenID() async throws {
         let api = FakeAPI()
-        api.sendResult = .success(try Fixtures.messageJSON(Fixtures.message(id: 11, seen: true)))
+        api.sendResult = .success(Fixtures.message(id: 11, seen: true))
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
         store.send("hi")
@@ -130,7 +130,7 @@ struct MessagesStoreTests {
     @Test("Keeps the grouped rows in sync with the messages")
     func rebuildsRows() async throws {
         let api = FakeAPI()
-        api.messagesData = try Fixtures.messagesJSON([
+        api.messagesResult = .success([
             Fixtures.message(id: 1, authorId: "user_1"),
             Fixtures.message(id: 2, authorId: "user_1")
         ])

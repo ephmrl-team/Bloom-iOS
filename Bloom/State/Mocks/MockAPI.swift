@@ -43,23 +43,21 @@
             return try MockData.encoded(MockData.me)
         }
 
-        func messages(chatID: Int, beforeID: Int, sourceType _: String) async throws -> Data {
+        func messages(chatID: Int, beforeID: Int, sourceType _: String) async throws -> [DecryptedMessageWithReply] {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
             let all = messages(for: chatID)
-            let page = beforeID > 0
+            return beforeID > 0
                 ? Array(all.filter { $0.id < beforeID }.suffix(20))
                 : Array(all.suffix(20))
-            return try MockData.encoded(page)
         }
 
-        func syncMessages(chatID: Int, afterID: Int) async throws -> Data {
+        func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply] {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
-            let messages = messages(for: chatID).filter { $0.id > afterID }
-            return try MockData.encoded(messages)
+            return messages(for: chatID).filter { $0.id > afterID }
         }
 
         func markMessagesSeen(chatID _: Int, messageIDs _: [Int]) async throws {}
@@ -68,7 +66,7 @@
             chatID: Int,
             content: String,
             clientMessageID: String
-        ) async throws -> Data {
+        ) async throws -> DecryptedMessageWithReply {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
@@ -85,22 +83,21 @@
             )
             stored.append(message)
             messagesByChat[chatID] = stored
-            return try MockData.encoded(message)
+            return message
         }
 
-        func searchUsers(query: String) async throws -> Data {
+        func searchUsers(query: String) async throws -> [User] {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
             let text = query.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-            let people = text.isEmpty ? MockData.people : MockData.people.filter { user in
+            return text.isEmpty ? MockData.people : MockData.people.filter { user in
                 user.username.lowercased().contains(text)
                     || (user.displayName ?? "").lowercased().contains(text)
             }
-            return try MockData.encoded(people)
         }
 
-        func user(id: String) async throws -> Data {
+        func user(id: String) async throws -> User {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
@@ -108,16 +105,28 @@
             guard let user = known ?? (id == MockData.me.id ? MockData.me : nil) else {
                 throw BloomAPIError.missingPayload
             }
-            return try MockData.encoded(user)
+            return user
         }
 
-        func createChat(with user: User) async throws -> Data {
+        func createChat(with user: User) async throws -> ChatResponse {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
             let chat = MockData.chat(with: user)
             messagesByChat[chat.id] = MockData.messages(forChatID: chat.id)
-            return try MockData.encoded(chat)
+            return ChatResponse(
+                rawChat: RawChat(
+                    id: chat.id,
+                    members: nil,
+                    handshake: nil,
+                    title: chat.title,
+                    type: chat.type,
+                    createdAt: chat.createdAt
+                ),
+                me: chat.me,
+                recipient: chat.recipient,
+                lastMessage: chat.lastMessage
+            )
         }
 
         func savedRecoveryKey() -> String? {

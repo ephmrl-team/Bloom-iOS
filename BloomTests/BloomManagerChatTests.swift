@@ -81,7 +81,7 @@ struct BloomManagerChatTests {
     @Test("Searches users and propagates failures")
     func searchesUsers() async throws {
         let api = FakeAPI()
-        api.searchResult = .success(try JSONEncoder.bloomEncoder.encode([Fixtures.user("user_1")]))
+        api.searchResult = .success([Fixtures.user("user_1")])
         let manager = BloomManager(backend: api)
 
         let found = try await manager.searchUsers("ann")
@@ -100,7 +100,7 @@ struct BloomManagerChatTests {
         api.loginData = try Fixtures.userJSON(Fixtures.user())
         let manager = BloomManager(backend: api)
         _ = await manager.loginUser(recoveryKey: "key")
-        api.messagesData = try Fixtures.messagesJSON([
+        api.messagesResult = .success([
             Fixtures.message(id: 1, authorId: "user_me"),
             Fixtures.message(id: 2, authorId: "user_1")
         ])

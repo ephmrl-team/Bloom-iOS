@@ -14,10 +14,6 @@ final class KeyboardTracker: NSObject {
     static let visiblePadding: CGFloat = 16
 
     private(set) var progress: CGFloat = 0
-    /// Where the scroll view's bottom edge sits and how much of it is inset: together they say where
-    /// the last message is on screen, whatever moves it.
-    private(set) var contentBottomInset: CGFloat = 0
-    private(set) var scrollFrame: CGRect = .zero
     /// Bumped when the back swipe takes the keyboard away, so the composer drops its focus state too.
     private(set) var focusResets = 0
     /// Bumped when the chat menu closes, so the composer takes the keyboard back.
@@ -30,6 +26,13 @@ final class KeyboardTracker: NSObject {
     /// Screen position of the content's bottom edge when the menu opened; `nil` when nothing is held.
     @ObservationIgnored private var lockedViewportBottom: CGFloat?
     @ObservationIgnored private var shouldRestoreAfterMenu = false
+    /// Set when the menu closed and the composer is bringing the keyboard back; the hold is dropped
+    /// as soon as the keyboard is fully up, so a later keyboard open/close cannot leave a pit.
+    @ObservationIgnored private var awaitingKeyboardRestore = false
+    /// The keyboard's own animation, so the feed moves on the same curve instead of a hardcoded one.
+    @ObservationIgnored private var animationDuration: TimeInterval = 0.25
+    @ObservationIgnored private var animationCurve: UIView.AnimationCurve = .easeInOut
+
     override init() {
         super.init()
         NotificationCenter.default.addObserver(
@@ -81,23 +84,29 @@ final class KeyboardTracker: NSObject {
     /// Empty room under the last message while the menu holds the keyboard's place: it opens up as
     /// the content's bottom edge drops back down and closes again as the keyboard returns, so the
     /// messages never move.
-    var frozenMessageBottomPadding: CGFloat {
+    func frozenPadding(viewportBottom: CGFloat) -> CGFloat {
         guard let lockedViewportBottom else { return 0 }
         return max(0, viewportBottom - lockedViewportBottom)
     }
 
     /// Drops the keyboard without moving the messages: the room it frees is handed to the scroll
     /// content, so the menu backdrop can cover the whole screen.
-    func suspendForContextMenu() {
+    func suspendForContextMenu(viewportBottom: CGFloat) {
         shouldRestoreAfterMenu = visibleHeight != nil
+        awaitingKeyboardRestore = false
         lockedViewportBottom = viewportBottom
         resetFocus()
     }
 
     /// Called once the bubble is back in the list: the composer takes the keyboard back.
     func resumeAfterContextMenu() {
-        guard shouldRestoreAfterMenu else { return }
+        guard shouldRestoreAfterMenu else {
+            // The menu opened over a hidden keyboard: nothing holds the messages, drop the lock.
+            lockedViewportBottom = nil
+            return
+        }
         shouldRestoreAfterMenu = false
+        awaitingKeyboardRestore = true
         focusRestores &+= 1
     }
 
@@ -105,19 +114,18 @@ final class KeyboardTracker: NSObject {
     func resetContextMenuLock() {
         lockedViewportBottom = nil
         shouldRestoreAfterMenu = false
+        awaitingKeyboardRestore = false
     }
 
-    /// Fed from the chat's scroll view: its bottom edge on screen and how much of it is inset.
-    func update(contentBottomInset: CGFloat) {
-        self.contentBottomInset = contentBottomInset
-    }
-
-    func update(scrollFrame: CGRect) {
-        self.scrollFrame = scrollFrame
-    }
-
-    private var viewportBottom: CGFloat {
-        scrollFrame.maxY - contentBottomInset
+    /// Runs the animation with the duration and curve the keyboard is using right now.
+    func animateWithKeyboard(_ animations: @escaping () -> Void) {
+        let curve = UIView.AnimationOptions(rawValue: UInt(animationCurve.rawValue) << 16)
+        UIView.animate(
+            withDuration: animationDuration,
+            delay: 0,
+            options: [.beginFromCurrentState, curve],
+            animations: animations
+        )
     }
 
     func dismiss() {
@@ -138,8 +146,15 @@ final class KeyboardTracker: NSObject {
 
     @objc private func keyboardChanged(_ notification: Notification) {
         guard let window,
-              let frame = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+              let info = notification.userInfo,
+              let frame = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
         else { return }
+        if let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double {
+            animationDuration = duration
+        }
+        if let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt {
+            animationCurve = UIView.AnimationCurve(rawValue: Int(curve)) ?? .easeInOut
+        }
         let frameInWindow = window.convert(frame, from: window.screen.coordinateSpace)
         let height = Self.dockedHeight(for: frameInWindow, in: window.bounds)
         keyboardDocked = height > 0
@@ -151,10 +166,18 @@ final class KeyboardTracker: NSObject {
 
     private func updateProgress() {
         guard let window else { return }
-        progress = Self.progress(
+        // The safe area is the system's own per-frame keyboard animation: deriving the progress
+        // from it keeps the composer on the keyboard's curve instead of a hardcoded one.
+        let target = Self.progress(
             safeArea: safeAreaBottom,
             restingInset: window.safeAreaInsets.bottom,
             keyboardHeight: keyboardHeight
         )
+        if awaitingKeyboardRestore, target >= 1 {
+            awaitingKeyboardRestore = false
+            lockedViewportBottom = nil
+        }
+        guard progress != target else { return }
+        progress = target
     }
 }

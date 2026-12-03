@@ -33,14 +33,10 @@ extension MessagesStore {
         do {
             try await createPendingChatIfNeeded(backend)
 
-            let payload = try await backend.sendMessage(
+            let message = try await backend.sendMessage(
                 chatID: chatID,
                 content: item.content,
                 clientMessageID: item.clientMessageId ?? ""
-            )
-            let message = try BloomRootJSON.makeDecoder().decode(
-                DecryptedMessageWithReply.self,
-                from: payload
             )
             resolvePending(item, message: message)
             onMessageSent?(chatID, message)
@@ -53,8 +49,7 @@ extension MessagesStore {
 
     private func createPendingChatIfNeeded(_ backend: any BloomAPI) async throws {
         guard chatID < 0, let recipient = pendingRecipient else { return }
-        let payload = try await backend.createChat(with: recipient)
-        let created = try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: payload)
+        let created = try await backend.createChat(with: recipient)
         let oldID = chatID
         chatID = created.id
         chat = created

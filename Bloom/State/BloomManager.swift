@@ -130,14 +130,12 @@ final class BloomManager {
     }
 
     func searchUsers(_ query: String) async throws -> [User] {
-        let payload = try await backend.searchUsers(query: query)
-        return try BloomRootJSON.makeDecoder().decode([User].self, from: payload)
+        try await backend.searchUsers(query: query)
     }
 
     func user(id: String) async -> User? {
         do {
-            let payload = try await backend.user(id: id)
-            return try BloomRootJSON.makeDecoder().decode(User.self, from: payload)
+            return try await backend.user(id: id)
         } catch {
             Logger.bloom.error("user load failed: \(error, privacy: .public)")
             return nil

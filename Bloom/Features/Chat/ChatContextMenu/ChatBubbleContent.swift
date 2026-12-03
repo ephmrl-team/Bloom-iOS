@@ -22,7 +22,6 @@ struct ChatBubbleContent: View {
         static let emojiOverlayCornerRadius: CGFloat = 20
         static let minBubbleWidth: CGFloat = 60
         static let minBubbleHeight: CGFloat = 40
-        static let minEmojiSize: CGFloat = 32
     }
 
     private var textColor: Color {
@@ -33,25 +32,8 @@ struct ChatBubbleContent: View {
         item.me ? accent.color : Color(.secondarySystemBackground)
     }
 
-    private var emojiSize: CGFloat {
-        let count = CGFloat(item.content.count)
-        guard count > 0 else { return 0 }
-
-        let size: CGFloat
-        switch count {
-        case 1:
-            size = 120.0
-        case 2:
-            size = 80.0
-        default:
-            size = 120.0 / (count * 0.75)
-        }
-
-        return max(Layout.minEmojiSize, size)
-    }
-
     var body: some View {
-        if item.content.isOnlyEmojis {
+        if item.isOnlyEmojis {
             emojiBubble
         } else {
             textBubble
@@ -60,8 +42,8 @@ struct ChatBubbleContent: View {
 
     private var emojiBubble: some View {
         Text(item.content)
-            .font(.system(size: emojiSize, weight: .regular, design: .rounded))
-            .padding(.bottom, item.content.isSingleEmoji ? 0 : Theme.spacing.xxl)
+            .font(.system(size: item.emojiSize, weight: .regular, design: .rounded))
+            .padding(.bottom, item.isSingleEmoji ? 0 : Theme.spacing.xxl)
             .overlay(
                 Text(item.date)
                     .font(.system(.footnote, design: .rounded, weight: .regular))

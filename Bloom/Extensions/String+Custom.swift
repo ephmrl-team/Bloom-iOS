@@ -12,7 +12,7 @@ extension String {
         trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    var isOnlyEmojis: Bool {
+    nonisolated var isOnlyEmojis: Bool {
         guard !isEmpty else { return false }
 
         let textToEvaluate = self
@@ -20,7 +20,7 @@ extension String {
         return textToEvaluate.allSatisfy { $0.isTrueEmoji }
     }
 
-    var isSingleEmoji: Bool {
+    nonisolated var isSingleEmoji: Bool {
         return count == 1 && isOnlyEmojis
     }
 }

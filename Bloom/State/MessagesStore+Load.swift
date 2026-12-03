@@ -25,8 +25,7 @@ extension MessagesStore {
 
     private func loadCached(_ backend: any BloomAPI) async {
         do {
-            let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")
-            let messages = try decodeMessages(payload)
+            let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")
             guard !messages.isEmpty else { return }
             replaceData(with: messages)
         } catch {
@@ -36,8 +35,7 @@ extension MessagesStore {
 
     private func loadLatest(_ backend: any BloomAPI) async {
         do {
-            let payload = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
-            let messages = try decodeMessages(payload)
+            let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
             replaceData(with: messages)
             hasMore = messages.count >= 20
         } catch {
@@ -53,8 +51,8 @@ extension MessagesStore {
         guard newestID > 0 else { return }
 
         do {
-            let payload = try await backend.syncMessages(chatID: chatID, afterID: newestID)
-            try mergeData(with: decodeMessages(payload))
+            let messages = try await backend.syncMessages(chatID: chatID, afterID: newestID)
+            mergeData(with: messages)
         } catch {
             Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
         }
@@ -110,8 +108,7 @@ extension MessagesStore {
         defer { isSyncing = false }
 
         do {
-            let payload = try await backend.syncMessages(chatID: chatID, afterID: newestID)
-            let messages = try decodeMessages(payload)
+            let messages = try await backend.syncMessages(chatID: chatID, afterID: newestID)
             guard !messages.isEmpty else { return }
 
             let existing = Set(data.map(\.id))
@@ -137,8 +134,7 @@ extension MessagesStore {
         defer { isLoadingOlder = false }
 
         do {
-            let payload = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
-            let messages = try decodeMessages(payload)
+            let messages = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
             let existing = Set(data.map(\.id))
             let older = messages
                 .filter { !existing.contains($0.id) }

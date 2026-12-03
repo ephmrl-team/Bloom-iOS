@@ -16,7 +16,7 @@ struct ChatBubbleLiftModifier: ViewModifier {
 
     @Environment(ChatContextMenuModel.self) private var contextMenu: ChatContextMenuModel?
     @Environment(KeyboardTracker.self) private var keyboard: KeyboardTracker?
-    /// A reference box: geometry updates while scrolling must not re-render the row.
+    /// The view is measured only when the long press fires.
     @State private var anchor = LiftAnchor()
     /// Held down, before the menu opens: the message dims so the press is answered at once.
     @State private var pressing = false
@@ -25,7 +25,7 @@ struct ChatBubbleLiftModifier: ViewModifier {
         let liftable = content
             .opacity(pressing ? 0.55 : 1)
             .animation(.easeOut(duration: 0.12), value: pressing)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { anchor.frame = $0 }
+            .background { LiftAnchorView(anchor: anchor).allowsHitTesting(false) }
             .onLongPressGesture(
                 minimumDuration: Self.pressDuration,
                 maximumDistance: 14,
@@ -41,10 +41,12 @@ struct ChatBubbleLiftModifier: ViewModifier {
     }
 
     private func lift() {
-        guard let contextMenu, !isLifted, anchor.frame.width > 0, anchor.frame.height > 0 else { return }
+        guard let contextMenu, !isLifted, let view = anchor.view, view.window != nil else { return }
+        let frame = view.convert(view.bounds, to: nil)
+        guard frame.width > 0, frame.height > 0 else { return }
         // The keyboard leaves first so the backdrop covers the whole screen; the messages hold still.
-        keyboard?.suspendForContextMenu()
-        contextMenu.present(item: item, anchor: anchor.frame, actions: actions)
+        keyboard?.suspendForContextMenu(viewportBottom: frame.maxY)
+        contextMenu.present(item: item, anchor: frame, actions: actions)
     }
 }
 
@@ -54,7 +56,20 @@ extension View {
     }
 }
 
-/// Plain box so per-frame geometry writes stay out of SwiftUI state.
 private final class LiftAnchor {
-    var frame: CGRect = .zero
+    weak var view: UIView?
+}
+
+private struct LiftAnchorView: UIViewRepresentable {
+    let anchor: LiftAnchor
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        anchor.view = view
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        anchor.view = uiView
+    }
 }

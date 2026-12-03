@@ -21,12 +21,12 @@ final class FakeAPI: BloomAPI {
     var restoreError: Error?
     var registerResult: (recoveryPhrase: String?, userJSON: Data)?
     var loginData: Data?
-    var messagesData: Data?
-    var syncData: Data?
-    var sendResult: Result<Data, Error>?
-    var searchResult: Result<Data, Error>?
-    var userData: Data?
-    var createChatData: Data?
+    var messagesResult: Result<[DecryptedMessageWithReply], Error>?
+    var syncResult: Result<[DecryptedMessageWithReply], Error>?
+    var sendResult: Result<DecryptedMessageWithReply, Error>?
+    var searchResult: Result<[User], Error>?
+    var userResult: Result<User, Error>?
+    var createChatResult: Result<ChatResponse, Error>?
     var savedKey: String?
 
     private(set) var initializeCount = 0
@@ -61,40 +61,40 @@ final class FakeAPI: BloomAPI {
         return loginData
     }
 
-    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> Data {
-        guard let messagesData else { throw StubError() }
-        return messagesData
+    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply] {
+        guard let messagesResult else { throw StubError() }
+        return try messagesResult.get()
     }
 
-    func syncMessages(chatID: Int, afterID: Int) async throws -> Data {
-        guard let syncData else { throw StubError() }
-        return syncData
+    func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply] {
+        guard let syncResult else { throw StubError() }
+        return try syncResult.get()
     }
 
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
         seenMessages.append((chatID, messageIDs))
     }
 
-    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> Data {
+    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> DecryptedMessageWithReply {
         sentMessages.append((chatID, content))
         guard let sendResult else { throw StubError() }
         return try sendResult.get()
     }
 
-    func searchUsers(query: String) async throws -> Data {
+    func searchUsers(query: String) async throws -> [User] {
         searchQueries.append(query)
         guard let searchResult else { throw StubError() }
         return try searchResult.get()
     }
 
-    func user(id: String) async throws -> Data {
-        guard let userData else { throw StubError() }
-        return userData
+    func user(id: String) async throws -> User {
+        guard let userResult else { throw StubError() }
+        return try userResult.get()
     }
 
-    func createChat(with user: User) async throws -> Data {
-        guard let createChatData else { throw StubError() }
-        return createChatData
+    func createChat(with user: User) async throws -> ChatResponse {
+        guard let createChatResult else { throw StubError() }
+        return try createChatResult.get()
     }
 
     func savedRecoveryKey() -> String? { savedKey }

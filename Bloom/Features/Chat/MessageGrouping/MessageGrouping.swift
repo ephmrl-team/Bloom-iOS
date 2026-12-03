@@ -8,7 +8,7 @@ import Foundation
 enum MessageGrouping {
     private static let maxGap: TimeInterval = 5 * 60
 
-    static func rows(from messages: [MessageItem], calendar: Calendar = .current) -> [MessageRow] {
+    static func rows(from messages: some Sequence<MessageItem>, calendar: Calendar = .current) -> [MessageRow] {
         var rows: [MessageRow] = []
         var dayStart: Date?
         var group: [MessageItem] = []

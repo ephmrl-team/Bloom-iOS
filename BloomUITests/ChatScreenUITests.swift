@@ -137,7 +137,11 @@ final class ChatScreenUITests: XCTestCase {
         element("chatMessageField", in: app).typeText(text)
         let button = element("chatSendButton", in: app)
         XCTAssertTrue(button.waitForExistence(timeout: 10))
-        button.tap()
+        // The glass button's accessibility frame can lag behind the keyboard rise; tap the visible
+        // slot to its right, as a person would.
+        element("chatMessageField", in: app)
+            .coordinate(withNormalizedOffset: CGVector(dx: 1.17, dy: 0.5))
+            .tap()
         let sent = element("chatMessageList", in: app).staticTexts
             .matching(NSPredicate(format: "label BEGINSWITH %@", text))
             .firstMatch

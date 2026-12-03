@@ -89,6 +89,22 @@ struct FormattingTests {
         #expect("a".isSingleEmoji == false)
     }
 
+    @Test("Message items cache emoji presentation")
+    func messageEmojiPresentation() {
+        for (text, onlyEmoji, singleEmoji, size) in [
+            ("", false, false, CGFloat(0)),
+            ("😀", true, true, 120),
+            ("😀🎉", true, false, 80),
+            ("😀😀😀😀😀😀", true, false, 32),
+            ("hello", false, false, 32)
+        ] {
+            let item = MessageItem(id: 1, content: text, date: "", me: false)
+            #expect(item.isOnlyEmojis == onlyEmoji)
+            #expect(item.isSingleEmoji == singleEmoji)
+            #expect(item.emojiSize == size)
+        }
+    }
+
     @Test("Trims whitespace and newlines")
     func trimsText() {
         #expect("  hi \n".trim() == "hi")

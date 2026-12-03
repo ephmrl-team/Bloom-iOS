@@ -13,6 +13,7 @@ struct ChatListView: View {
     @Environment(BloomManager.self) private var bloomManager
     @State private var searchText = ""
     @State private var bottomInset: CGFloat = 0
+    @State private var previewWidth: CGFloat = 320
 
     private var searchQuery: String {
         searchText.trim()
@@ -69,13 +70,14 @@ struct ChatListView: View {
     private var chats: some View {
         List {
             ForEach(visibleChats, id: \.id) { chat in
-                ChatsListRowView(chat: chat)
+                ChatsListRowView(chat: chat, previewWidth: previewWidth)
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                     .accessibilityIdentifier("chatRow_\(chat.id)")
             }
         }
         .listStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { previewWidth = $0 }
         .contentMargins(.bottom, bottomInset, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)

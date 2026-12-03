@@ -8,7 +8,7 @@
 import Foundation
 
 extension Character {
-    var isTrueEmoji: Bool {
+    nonisolated var isTrueEmoji: Bool {
         guard let firstScalar = unicodeScalars.first else { return false }
 
         return firstScalar.properties.isEmoji &&
