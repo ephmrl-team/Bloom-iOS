@@ -54,7 +54,14 @@ struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         replyTo = try container.decodeIfPresent(DecryptedMessage.self, forKey: .replyTo)
         // A read marker is decoration: a malformed date must not fail the whole message list.
-        seen = (try? container.decodeIfPresent(Date.self, forKey: .seen)) ?? nil
+        // The server sends either an ISO 8601 string or an epoch timestamp.
+        if let date = try? container.decodeIfPresent(Date.self, forKey: .seen) {
+            seen = date
+        } else if let epoch = try? container.decodeIfPresent(Double.self, forKey: .seen) {
+            seen = Date(timeIntervalSince1970: epoch > 1_000_000_000_000 ? epoch / 1000 : epoch)
+        } else {
+            seen = nil
+        }
     }
 
     func encode(to encoder: Encoder) throws {

@@ -7,6 +7,7 @@ final class BloomRootAPI: BloomAPI {
     var onUserUpdate: (@MainActor (User) -> Void)?
     var onConnectionUpdate: (@MainActor (Bool) -> Void)?
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+    var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)?
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
     private let client: BloomRootClient
@@ -14,6 +15,7 @@ final class BloomRootAPI: BloomAPI {
     private var userObserver: BloomRootUserObserver?
     private var connectionObserver: BloomRootConnectionListener?
     private var messagesObserver: BloomRootMessagesObserver?
+    private var messagesSeenObserver: BloomRootMessagesSeenObserver?
     private var typingObserver: BloomRootTypingObserver?
 
     var isConnected: Bool {
@@ -140,15 +142,11 @@ final class BloomRootAPI: BloomAPI {
         onConnectionUpdate?(client.isWebSocketConnected())
         guard chatsObserver == nil else { return }
 
-        let connection = BloomRootConnectionListener { [weak self] connected in
-            self?.onConnectionUpdate?(connected)
-        }
+        let connection = BloomRootConnectionListener { [weak self] in self?.onConnectionUpdate?($0) }
         connectionObserver = connection
         client.registerConnectionListener(connection)
 
-        let observer = BloomRootChatsObserver { [weak self] data in
-            self?.onChatsUpdate?(data)
-        }
+        let observer = BloomRootChatsObserver { [weak self] in self?.onChatsUpdate?($0) }
         chatsObserver = observer
         client.registerChatsListener(observer)
 
@@ -157,6 +155,8 @@ final class BloomRootAPI: BloomAPI {
         }
         messagesObserver = messages
         client.registerMessagesListener(messages)
+
+        registerMessagesSeenUpdates()
 
         let typing = BloomRootTypingObserver { [weak self] event in
             self?.onTypingUpdate?(event)
@@ -169,12 +169,22 @@ final class BloomRootAPI: BloomAPI {
         refreshChats()
     }
 
+    private func registerMessagesSeenUpdates() {
+        let seen = BloomRootMessagesSeenObserver { [weak self] event in
+            self?.onMessagesSeen?(event)
+        }
+        messagesSeenObserver = seen
+        client.registerMessagesSeenListener(seen)
+    }
+
     func stopSync() {
         client.stopChatsSync()
         client.unregisterChatsListener()
         chatsObserver = nil
         client.unregisterMessagesListener()
         messagesObserver = nil
+        client.unregisterMessagesSeenListener()
+        messagesSeenObserver = nil
         client.unregisterTypingListener()
         typingObserver = nil
         client.unregisterConnectionListener()

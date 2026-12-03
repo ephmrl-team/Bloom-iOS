@@ -54,6 +54,11 @@ extension BloomManager {
         }
     }
 
+    func handleMessagesSeen(_ event: MessageSeenEvent) {
+        guard activeMessagesStore?.chatID == event.chatId else { return }
+        activeMessagesStore?.applySeen(event)
+    }
+
     private func promote(_ index: Int, message: DecryptedMessageWithReply) {
         conversations[index].lastMessage = message
         conversations.insert(conversations.remove(at: index), at: 0)

@@ -49,6 +49,13 @@ struct ChatListView: View {
             ChatListToolbar()
         }
         .topVariableBlur()
+        .task {
+            // DEBUG probe: open the first mock chat so the receipt can be screenshotted.
+            if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
+                try? await Task.sleep(for: .milliseconds(800))
+                router.push(.chat(id: 1))
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
             bottomInset = $0
         }

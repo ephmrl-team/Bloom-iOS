@@ -16,9 +16,13 @@ final class ChatMessageCollectionController: UIViewController {
     var feed = ChatFeedMetrics()
     let flight = ChatScrollFlight()
     var seenID = 0
+    var lastOwnID = 0
+    var lastReadOwnID = 0
     var appearing: Set<UUID> = []
     var lifted: UUID?
+    var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
+    private var statusTask: Task<Void, Never>?
     private var isLoadingOlder = false
     private var topInset: CGFloat = 0
     private var composerHeight: CGFloat = 0
@@ -134,6 +138,27 @@ final class ChatMessageCollectionController: UIViewController {
     func loadOlderIfNeeded() {
         guard hasMore, !isLoadingOlder, !rows.isEmpty else { return }
         onLoadOlder?()
+    }
+
+    /// The read receipt expands in place; the state lives here so cell reuse cannot reset it.
+    func toggleStatus(_ renderID: UUID) {
+        statusTask?.cancel()
+        let expand = !expandedStatus.contains(renderID)
+        expandedStatus = expand ? [renderID] : []
+        messageCell(for: renderID)?.setStatusExpanded(expand, animated: true)
+        guard expand else { return }
+        statusTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(2500))
+            guard !Task.isCancelled else { return }
+            self?.expandedStatus = []
+            self?.messageCell(for: renderID)?.setStatusExpanded(false, animated: true)
+        }
+    }
+
+    private func messageCell(for renderID: UUID) -> ChatMessageCell? {
+        collectionView.visibleCells
+            .compactMap { $0 as? ChatMessageCell }
+            .first { $0.renderID == renderID }
     }
 }
 

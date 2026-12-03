@@ -8,35 +8,50 @@ import UIKit
 /// Everything a cell needs besides the row itself.
 struct ChatCellState {
     let seenID: Int
+    let lastOwnID: Int
+    let lastReadOwnID: Int
     let isLifted: Bool
     let accent: AppAccent
     let width: CGFloat
     let appearing: Set<UUID>
+    let isStatusExpanded: Bool
+    let onLongPress: (MessageItem, CGRect) -> Void
+    let onStatusTap: (UUID) -> Void
 }
 
-/// One bubble plus the "Read" receipt under it. Frames are precomputed, `layoutSubviews` does nothing.
+/// One bubble plus the glass status pill in its corner. Frames are precomputed.
 final class ChatMessageCell: UICollectionViewCell {
     static let reuseID = "ChatMessageCell"
 
     private let bubble = ChatBubbleView()
     private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
-    private let readLabel = UILabel()
+    let statusPill = ChatStatusPillModel()
+    lazy var statusHost = ChatStatusHostView(model: statusPill)
     private var item: MessageItem?
     private var onLongPress: ((MessageItem, CGRect) -> Void)?
+    var onStatusTap: ((UUID) -> Void)?
     private var isAppearing = false
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
     private var allowsBlur = true
+    var showsStatus = false
+
+    var bubbleFrame: CGRect {
+        // `bubble.frame` includes the +135 reveal translation; the pill must pin to the final corner.
+        CGRect(
+            x: bubble.center.x - bubble.bounds.width / 2,
+            y: bubble.center.y - bubble.bounds.height / 2,
+            width: bubble.bounds.width,
+            height: bubble.bounds.height
+        )
+    }
 
     private(set) var renderID: UUID?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.transform = CGAffineTransform(scaleX: 1, y: -1)
-
-        readLabel.font = ChatBubbleLayout.readFont
-        readLabel.textColor = .secondaryLabel
-        readLabel.text = String(localized: "Read")
-        readLabel.isHidden = true
+        // The receipt hangs a few points past the bubble, so the cell must not clip it.
+        clipsToBounds = false
 
         contentView.addSubview(bubble)
         blurView.layer.cornerRadius = ChatBubbleLayout.cornerRadius
@@ -44,7 +59,7 @@ final class ChatMessageCell: UICollectionViewCell {
         blurView.isUserInteractionEnabled = false
         blurView.isHidden = true
         contentView.addSubview(blurView)
-        contentView.addSubview(readLabel)
+        contentView.addSubview(statusHost)
 
         let press = UILongPressGestureRecognizer(target: self, action: #selector(handlePress(_:)))
         press.minimumPressDuration = 0.32
@@ -66,21 +81,25 @@ final class ChatMessageCell: UICollectionViewCell {
         blurView.alpha = 1
         blurView.transform = .identity
         isAppearing = false
-        readLabel.isHidden = true
+        statusPill.reset()
+        statusHost.isHidden = true
+        showsStatus = false
         item = nil
         renderID = nil
         onLongPress = nil
+        onStatusTap = nil
     }
 
     func configure(
         row: MessageRow,
         metrics: ChatBubbleMetrics,
-        state: ChatCellState,
-        onLongPress: @escaping (MessageItem, CGRect) -> Void
+        state: ChatCellState
     ) {
-        guard case let .message(item, isGroupStart, isGroupEnd) = row else { return }
+        guard case let .message(item, isGroupStart, _) = row else { return }
+        statusHost.isHidden = false
         self.item = item
-        self.onLongPress = onLongPress
+        onLongPress = state.onLongPress
+        onStatusTap = state.onStatusTap
         renderID = item.renderID
 
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
@@ -95,12 +114,7 @@ final class ChatMessageCell: UICollectionViewCell {
             prepareAppearance()
         }
 
-        let showsRead = item.me && isGroupEnd && item.id > 0 && item.id <= state.seenID
-        readLabel.isHidden = !showsRead
-        if showsRead {
-            layoutReadLabel()
-        }
-
+        applyStatus(item: item, metrics: metrics, state: state)
         setLifted(state.isLifted)
     }
 
@@ -109,28 +123,29 @@ final class ChatMessageCell: UICollectionViewCell {
         let bubbleX = item?.me == true
             ? state.width - ChatBubbleLayout.horizontalMargin - metrics.size.width
             : ChatBubbleLayout.horizontalMargin
-        // Assigning a frame while the bubble is translated cancels the offset (frame is derived
-        // from bounds, center and transform), so the reveal would collapse to a plain fade.
-        guard !isAppearing else { return }
-        bubble.frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
-        blurView.frame = bubble.frame
+        // A reconfigure during the reveal (a pending message becoming the server one) can change
+        // the bubble's height. Set bounds/center, not frame: assigning a frame while translated
+        // cancels the +135 offset and the reveal snaps.
+        let frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
+        bubble.bounds = CGRect(origin: .zero, size: frame.size)
+        bubble.center = CGPoint(x: frame.midX, y: frame.midY)
+        blurView.bounds = bubble.bounds
+        blurView.center = bubble.center
     }
 
-    private func layoutReadLabel() {
-        let size = readLabel.sizeThatFits(CGSize(
-            width: ChatBubbleLayout.sideSpacer * 4,
-            height: ChatBubbleLayout.readFont.lineHeight
-        ))
-        readLabel.frame = CGRect(
-            x: bubble.frame.maxX - size.width,
-            y: bubble.frame.maxY + Theme.spacing.sm,
-            width: size.width,
-            height: size.height
-        )
+    func setStatusOnTop(_ onTop: Bool) {
+        contentView.bringSubviewToFront(onTop ? statusHost : bubble)
     }
 
     func setLifted(_ lifted: Bool) {
         bubble.isHidden = lifted
+        // `applyStatus` owns the animated hide; hiding again here would snap it shut.
+        if lifted {
+            statusPill.hide(animated: false)
+        } else if showsStatus {
+            setStatusOnTop(true)
+            statusPill.show()
+        }
         if lifted {
             blurView.isHidden = true
         }
@@ -139,8 +154,7 @@ final class ChatMessageCell: UICollectionViewCell {
         }
     }
 
-    /// Puts the bubble at the start of the reveal without animating, so the first displayed frame
-    /// is already transparent and translated.
+    /// Starts the reveal already transparent and translated, so the first frame does not pop.
     private func prepareAppearance() {
         guard !isAppearing else { return }
         isAppearing = true
@@ -155,6 +169,9 @@ final class ChatMessageCell: UICollectionViewCell {
     func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
         prepareAppearance()
         guard isAppearing else { return }
+        if showsStatus {
+            statusPill.playAppearance(rise: 135)
+        }
         // Off the current update: `willDisplay` runs inside the collection view's layout, and the
         // store change must not re-enter SwiftUI from there.
         Task { @MainActor in completion() }

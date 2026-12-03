@@ -21,14 +21,21 @@ enum ChatBubbleLayout {
     static let minHeight: CGFloat = 40
     static let cornerRadius: CGFloat = 22
     static let emojiPillCornerRadius: CGFloat = 20
+    static let statusPillSize: CGFloat = 21
+    /// The pill hangs off the bubble corner by this much.
+    static let statusPillOffset: CGFloat = 4
 
     static let bodyFont = rounded(size: 17, weight: .regular)
     static let timeFont = rounded(size: 13, weight: .regular)
     static let dayFont = rounded(size: 13, weight: .medium)
-    static let readFont = rounded(size: 15, weight: .regular)
+    static let statusFont = rounded(size: 11, weight: .semibold)
 
     private static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
-    private static let timeInset = CGSize(width: 13, height: 9)
+    /// Own bubbles leave room for the status pill; incoming bubbles keep the tight inset.
+    private static let ownTimeInset = CGSize(width: 18, height: 10)
+    private static let incomingTimeInset = CGSize(width: 13, height: 9)
+    /// Space kept between the last line of an own message and its timestamp.
+    private static let ownTimeGap: CGFloat = 12
     private static let unlimited: CGFloat = 100_000
 
     static func rounded(size: CGFloat, weight: UIFont.Weight) -> UIFont {
@@ -48,10 +55,16 @@ enum ChatBubbleLayout {
             string: item.content,
             attributes: [.font: bodyFont]
         )
-        text.append(NSAttributedString(
-            string: "\u{00A0}\u{00A0}" + item.date,
-            attributes: [.font: timeFont, .foregroundColor: UIColor.clear]
-        ))
+        let timestamp: [NSAttributedString.Key: Any] = [.font: timeFont, .foregroundColor: UIColor.clear]
+        let gap = NSMutableAttributedString(string: " ", attributes: timestamp)
+        if item.me {
+            let space = measure(NSAttributedString(string: " ", attributes: [.font: timeFont]), width: unlimited)
+            gap.addAttribute(.kern, value: ownTimeGap - space.width, range: NSRange(location: 0, length: 1))
+        } else {
+            gap.append(NSAttributedString(string: "\u{00A0}", attributes: timestamp))
+        }
+        text.append(gap)
+        text.append(NSAttributedString(string: item.date, attributes: timestamp))
         return text
     }
 
@@ -61,6 +74,7 @@ enum ChatBubbleLayout {
         let width = min(maxWidth, max(minWidth, measured.width + textInsets.left + textInsets.right))
         let height = max(minHeight, measured.height + textInsets.top + textInsets.bottom)
         let time = measure(NSAttributedString(string: item.date, attributes: [.font: timeFont]), width: unlimited)
+        let timeInset = item.me ? ownTimeInset : incomingTimeInset
         return ChatBubbleMetrics(
             size: CGSize(width: width, height: height),
             textFrame: CGRect(

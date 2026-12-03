@@ -128,7 +128,8 @@
                         authorId: isMine ? me.id : recipient.id,
                         timestamp: Int64(date.timeIntervalSince1970 * 1000),
                         createdAt: date
-                    )
+                    ),
+                    seen: isMine && index >= count - 12 ? date.addingTimeInterval(90) : nil
                 )
             }
         }

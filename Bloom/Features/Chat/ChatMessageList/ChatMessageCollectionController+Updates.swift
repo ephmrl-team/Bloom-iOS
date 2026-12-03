@@ -13,6 +13,9 @@ extension ChatMessageCollectionController {
         force: Bool
     ) {
         appearing = newAppearing
+        let status = Self.statusIDs(in: newRows, seenID: newSeenID)
+        lastOwnID = status.lastOwn
+        lastReadOwnID = status.lastReadOwn
         guard force || newSeenID != seenID || newRows != rows else { return }
         let oldRows = rows
         let sameStructure = newRows.count == oldRows.count
@@ -99,6 +102,26 @@ extension ChatMessageCollectionController {
 
     var isScrolling: Bool {
         collectionView.isDragging || collectionView.isDecelerating
+    }
+
+    /// Rows are newest first. The pill marks the newest own message and, while that one is unread,
+    /// the newest read one as well.
+    private static func statusIDs(in rows: [MessageRow], seenID: Int) -> (lastOwn: Int, lastReadOwn: Int) {
+        var lastOwn = 0
+        var lastReadOwn = 0
+        for row in rows {
+            guard case let .message(item, _, _) = row, item.me else { continue }
+            if lastOwn == 0 {
+                lastOwn = item.id
+            }
+            if lastReadOwn == 0, item.seenAt != nil || (item.id > 0 && item.id <= seenID) {
+                lastReadOwn = item.id
+            }
+            if lastOwn != 0, lastReadOwn != 0 {
+                break
+            }
+        }
+        return (lastOwn, lastReadOwn)
     }
 
     /// The scroll settled: apply a layout invalidation that was skipped mid-scroll.

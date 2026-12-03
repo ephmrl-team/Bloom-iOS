@@ -20,6 +20,7 @@ extension MessagesStore {
         await loadCached(backend)
         await loadLatest(backend)
         await loadNewer(backend)
+        restoreSeenState()
         markIncomingAsSeen()
         // Warm the page above the first screen: the first older page needs a network round trip,
         // and reaching the top should not wait for it.
@@ -61,6 +62,12 @@ extension MessagesStore {
         } catch {
             Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
         }
+    }
+
+    /// Restores read receipts after a relaunch: history carries `seen_at`, the live event does not replay.
+    private func restoreSeenState() {
+        let seen = data.lazy.filter { $0.seenAt != nil }.map(\.id).max() ?? 0
+        lastSeenId = max(lastSeenId, seen)
     }
 
     private func replaceData(with messages: [DecryptedMessageWithReply]) {

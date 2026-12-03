@@ -59,4 +59,12 @@ extension BloomRootClient {
     func unregisterMessagesListener() {
         client.unregisterMessagesListener()
     }
+
+    func registerMessagesSeenListener(_ listener: ClientMessagesSeenListenerProtocol?) {
+        client.register(listener)
+    }
+
+    func unregisterMessagesSeenListener() {
+        client.unregisterMessagesSeenListener()
+    }
 }

@@ -39,6 +39,9 @@ struct RootView: View {
         .accentColor(accent.color)
         .tint(accent.color)
         .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
+                appState.authenticate()
+            }
             WindowAppearance.apply(
                 AppearanceMode(rawValue: appearanceModeRaw) ?? .system,
                 animated: false,

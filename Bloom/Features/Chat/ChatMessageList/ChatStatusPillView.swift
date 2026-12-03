@@ -1,0 +1,198 @@
+//
+//  ChatStatusPillView.swift
+//  Bloom
+//
+
+import SwiftUI
+
+/// The 21 pt Liquid Glass receipt in a bubble's bottom-right corner. SwiftUI draws the pill;
+/// the UIKit list only hosts it.
+struct ChatStatusPillView: View {
+    let model: ChatStatusPillModel
+
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let size = ChatBubbleLayout.statusPillSize
+    private static let checkSize: CGFloat = 12
+    private static let checkInset: CGFloat = 2
+    private static let checkOverlap: CGFloat = 8
+
+    static let hitSize: CGFloat = 36
+    static let hostWidth: CGFloat = 120
+    static let hostHeight: CGFloat = 180
+    static let rightInset: CGFloat = 110
+    static let bottomInset: CGFloat = 31
+
+    var body: some View {
+        let width = model.expandedWidth
+        let visibleWidth = model.isExpanded ? width : Self.size
+        let hitInset = max(0, (Self.hitSize - visibleWidth) / 2)
+        let hitY = Self.bottomInset - Self.size - (Self.hitSize - Self.size) / 2
+        let hitX = Self.rightInset - visibleWidth - hitInset
+        let pillX = Self.rightInset - width
+        let pillY = Self.bottomInset - Self.size
+
+        ZStack(alignment: .topLeading) {
+            pill(width: width, visibleWidth: visibleWidth)
+                .modifier(
+                    ChatStatusPillFlight(
+                        progress: reduceMotion ? 1 : model.flightProgress,
+                        rise: reduceMotion ? 0 : model.rise,
+                        scale: 0.6,
+                        anchorX: width > 0 ? (width - Self.size / 2) / width : 1
+                    )
+                )
+                .offset(x: pillX, y: pillY)
+                .blur(radius: reduceMotion ? 0 : model.blur)
+                .opacity(model.opacity)
+                .allowsHitTesting(false)
+
+            hitTarget(width: visibleWidth + hitInset * 2)
+                .offset(x: hitX, y: hitY)
+        }
+        .frame(width: Self.hostWidth, height: Self.hostHeight, alignment: .topLeading)
+    }
+
+    private func pill(width: CGFloat, visibleWidth: CGFloat) -> some View {
+        ZStack(alignment: .trailing) {
+            label
+            ticks
+            if model.phase == .sending {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .tint(.white)
+                    .scaleEffect(0.55)
+                    .frame(width: Self.size, height: Self.size)
+            }
+        }
+        .frame(width: width, height: Self.size, alignment: .trailing)
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular)
+                .tint(model.phase == .read ? model.accent.color : Color.gray.opacity(0.6)),
+            in: Capsule()
+        )
+        .mask(ChatStatusPillMask(width: visibleWidth))
+    }
+
+    private var label: some View {
+        Text(model.text)
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.trailing, 21)
+            .opacity(model.isExpanded ? 1 : 0)
+    }
+
+    private var ticks: some View {
+        ZStack(alignment: .trailing) {
+            tick(drawn: model.secondDrawn, cutout: false)
+                .offset(x: -4)
+            tick(drawn: model.firstDrawn, cutout: model.phase == .read)
+        }
+        .frame(width: Self.checkSize * 2 - Self.checkOverlap, height: Self.checkSize, alignment: .trailing)
+        .padding(.trailing, Self.checkInset)
+        .offset(x: model.phase == .sent && !model.isExpanded ? -2.5 : 0)
+    }
+
+    @ViewBuilder
+    private func tick(drawn: Bool, cutout: Bool) -> some View {
+        let image = Image("checkmark")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(.white)
+            .frame(width: Self.checkSize, height: Self.checkSize)
+            .mask(
+                ChatStatusCheckShape()
+                    .trim(from: 0, to: drawn ? 1 : 0)
+                    .stroke(style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+            )
+        if cutout {
+            image.mask(cutoutMask)
+        } else {
+            image
+        }
+    }
+
+    private var cutoutMask: some View {
+        ZStack {
+            Rectangle().fill(.white)
+            ChatStatusCheckShape()
+                .stroke(style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round))
+                .offset(x: -4)
+                .blendMode(.destinationOut)
+        }
+        .compositingGroup()
+    }
+
+    private func hitTarget(width: CGFloat) -> some View {
+        Color.clear
+            .frame(width: width, height: Self.hitSize)
+            .contentShape(Rectangle())
+            .onTapGesture { model.tap() }
+            .allowsHitTesting(model.isInteractive)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(model.text))
+            .accessibilityAddTraits(model.phase == .read ? .isButton : AccessibilityTraits())
+            .accessibilityAction { model.tap() }
+    }
+}
+
+/// The pill's flight: a quadratic curve from under the composer plus a scale from 0.6.
+private struct ChatStatusPillFlight: ViewModifier, Animatable {
+    var progress: CGFloat
+    let rise: CGFloat
+    let scale: CGFloat
+    let anchorX: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let point = flightPoint(progress)
+        content
+            .scaleEffect(scale + (1 - scale) * progress, anchor: UnitPoint(x: anchorX, y: 0.5))
+            .offset(x: point.x, y: point.y)
+    }
+
+    private func flightPoint(_ fraction: CGFloat) -> CGPoint {
+        let start = CGPoint(x: -10, y: rise - 10)
+        let control = CGPoint(x: 10, y: 10)
+        let remaining = 1 - fraction
+        return CGPoint(
+            x: remaining * remaining * start.x + 2 * remaining * fraction * control.x,
+            y: remaining * remaining * start.y + 2 * remaining * fraction * control.y
+        )
+    }
+}
+
+/// A capsule anchored at the trailing edge, so the pill grows leftwards.
+private struct ChatStatusPillMask: Shape {
+    var width: CGFloat
+
+    var animatableData: CGFloat {
+        get { width }
+        set { width = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let visible = min(max(width, 0), rect.width)
+        let capsule = CGRect(x: rect.maxX - visible, y: rect.minY, width: visible, height: rect.height)
+        return Path(roundedRect: capsule, cornerRadius: rect.height / 2)
+    }
+}
+
+/// The tick path from `checkmark.imageset`, used as a stroked reveal mask.
+private struct ChatStatusCheckShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + rect.width * 0.13, y: rect.minY + rect.height * 0.53))
+        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.38, y: rect.minY + rect.height * 0.78))
+        path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.88, y: rect.minY + rect.height * 0.21))
+        return path
+    }
+}

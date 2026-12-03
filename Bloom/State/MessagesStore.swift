@@ -19,6 +19,8 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
     let isOnlyEmojis: Bool
     let isSingleEmoji: Bool
     let emojiSize: CGFloat
+    /// When the other side read this message; nil until the server reports it.
+    let seenAt: Date?
 
     init(
         id: Int,
@@ -27,7 +29,8 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
         date: String,
         sentAt: Date = .now,
         me: Bool,
-        renderID: UUID = UUID()
+        renderID: UUID = UUID(),
+        seenAt: Date? = nil
     ) {
         self.id = id
         self.clientMessageId = clientMessageId
@@ -36,6 +39,7 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
         self.sentAt = sentAt
         self.me = me
         self.renderID = renderID
+        self.seenAt = seenAt
         isOnlyEmojis = content.isOnlyEmojis
         let count = content.count
         isSingleEmoji = count == 1 && isOnlyEmojis
@@ -194,7 +198,8 @@ extension MessageItem {
             date: MessagesStore.formatted(message.date),
             sentAt: message.date,
             me: message.authorId == currentUserID,
-            renderID: renderID
+            renderID: renderID,
+            seenAt: message.seen
         )
     }
 }

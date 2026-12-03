@@ -59,6 +59,8 @@ final class BloomManager {
             self?.handleIncomingMessage(message)
         }
 
+        backend.onMessagesSeen = { [weak self] event in self?.handleMessagesSeen(event) }
+
         backend.onTypingUpdate = { [weak self] event in
             self?.handleTypingUpdate(event)
         }

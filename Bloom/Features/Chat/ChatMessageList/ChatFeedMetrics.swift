@@ -34,12 +34,8 @@ struct ChatFeedMetrics {
         cache = updated
     }
 
-    func height(for row: MessageRow, seenID: Int, width: CGFloat) -> CGFloat {
-        let metrics = cached(row, width: width)
-        guard case let .message(item, _, isGroupEnd) = metrics.row,
-              item.me, isGroupEnd, item.id > 0, item.id <= seenID
-        else { return metrics.baseHeight }
-        return metrics.baseHeight + Theme.spacing.sm + ceil(ChatBubbleLayout.readFont.lineHeight)
+    func height(for row: MessageRow, width: CGFloat) -> CGFloat {
+        cached(row, width: width).baseHeight
     }
 
     func bubble(for row: MessageRow, width: CGFloat) -> ChatBubbleMetrics? {

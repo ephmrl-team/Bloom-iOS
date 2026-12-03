@@ -54,26 +54,37 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         switch (cell, row) {
         case let (cell as ChatDayCell, .day(_, title)):
             cell.configure(title: title, width: width, height: feed.baseHeight(for: row, width: width))
-        case let (cell as ChatMessageCell, .message(item, isGroupStart, isGroupEnd)):
-            let metrics = feed.bubble(for: row, width: width)
-                ?? ChatBubbleLayout.metrics(for: item, width: width)
-            cell.configure(
-                row: .message(item: item, isGroupStart: isGroupStart, isGroupEnd: isGroupEnd),
-                metrics: metrics,
-                state: ChatCellState(
-                    seenID: seenID,
-                    isLifted: lifted == item.renderID,
-                    accent: accent,
-                    width: width,
-                    appearing: appearing
-                ),
-                onLongPress: { [weak self] item, anchor in
-                    self?.presentMenu(item: item, anchor: anchor)
-                }
-            )
+        case let (cell as ChatMessageCell, .message):
+            configure(cell, row: row, width: width)
         default:
             break
         }
+    }
+
+    private func configure(_ cell: ChatMessageCell, row: MessageRow, width: CGFloat) {
+        guard case let .message(item, _, _) = row else { return }
+        let metrics = feed.bubble(for: row, width: width)
+            ?? ChatBubbleLayout.metrics(for: item, width: width)
+        cell.configure(
+            row: row,
+            metrics: metrics,
+            state: ChatCellState(
+                seenID: seenID,
+                lastOwnID: lastOwnID,
+                lastReadOwnID: lastReadOwnID,
+                isLifted: lifted == item.renderID,
+                accent: accent,
+                width: width,
+                appearing: appearing,
+                isStatusExpanded: expandedStatus.contains(item.renderID),
+                onLongPress: { [weak self] item, anchor in
+                    self?.presentMenu(item: item, anchor: anchor)
+                },
+                onStatusTap: { [weak self] renderID in
+                    self?.toggleStatus(renderID)
+                }
+            )
+        )
     }
 }
 
@@ -86,7 +97,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
         let row = rows[indexPath.item]
-        let height = feed.height(for: row, seenID: seenID, width: collectionView.bounds.width)
+        let height = feed.height(for: row, width: collectionView.bounds.width)
         return CGSize(width: collectionView.bounds.width, height: height)
     }
 

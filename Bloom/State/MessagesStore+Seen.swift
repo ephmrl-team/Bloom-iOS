@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import DequeModule
 import Foundation
 import OSLog
 
@@ -19,6 +20,18 @@ extension MessagesStore {
         pendingSeenIDs.removeAll()
         pendingSeenIDs.insert(lastIncomingID)
         scheduleSeenFlush()
+    }
+
+    /// The other side read our messages: mark every own message up to the last read one.
+    func applySeen(_ event: MessageSeenEvent) {
+        guard event.chatId == chatID, event.lastReadMessageId > lastSeenId else { return }
+
+        lastSeenId = event.lastReadMessageId
+        for index in data.indices
+            where data[index].me && data[index].id <= lastSeenId && data[index].seenAt == nil
+        {
+            replaceItem(at: index, with: data[index].withSeenAt(event.seenAt))
+        }
     }
 
     private func scheduleSeenFlush() {
@@ -44,5 +57,20 @@ extension MessagesStore {
             pendingSeenIDs.formUnion(ids)
             Logger.bloom.error("mark messages seen failed: \(error, privacy: .public)")
         }
+    }
+}
+
+extension MessageItem {
+    func withSeenAt(_ seenAt: Date) -> MessageItem {
+        MessageItem(
+            id: id,
+            clientMessageId: clientMessageId,
+            content: content,
+            date: date,
+            sentAt: sentAt,
+            me: me,
+            renderID: renderID,
+            seenAt: seenAt
+        )
     }
 }

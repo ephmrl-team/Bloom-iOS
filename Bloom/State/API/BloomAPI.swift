@@ -11,6 +11,7 @@ protocol BloomAPI: AnyObject {
     var onUserUpdate: (@MainActor (User) -> Void)? { get set }
     var onConnectionUpdate: (@MainActor (Bool) -> Void)? { get set }
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)? { get set }
+    var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)? { get set }
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)? { get set }
     var isConnected: Bool { get }
 
