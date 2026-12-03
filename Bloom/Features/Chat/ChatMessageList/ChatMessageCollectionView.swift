@@ -15,7 +15,7 @@ struct ChatFeedUpdate {
     let lifted: UUID?
     let accent: AppAccent
     let topInset: CGFloat
-    let bottomInset: CGFloat
+    let composerHeight: CGFloat
 }
 
 /// SwiftUI bridge for the UIKit message feed. Only the feed is UIKit; the composer and overlays stay.
@@ -23,7 +23,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let store: MessagesStore
     let accent: AppAccent
     let topInset: CGFloat
-    let bottomInset: CGFloat
+    let composerHeight: CGFloat
 
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(ChatContextMenuModel.self) private var contextMenu
@@ -57,7 +57,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             lifted: contextMenu.liftedRenderID,
             accent: accent,
             topInset: topInset,
-            bottomInset: bottomInset
+            composerHeight: composerHeight
         ))
     }
 }

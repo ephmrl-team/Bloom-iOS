@@ -32,6 +32,9 @@ final class KeyboardTracker: NSObject {
     /// The keyboard's own animation, so the feed moves on the same curve instead of a hardcoded one.
     @ObservationIgnored private var animationDuration: TimeInterval = 0.25
     @ObservationIgnored private var animationCurve: UIView.AnimationCurve = .easeInOut
+    /// Called in the keyboard notification itself, before SwiftUI's next update: the feed starts its
+    /// inset animation in the same run loop as UIKit's keyboard, so the two cannot drift apart.
+    @ObservationIgnored var onKeyboardChange: (() -> Void)?
 
     override init() {
         super.init()
@@ -165,6 +168,7 @@ final class KeyboardTracker: NSObject {
             visibleHeight = visible
         }
         updateProgress()
+        onKeyboardChange?()
     }
 
     private func updateProgress() {

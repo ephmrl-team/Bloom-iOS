@@ -98,7 +98,7 @@ struct ChatFooterView: View {
                     ChatFooterVoiceView(isRecordingLocked: isRecordingLocked)
                 }
             } else {
-                ChatFooterTextView(focused: $focused, text: $text)
+                ChatFooterTextView(focused: $focused, text: animatedText)
             }
         }
         .frame(
@@ -116,8 +116,20 @@ struct ChatFooterView: View {
         .onTapGesture {
             focused = true
         }
-        .animation(.smooth(duration: 0.35), value: isExpanded)
-        .animation(.smooth(duration: 0.35), value: inputBarHeight)
+        .animation(.smooth(duration: 0.2), value: isExpanded)
+        .animation(.smooth(duration: 0.2), value: inputBarHeight)
+    }
+
+    /// The field grows by a line at a time; animate the composer's height with it.
+    private var animatedText: Binding<String> {
+        Binding(
+            get: { text },
+            set: { value in
+                withAnimation(.smooth(duration: 0.2)) {
+                    text = value
+                }
+            }
+        )
     }
 }
 

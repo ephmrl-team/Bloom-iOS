@@ -21,6 +21,11 @@ extension MessagesStore {
         await loadLatest(backend)
         await loadNewer(backend)
         markIncomingAsSeen()
+        // Warm the page above the first screen: the first older page needs a network round trip,
+        // and reaching the top should not wait for it.
+        if hasMore {
+            Task { await loadOlder() }
+        }
     }
 
     private func loadCached(_ backend: any BloomAPI) async {
@@ -143,7 +148,10 @@ extension MessagesStore {
                 hasMore = false
             }
             guard !older.isEmpty else { return }
-            prependItems(older.map { MessageItem($0, currentUserID: currentUserID) })
+            // The server can return more than a page; insert the newest 20 and leave the rest in
+            // the local store, so a page never dumps dozens of rows into the list at once.
+            let page = older.suffix(20)
+            prependItems(page.map { MessageItem($0, currentUserID: currentUserID) })
             markIncomingAsSeen()
         } catch {
             Logger.bloom.error("older messages load failed: \(error, privacy: .public)")

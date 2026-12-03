@@ -64,7 +64,8 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
                     seenID: seenID,
                     isLifted: lifted == item.renderID,
                     accent: accent,
-                    width: width
+                    width: width,
+                    appearing: appearing
                 ),
                 onLongPress: { [weak self] item, anchor in
                     self?.presentMenu(item: item, anchor: anchor)
@@ -95,19 +96,59 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         forItemAt indexPath: IndexPath
     ) {
         guard indexPath.item < rows.count else { return }
-        if indexPath.item >= rows.count - 4 {
+        if indexPath.item >= rows.count - 10 {
             loadOlderIfNeeded()
         }
         guard case let .message(item, _, _) = rows[indexPath.item],
               appearing.contains(item.renderID),
               let cell = cell as? ChatMessageCell
         else { return }
-        cell.animateAppearance { [weak self] in
-            self?.onDidShow?(item.renderID)
+        let renderID = item.renderID
+        // The cell is not in the window yet; an animator started here would snap to its end state.
+        DispatchQueue.main.async { [weak self, weak cell] in
+            guard let cell, cell.window != nil, cell.renderID == renderID else { return }
+            cell.animateAppearance { [weak self] in
+                self?.onDidShow?(renderID)
+            }
         }
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        flight.cancel()
         keyboard?.dismiss()
+    }
+
+    /// Prefetches a page while the top is still two screens away, so a fast fling finds it ready.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.height)
+        if remaining < scrollView.bounds.height * 2 {
+            loadOlderIfNeeded()
+        }
+    }
+
+    /// Older pages sit above, so an upward fling is the only one that can meet a batch insert
+    /// mid-flight. UIKit is stopped here and `flight` continues from the real lift-off speed.
+    func scrollViewWillEndDragging(
+        _ scrollView: UIScrollView,
+        withVelocity velocity: CGPoint,
+        targetContentOffset: UnsafeMutablePointer<CGPoint>
+    ) {
+        let current = scrollView.contentOffset.y
+        let projected = targetContentOffset.pointee.y
+        let minY = -scrollView.contentInset.top
+        // The projected offset is clamped to the loaded content, so it only tells the direction.
+        guard hasMore, projected > current + 1, current >= minY - 1 else { return }
+        targetContentOffset.pointee = scrollView.contentOffset
+        flight.begin(velocity: abs(velocity.y) * 1000)
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate {
+            finishScrolling()
+        }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        finishScrolling()
     }
 }

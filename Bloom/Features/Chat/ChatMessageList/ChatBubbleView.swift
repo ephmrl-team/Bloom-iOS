@@ -24,6 +24,7 @@ final class ChatBubbleView: UIView {
         addSubview(textLabel)
 
         pill.layer.cornerRadius = ChatBubbleLayout.emojiPillCornerRadius
+        pill.layer.cornerCurve = .continuous
         pill.clipsToBounds = true
         pill.isUserInteractionEnabled = false
         addSubview(pill)
@@ -69,6 +70,8 @@ final class ChatBubbleView: UIView {
         textLabel.frame = metrics.textFrame
         if metrics.emoji {
             pill.frame = metrics.timeFrame
+            // A radius larger than half the height is not clamped by Core Animation and breaks the shape.
+            pill.layer.cornerRadius = metrics.timeFrame.height / 2
             timeLabel.frame = metrics.timeFrame.insetBy(dx: 10, dy: 5)
         } else {
             timeLabel.frame = metrics.timeFrame

@@ -128,14 +128,6 @@ struct ChatView: View {
             }
     }
 
-    /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
-    private var feedBottomInset: CGFloat {
-        composerHeight
-            + Theme.spacing.md
-            + KeyboardTracker.bottomInset(for: keyboard.visibleHeight == nil ? 0 : 1)
-            + (keyboard.visibleHeight ?? 0)
-    }
-
     private func messages(_ store: MessagesStore) -> some View {
         ZStack {
             if store.data.isEmpty, store.isLoading {
@@ -146,7 +138,7 @@ struct ChatView: View {
                     store: store,
                     accent: AppAccent(rawValue: accentRaw) ?? .blue,
                     topInset: topInset,
-                    bottomInset: feedBottomInset
+                    composerHeight: composerHeight
                 )
                 .ignoresSafeArea()
                 .accessibilityIdentifier("chatMessageList")

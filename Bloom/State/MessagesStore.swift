@@ -113,8 +113,16 @@ final class MessagesStore {
                $0.clientMessageId == clientMessageId && $0.id < 0
            })
         {
-            appearingMessageIDs.remove(data[index].renderID)
-            removeItem(at: index)
+            // Keep the pending bubble's identity: replacing it in place keeps the cell that is
+            // already playing the send reveal, and the appearing flag must survive the echo.
+            let renderID = data[index].renderID
+            replaceItem(
+                at: index,
+                with: MessageItem(message, currentUserID: currentUserID, renderID: renderID)
+            )
+            noteSeen(message)
+            markIncomingAsSeen()
+            return
         }
 
         guard !data.contains(where: { $0.id == message.id }) else { return }

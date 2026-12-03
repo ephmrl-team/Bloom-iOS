@@ -11,24 +11,39 @@ final class ChatMessageCollectionController: UIViewController {
     private let flowLayout = UICollectionViewFlowLayout()
     private(set) lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: flowLayout)
 
+    var hasMore = false
     var rows: [MessageRow] = []
     var feed = ChatFeedMetrics()
+    let flight = ChatScrollFlight()
     var seenID = 0
     var appearing: Set<UUID> = []
     var lifted: UUID?
     var accent: AppAccent = .blue
-    private var hasMore = false
     private var isLoadingOlder = false
     private var topInset: CGFloat = 0
-    private var bottomInset: CGFloat = 0
-    private var hasPositioned = false
+    private var composerHeight: CGFloat = 0
+    /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
+    private var bottomInset: CGFloat {
+        composerHeight
+            + Theme.spacing.md
+            + KeyboardTracker.bottomInset(for: keyboard?.visibleHeight == nil ? 0 : 1)
+            + (keyboard?.visibleHeight ?? 0)
+    }
+
+    var hasPositioned = false
     /// Insert animations in flight; re-laying out during one snaps the shift.
-    private var insertDepth = 0
+    var insertDepth = 0
+    var needsRelayout = false
 
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?
     var onDelete: ((MessageItem) -> Void)?
-    weak var keyboard: KeyboardTracker?
+    weak var keyboard: KeyboardTracker? {
+        didSet {
+            keyboard?.onKeyboardChange = { [weak self] in self?.applyInsets(animated: true) }
+        }
+    }
+
     weak var contextMenu: ChatContextMenuModel?
 
     override func loadView() {
@@ -55,6 +70,13 @@ final class ChatMessageCollectionController: UIViewController {
         collectionView.delegate = self
         collectionView.register(ChatMessageCell.self, forCellWithReuseIdentifier: ChatMessageCell.reuseID)
         collectionView.register(ChatDayCell.self, forCellWithReuseIdentifier: ChatDayCell.reuseID)
+        flight.attach(collectionView)
+        flight.onStop = { [weak self] in self?.finishScrolling() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        flight.cancel()
     }
 
     override func viewDidLayoutSubviews() {
@@ -69,8 +91,8 @@ final class ChatMessageCollectionController: UIViewController {
         hasMore = update.hasMore
         isLoadingOlder = update.isLoadingOlder
         topInset = update.topInset
-        bottomInset = update.bottomInset
-        applyInsets()
+        composerHeight = update.composerHeight
+        applyInsets(animated: false)
         updateLifted(update.lifted)
         let accentChanged = update.accent != accent
         accent = update.accent
@@ -80,113 +102,6 @@ final class ChatMessageCollectionController: UIViewController {
             seenID: update.seenID,
             force: accentChanged
         )
-    }
-
-    // MARK: - Data
-
-    func apply(
-        rows newRows: [MessageRow],
-        appearing newAppearing: Set<UUID>,
-        seenID newSeenID: Int,
-        force: Bool
-    ) {
-        appearing = newAppearing
-        guard force || newSeenID != seenID || newRows != rows else { return }
-        let oldRows = rows
-        let sameStructure = newRows.count == oldRows.count
-            && zip(newRows, oldRows).allSatisfy { $0.id == $1.id }
-        let wasAtBottom = !hasPositioned
-            || collectionView.contentOffset.y <= -collectionView.contentInset.top + 4
-        if sameStructure, !force {
-            applyInPlace(newRows, seenID: newSeenID)
-        } else if oldRows.isEmpty || collectionView.bounds.width <= 0 {
-            reload(newRows, seenID: newSeenID)
-        } else if let inserted = insertionIndexes(old: oldRows, new: newRows, wasAtBottom: wasAtBottom) {
-            // Older pages arrive at the far end: animating them is invisible and stops the scroll.
-            insert(newRows, seenID: newSeenID, at: inserted, animated: inserted.first?.item == 0)
-        } else {
-            reload(newRows, seenID: newSeenID)
-        }
-        if collectionView.contentSize.height <= collectionView.bounds.height {
-            loadOlderIfNeeded()
-        }
-    }
-
-    private func applyInPlace(_ newRows: [MessageRow], seenID newSeenID: Int) {
-        seenID = newSeenID
-        rows = newRows
-        feed.rebuild(rows: newRows, width: collectionView.bounds.width)
-        // A pending message is confirmed while its insert is still animating: re-laying out now
-        // would snap the shift, so only the cells are refreshed.
-        refreshVisibleCells(invalidate: insertDepth == 0)
-    }
-
-    private func insert(
-        _ newRows: [MessageRow],
-        seenID newSeenID: Int,
-        at inserted: [IndexPath],
-        animated: Bool
-    ) {
-        insertDepth += 1
-        let updates = {
-            self.seenID = newSeenID
-            self.rows = newRows
-            self.feed.rebuild(rows: newRows, width: self.collectionView.bounds.width)
-            self.collectionView.insertItems(at: inserted)
-        }
-        let finish: (Bool) -> Void = { _ in
-            self.insertDepth -= 1
-            if !self.hasPositioned {
-                self.collectionView.setContentOffset(
-                    CGPoint(x: 0, y: -self.collectionView.contentInset.top),
-                    animated: false
-                )
-                self.hasPositioned = true
-            }
-            // Grouping and the read receipt move between rows on every insert. No invalidation:
-            // the batch already asked for the new sizes, and invalidating mid-scroll stops it.
-            self.refreshVisibleCells(invalidate: false)
-        }
-        if animated {
-            collectionView.performBatchUpdates(updates, completion: finish)
-        } else {
-            UIView.performWithoutAnimation {
-                collectionView.performBatchUpdates(updates, completion: finish)
-            }
-        }
-    }
-
-    private func reload(_ newRows: [MessageRow], seenID newSeenID: Int) {
-        seenID = newSeenID
-        rows = newRows
-        feed.rebuild(rows: newRows, width: collectionView.bounds.width)
-        reloadPreservingPosition()
-    }
-
-    private func refreshVisibleCells(invalidate: Bool = true) {
-        // A pending message turning into the server one keeps its cell: reloading would cancel the
-        // appearance animation mid-flight.
-        for cell in collectionView.visibleCells {
-            guard let indexPath = collectionView.indexPath(for: cell), indexPath.item < rows.count
-            else { continue }
-            configure(cell, row: rows[indexPath.item])
-        }
-        if invalidate {
-            collectionView.collectionViewLayout.invalidateLayout()
-        }
-    }
-
-    private func reloadPreservingPosition() {
-        let insetTop = collectionView.contentInset.top
-        let wasAtBottom = !hasPositioned || collectionView.contentOffset.y <= -insetTop + 4
-        let distance = max(0, collectionView.contentOffset.y + insetTop)
-        collectionView.reloadData()
-        collectionView.layoutIfNeeded()
-        let targetY = wasAtBottom ? -collectionView.contentInset.top : -collectionView.contentInset.top + distance
-        collectionView.setContentOffset(CGPoint(x: 0, y: targetY), animated: false)
-        if wasAtBottom {
-            hasPositioned = true
-        }
     }
 
     // MARK: - Insets and lift
@@ -201,6 +116,7 @@ final class ChatMessageCollectionController: UIViewController {
 
     func presentMenu(item: MessageItem, anchor: CGRect) {
         guard anchor.width > 0, anchor.height > 0 else { return }
+        flight.cancel()
         // The menu bubble must wrap exactly like the row, so its size comes from the same metrics.
         let metrics = ChatBubbleLayout.metrics(for: item, width: collectionView.bounds.width)
         let rect = CGRect(origin: anchor.origin, size: metrics.size)
@@ -224,7 +140,8 @@ final class ChatMessageCollectionController: UIViewController {
 private extension ChatMessageCollectionController {
     /// Keeps the last message on the composer's edge: the keyboard moves the inset and the offset
     /// together, and the menu hands the keyboard's room to the content instead.
-    func applyInsets() {
+    /// `animated` is true only for a keyboard frame; a growing composer is tracked per frame.
+    func applyInsets(animated: Bool) {
         let frame = collectionView.convert(collectionView.bounds, to: nil)
         let hold = keyboard?.frozenPadding(viewportBottom: frame.maxY - bottomInset) ?? 0
         let inset = UIEdgeInsets(top: bottomInset + hold, left: 0, bottom: topInset, right: 0)
@@ -235,13 +152,19 @@ private extension ChatMessageCollectionController {
         collectionView.scrollIndicatorInsets = inset
         guard hasPositioned, atBottom else { return }
         let target = CGPoint(x: 0, y: -inset.top)
-        if let keyboard {
+        if animated, let keyboard {
             // Same duration and curve as the keyboard, so the last message stays on its edge.
             keyboard.animateWithKeyboard { [weak self] in
                 self?.collectionView.contentOffset = target
             }
+        } else if collectionView.isTracking || collectionView.isDecelerating {
+            collectionView.contentOffset = target
         } else {
-            collectionView.setContentOffset(target, animated: false)
+            // A growing composer changes the inset in one layout pass; move the last message with
+            // the same 0.2 s the composer's height animates over instead of jumping.
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+                self.collectionView.contentOffset = target
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ struct ChatCellState {
     let isLifted: Bool
     let accent: AppAccent
     let width: CGFloat
+    let appearing: Set<UUID>
 }
 
 /// One bubble plus the "Read" receipt under it. Frames are precomputed, `layoutSubviews` does nothing.
@@ -63,6 +64,7 @@ final class ChatMessageCell: UICollectionViewCell {
         bubble.isHidden = false
         blurView.isHidden = true
         blurView.alpha = 1
+        blurView.transform = .identity
         isAppearing = false
         readLabel.isHidden = true
         item = nil
@@ -81,16 +83,16 @@ final class ChatMessageCell: UICollectionViewCell {
         self.onLongPress = onLongPress
         renderID = item.renderID
 
-        let top = isGroupStart ? Theme.spacing.lg : Theme.spacing.micro
-        let bubbleX = item.me
-            ? state.width - ChatBubbleLayout.horizontalMargin - metrics.size.width
-            : ChatBubbleLayout.horizontalMargin
-        bubble.frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
+        layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
         bubble.apply(item: item, metrics: metrics, accent: state.accent)
-        blurView.frame = bubble.frame
         allowsBlur = !metrics.emoji
         if !isAppearing {
             blurView.isHidden = true
+        }
+        // Prepared before the cell is in the hierarchy: an animator started in `willDisplay`
+        // does not run yet and snaps straight to the final frame.
+        if state.appearing.contains(item.renderID) {
+            prepareAppearance()
         }
 
         let showsRead = item.me && isGroupEnd && item.id > 0 && item.id <= state.seenID
@@ -100,6 +102,18 @@ final class ChatMessageCell: UICollectionViewCell {
         }
 
         setLifted(state.isLifted)
+    }
+
+    private func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {
+        let top = isGroupStart ? Theme.spacing.lg : Theme.spacing.micro
+        let bubbleX = item?.me == true
+            ? state.width - ChatBubbleLayout.horizontalMargin - metrics.size.width
+            : ChatBubbleLayout.horizontalMargin
+        // Assigning a frame while the bubble is translated cancels the offset (frame is derived
+        // from bounds, center and transform), so the reveal would collapse to a plain fade.
+        guard !isAppearing else { return }
+        bubble.frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
+        blurView.frame = bubble.frame
     }
 
     private func layoutReadLabel() {
@@ -125,28 +139,38 @@ final class ChatMessageCell: UICollectionViewCell {
         }
     }
 
-    func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
+    /// Puts the bubble at the start of the reveal without animating, so the first displayed frame
+    /// is already transparent and translated.
+    private func prepareAppearance() {
+        guard !isAppearing else { return }
+        isAppearing = true
         bubble.layer.removeAllAnimations()
+        bubble.alpha = 0
+        bubble.transform = CGAffineTransform(translationX: 0, y: 135)
+        blurView.isHidden = !allowsBlur
+        blurView.alpha = allowsBlur ? 1 : 0
+        blurView.transform = bubble.transform
+    }
+
+    func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
+        prepareAppearance()
+        guard isAppearing else { return }
         // Off the current update: `willDisplay` runs inside the collection view's layout, and the
         // store change must not re-enter SwiftUI from there.
         Task { @MainActor in completion() }
-        isAppearing = true
-        guard !UIAccessibility.isReduceMotionEnabled else {
-            fadeIn()
-            return
-        }
         reveal()
     }
 
     private func reveal() {
-        // Same reveal as the SwiftUI list: opacity, a 135 pt drop and a fading blur.
+        // Same reveal as the SwiftUI list: opacity, a 135 pt rise and a fading blur. The content
+        // view is flipped, so a positive y starts the bubble under the composer.
         blurView.isHidden = !allowsBlur
         blurView.alpha = allowsBlur ? 1 : 0
         bubble.alpha = 0
         bubble.transform = CGAffineTransform(translationX: 0, y: 135)
         blurView.transform = bubble.transform
         let animator = UIViewPropertyAnimator(
-            duration: 0.3,
+            duration: 0.375,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
         )
         animator.addAnimations {
@@ -161,15 +185,6 @@ final class ChatMessageCell: UICollectionViewCell {
             self.blurView.alpha = 1
         }
         animator.startAnimation()
-    }
-
-    private func fadeIn() {
-        bubble.alpha = 0
-        UIView.animate(withDuration: 0.3) {
-            self.bubble.alpha = 1
-        } completion: { _ in
-            self.isAppearing = false
-        }
     }
 
     @objc private func handlePress(_ gesture: UILongPressGestureRecognizer) {
