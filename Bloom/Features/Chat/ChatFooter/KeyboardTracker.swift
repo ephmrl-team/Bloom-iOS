@@ -76,10 +76,9 @@ final class KeyboardTracker: NSObject {
         updateProgress()
     }
 
-    /// Keyboard height while it is on screen, `nil` when it is hidden.
-    var visibleHeight: CGFloat? {
-        keyboardDocked && keyboardHeight > 0 ? keyboardHeight : nil
-    }
+    /// Keyboard height while it is on screen, `nil` when it is hidden. Observed: the feed's inset
+    /// and the composer both follow it, so it must invalidate SwiftUI on open and close.
+    private(set) var visibleHeight: CGFloat?
 
     /// Empty room under the last message while the menu holds the keyboard's place: it opens up as
     /// the content's bottom edge drops back down and closes again as the keyboard returns, so the
@@ -160,6 +159,10 @@ final class KeyboardTracker: NSObject {
         keyboardDocked = height > 0
         if height > 0 {
             keyboardHeight = height
+        }
+        let visible = height > 0 ? height : nil
+        if visibleHeight != visible {
+            visibleHeight = visible
         }
         updateProgress()
     }

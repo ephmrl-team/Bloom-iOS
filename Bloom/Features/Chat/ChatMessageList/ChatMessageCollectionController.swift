@@ -102,7 +102,8 @@ final class ChatMessageCollectionController: UIViewController {
         } else if oldRows.isEmpty || collectionView.bounds.width <= 0 {
             reload(newRows, seenID: newSeenID)
         } else if let inserted = insertionIndexes(old: oldRows, new: newRows, wasAtBottom: wasAtBottom) {
-            insert(newRows, seenID: newSeenID, at: inserted)
+            // Older pages arrive at the far end: animating them is invisible and stops the scroll.
+            insert(newRows, seenID: newSeenID, at: inserted, animated: inserted.first?.item == 0)
         } else {
             reload(newRows, seenID: newSeenID)
         }
@@ -120,14 +121,20 @@ final class ChatMessageCollectionController: UIViewController {
         refreshVisibleCells(invalidate: insertDepth == 0)
     }
 
-    private func insert(_ newRows: [MessageRow], seenID newSeenID: Int, at inserted: [IndexPath]) {
+    private func insert(
+        _ newRows: [MessageRow],
+        seenID newSeenID: Int,
+        at inserted: [IndexPath],
+        animated: Bool
+    ) {
         insertDepth += 1
-        collectionView.performBatchUpdates {
+        let updates = {
             self.seenID = newSeenID
             self.rows = newRows
             self.feed.rebuild(rows: newRows, width: self.collectionView.bounds.width)
             self.collectionView.insertItems(at: inserted)
-        } completion: { _ in
+        }
+        let finish: (Bool) -> Void = { _ in
             self.insertDepth -= 1
             if !self.hasPositioned {
                 self.collectionView.setContentOffset(
@@ -136,8 +143,16 @@ final class ChatMessageCollectionController: UIViewController {
                 )
                 self.hasPositioned = true
             }
-            // Grouping and the read receipt move between rows on every insert.
-            self.refreshVisibleCells()
+            // Grouping and the read receipt move between rows on every insert. No invalidation:
+            // the batch already asked for the new sizes, and invalidating mid-scroll stops it.
+            self.refreshVisibleCells(invalidate: false)
+        }
+        if animated {
+            collectionView.performBatchUpdates(updates, completion: finish)
+        } else {
+            UIView.performWithoutAnimation {
+                collectionView.performBatchUpdates(updates, completion: finish)
+            }
         }
     }
 
@@ -176,29 +191,6 @@ final class ChatMessageCollectionController: UIViewController {
 
     // MARK: - Insets and lift
 
-    private func applyInsets() {
-        // The room the context menu keeps under the last message: the keyboard's height is handed to
-        // the content while the menu is open, so the messages do not move.
-        let frame = collectionView.convert(collectionView.bounds, to: nil)
-        let hold = keyboard?.frozenPadding(viewportBottom: frame.maxY - bottomInset) ?? 0
-        let inset = UIEdgeInsets(top: bottomInset + hold, left: 0, bottom: topInset, right: 0)
-        guard collectionView.contentInset != inset else { return }
-        let oldTop = collectionView.contentInset.top
-        let atBottom = !hasPositioned || collectionView.contentOffset.y <= -oldTop + 4
-        collectionView.contentInset = inset
-        collectionView.scrollIndicatorInsets = inset
-        guard hasPositioned, atBottom else { return }
-        let target = CGPoint(x: 0, y: -inset.top)
-        if let keyboard {
-            // Same duration and curve as the keyboard, so the last message stays on its edge.
-            keyboard.animateWithKeyboard { [weak self] in
-                self?.collectionView.contentOffset = target
-            }
-        } else {
-            collectionView.setContentOffset(target, animated: false)
-        }
-    }
-
     private func updateLifted(_ id: UUID?) {
         guard id != lifted else { return }
         lifted = id
@@ -226,5 +218,30 @@ final class ChatMessageCollectionController: UIViewController {
     func loadOlderIfNeeded() {
         guard hasMore, !isLoadingOlder, !rows.isEmpty else { return }
         onLoadOlder?()
+    }
+}
+
+private extension ChatMessageCollectionController {
+    /// Keeps the last message on the composer's edge: the keyboard moves the inset and the offset
+    /// together, and the menu hands the keyboard's room to the content instead.
+    func applyInsets() {
+        let frame = collectionView.convert(collectionView.bounds, to: nil)
+        let hold = keyboard?.frozenPadding(viewportBottom: frame.maxY - bottomInset) ?? 0
+        let inset = UIEdgeInsets(top: bottomInset + hold, left: 0, bottom: topInset, right: 0)
+        guard collectionView.contentInset != inset else { return }
+        let oldTop = collectionView.contentInset.top
+        let atBottom = !hasPositioned || collectionView.contentOffset.y <= -oldTop + 4
+        collectionView.contentInset = inset
+        collectionView.scrollIndicatorInsets = inset
+        guard hasPositioned, atBottom else { return }
+        let target = CGPoint(x: 0, y: -inset.top)
+        if let keyboard {
+            // Same duration and curve as the keyboard, so the last message stays on its edge.
+            keyboard.animateWithKeyboard { [weak self] in
+                self?.collectionView.contentOffset = target
+            }
+        } else {
+            collectionView.setContentOffset(target, animated: false)
+        }
     }
 }

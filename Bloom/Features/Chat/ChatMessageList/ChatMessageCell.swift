@@ -18,9 +18,13 @@ final class ChatMessageCell: UICollectionViewCell {
     static let reuseID = "ChatMessageCell"
 
     private let bubble = ChatBubbleView()
+    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     private let readLabel = UILabel()
     private var item: MessageItem?
     private var onLongPress: ((MessageItem, CGRect) -> Void)?
+    private var isAppearing = false
+    /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
+    private var allowsBlur = true
 
     private(set) var renderID: UUID?
 
@@ -34,6 +38,11 @@ final class ChatMessageCell: UICollectionViewCell {
         readLabel.isHidden = true
 
         contentView.addSubview(bubble)
+        blurView.layer.cornerRadius = ChatBubbleLayout.cornerRadius
+        blurView.clipsToBounds = true
+        blurView.isUserInteractionEnabled = false
+        blurView.isHidden = true
+        contentView.addSubview(blurView)
         contentView.addSubview(readLabel)
 
         let press = UILongPressGestureRecognizer(target: self, action: #selector(handlePress(_:)))
@@ -52,6 +61,9 @@ final class ChatMessageCell: UICollectionViewCell {
         bubble.transform = .identity
         bubble.alpha = 1
         bubble.isHidden = false
+        blurView.isHidden = true
+        blurView.alpha = 1
+        isAppearing = false
         readLabel.isHidden = true
         item = nil
         renderID = nil
@@ -75,6 +87,11 @@ final class ChatMessageCell: UICollectionViewCell {
             : ChatBubbleLayout.horizontalMargin
         bubble.frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
         bubble.apply(item: item, metrics: metrics, accent: state.accent)
+        blurView.frame = bubble.frame
+        allowsBlur = !metrics.emoji
+        if !isAppearing {
+            blurView.isHidden = true
+        }
 
         let showsRead = item.me && isGroupEnd && item.id > 0 && item.id <= state.seenID
         readLabel.isHidden = !showsRead
@@ -100,7 +117,10 @@ final class ChatMessageCell: UICollectionViewCell {
 
     func setLifted(_ lifted: Bool) {
         bubble.isHidden = lifted
-        if !lifted {
+        if lifted {
+            blurView.isHidden = true
+        }
+        if !lifted, !isAppearing {
             bubble.alpha = 1
         }
     }
@@ -110,12 +130,21 @@ final class ChatMessageCell: UICollectionViewCell {
         // Off the current update: `willDisplay` runs inside the collection view's layout, and the
         // store change must not re-enter SwiftUI from there.
         Task { @MainActor in completion() }
+        isAppearing = true
         guard !UIAccessibility.isReduceMotionEnabled else {
             fadeIn()
             return
         }
+        reveal()
+    }
+
+    private func reveal() {
+        // Same reveal as the SwiftUI list: opacity, a 135 pt drop and a fading blur.
+        blurView.isHidden = !allowsBlur
+        blurView.alpha = allowsBlur ? 1 : 0
         bubble.alpha = 0
         bubble.transform = CGAffineTransform(translationX: 0, y: 135)
+        blurView.transform = bubble.transform
         let animator = UIViewPropertyAnimator(
             duration: 0.3,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
@@ -123,6 +152,13 @@ final class ChatMessageCell: UICollectionViewCell {
         animator.addAnimations {
             self.bubble.alpha = 1
             self.bubble.transform = .identity
+            self.blurView.alpha = 0
+            self.blurView.transform = .identity
+        }
+        animator.addCompletion { _ in
+            self.isAppearing = false
+            self.blurView.isHidden = true
+            self.blurView.alpha = 1
         }
         animator.startAnimation()
     }
@@ -131,6 +167,8 @@ final class ChatMessageCell: UICollectionViewCell {
         bubble.alpha = 0
         UIView.animate(withDuration: 0.3) {
             self.bubble.alpha = 1
+        } completion: { _ in
+            self.isAppearing = false
         }
     }
 
