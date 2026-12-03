@@ -11,6 +11,7 @@ protocol BloomAPI: AnyObject {
     var onUserUpdate: (@MainActor (User) -> Void)? { get set }
     var onConnectionUpdate: (@MainActor (Bool) -> Void)? { get set }
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)? { get set }
+    var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)? { get set }
     var isConnected: Bool { get }
 
     func initialize() throws
@@ -21,6 +22,10 @@ protocol BloomAPI: AnyObject {
     func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply]
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws
     func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> DecryptedMessageWithReply
+    func openChat(chatID: Int) async throws
+    func closeChat(chatID: Int) async throws
+    func startTyping(chatID: Int) async throws
+    func stopTyping(chatID: Int) async throws
     func searchUsers(query: String) async throws -> [User]
     func user(id: String) async throws -> User
     func createChat(with user: User) async throws -> ChatResponse

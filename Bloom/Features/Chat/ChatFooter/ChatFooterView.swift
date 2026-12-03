@@ -14,11 +14,13 @@ struct ChatFooterView: View {
     @State private var text: String = ""
     @State private var inputBarHeight: CGFloat = Self.controlSize
     @State private var isRecordingLocked: Bool = false
+    @State private var typingTask: Task<Void, Never>?
 
     @FocusState private var focused: Bool
     @Namespace private var inputNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(KeyboardTracker.self) private var keyboard
+    @Environment(MessagesStore.self) private var store
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     private var isExpanded: Bool {
@@ -51,7 +53,42 @@ struct ChatFooterView: View {
         .animation(.smooth(duration: 0.235), value: hasText)
         .onChange(of: keyboard.focusResets) { focused = false }
         .onChange(of: keyboard.focusRestores) { focused = true }
-        .onDisappear { focused = false }
+        .onChange(of: text) { updateTyping() }
+        .onChange(of: focused) { updateTyping() }
+        .onDisappear {
+            focused = false
+            stopTyping()
+        }
+    }
+
+    private func updateTyping() {
+        guard focused, hasText else {
+            stopTyping()
+            return
+        }
+
+        startTyping()
+    }
+
+    private func startTyping() {
+        guard typingTask == nil else { return }
+
+        store.startTyping()
+        typingTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                store.startTyping()
+            }
+        }
+    }
+
+    private func stopTyping() {
+        guard typingTask != nil else { return }
+
+        typingTask?.cancel()
+        typingTask = nil
+        store.stopTyping()
     }
 
     private var input: some View {

@@ -20,7 +20,8 @@ struct ChatView: View {
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     private var chat: ChatResponse? {
-        store?.chat ?? bloomManager.conversations.first { $0.id == chatId }
+        let id = store?.chatID ?? chatId
+        return bloomManager.conversations.first { $0.id == id } ?? store?.chat
     }
 
     var body: some View {
@@ -61,23 +62,47 @@ struct ChatView: View {
         }
         .bottomSafeAreaGradient()
         .topVariableBlur()
+        .onAppear {
+            guard let store, store.chatID > 0 else { return }
+            Task { await bloomManager.openChat(id: store.chatID) }
+        }
         .onDisappear {
+            let chatID = store?.chatID ?? chatId
             if let store {
                 bloomManager.deactivateMessagesStore(store)
             }
             keyboard.dismiss()
             keyboard.resetContextMenuLock()
             contextMenu.dismissImmediately()
+            Task { await bloomManager.closeChat(id: chatID) }
+        }
+        .onChange(of: store?.chatID) { _, chatID in
+            guard let chatID, chatID > 0 else { return }
+            Task { await bloomManager.openChat(id: chatID) }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, let store else { return }
-            Task { await store.sync() }
+            guard let store else { return }
+
+            switch phase {
+            case .active:
+                Task {
+                    await bloomManager.openChat(id: store.chatID)
+                    await store.sync()
+                }
+            case .inactive, .background:
+                Task { await bloomManager.closeChat(id: store.chatID) }
+            @unknown default:
+                break
+            }
         }
         .task {
             guard store == nil else { return }
             let store = bloomManager.makeMessagesStore(chatID: chatId)
             self.store = store
             bloomManager.activateMessagesStore(store)
+            if store.chatID > 0 {
+                await bloomManager.openChat(id: store.chatID)
+            }
             await store.load()
         }
     }

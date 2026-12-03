@@ -24,8 +24,10 @@ final class BloomManager {
     private(set) var hasLoadedChats = false
     private(set) var hasChatListError = false
     private(set) var isConnected = false
+    var typingChatIDs: Set<Int> = []
 
     @ObservationIgnored let backend: any BloomAPI
+    @ObservationIgnored var typingExpiryTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored weak var activeMessagesStore: MessagesStore?
     private var nextPendingChatID = -1
     var pendingChats: [Int: ChatResponse] = [:]
@@ -44,6 +46,10 @@ final class BloomManager {
             let wasConnected = isConnected
             isConnected = connected
 
+            if !connected {
+                clearTyping()
+            }
+
             if connected, !wasConnected, let store = activeMessagesStore {
                 Task { await store.sync() }
             }
@@ -51,6 +57,10 @@ final class BloomManager {
 
         backend.onMessageUpdate = { [weak self] message in
             self?.handleIncomingMessage(message)
+        }
+
+        backend.onTypingUpdate = { [weak self] event in
+            self?.handleTypingUpdate(event)
         }
 
         Task { await start() }
@@ -185,6 +195,7 @@ final class BloomManager {
     private func startSyncingChats() {
         hasLoadedChats = false
         hasChatListError = false
+        clearTyping()
         backend.onChatsUpdate = { [weak self] data in
             self?.parseAndSetChats(data)
         }
@@ -196,6 +207,7 @@ final class BloomManager {
         backend.stopSync()
         backend.onChatsUpdate = nil
         isConnected = false
+        clearTyping()
     }
 
     private func parseAndSetChats(_ data: Data) {

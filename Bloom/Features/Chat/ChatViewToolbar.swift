@@ -39,6 +39,7 @@ struct ChatViewToolbarUser: View {
     let chat: ChatResponse?
     let profileZoom: Namespace.ID
 
+    @Environment(BloomManager.self) private var bloomManager
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(Router.self) private var router
 
@@ -79,10 +80,11 @@ struct ChatViewToolbarUser: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                Text("Last seen recently")
-                    .font(.system(.subheadline, design: .rounded, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                ChatPresenceText(
+                    isOnline: chat?.online ?? false,
+                    isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
+                    lastSeenAt: chat?.lastSeenAt
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

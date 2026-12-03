@@ -12,6 +12,7 @@
         var onUserUpdate: (@MainActor (User) -> Void)?
         var onConnectionUpdate: (@MainActor (Bool) -> Void)?
         var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+        var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
         var isConnected: Bool {
             scenario != .error
@@ -85,6 +86,14 @@
             messagesByChat[chatID] = stored
             return message
         }
+
+        func openChat(chatID _: Int) async throws {}
+
+        func closeChat(chatID _: Int) async throws {}
+
+        func startTyping(chatID _: Int) async throws {}
+
+        func stopTyping(chatID _: Int) async throws {}
 
         func searchUsers(query: String) async throws -> [User] {
             try await Task.sleep(for: latency)

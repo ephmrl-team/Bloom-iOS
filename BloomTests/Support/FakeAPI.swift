@@ -14,6 +14,7 @@ final class FakeAPI: BloomAPI {
     var onUserUpdate: (@MainActor (User) -> Void)?
     var onConnectionUpdate: (@MainActor (Bool) -> Void)?
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+    var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
     var isConnected = true
 
     var initializeError: Error?
@@ -80,6 +81,14 @@ final class FakeAPI: BloomAPI {
         guard let sendResult else { throw StubError() }
         return try sendResult.get()
     }
+
+    func openChat(chatID _: Int) async throws {}
+
+    func closeChat(chatID _: Int) async throws {}
+
+    func startTyping(chatID _: Int) async throws {}
+
+    func stopTyping(chatID _: Int) async throws {}
 
     func searchUsers(query: String) async throws -> [User] {
         searchQueries.append(query)

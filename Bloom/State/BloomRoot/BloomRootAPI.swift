@@ -7,12 +7,14 @@ final class BloomRootAPI: BloomAPI {
     var onUserUpdate: (@MainActor (User) -> Void)?
     var onConnectionUpdate: (@MainActor (Bool) -> Void)?
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+    var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
     private let client: BloomRootClient
     private var chatsObserver: BloomRootChatsObserver?
     private var userObserver: BloomRootUserObserver?
     private var connectionObserver: BloomRootConnectionListener?
     private var messagesObserver: BloomRootMessagesObserver?
+    private var typingObserver: BloomRootTypingObserver?
 
     var isConnected: Bool {
         client.isWebSocketConnected()
@@ -93,6 +95,22 @@ final class BloomRootAPI: BloomAPI {
         )
     }
 
+    func openChat(chatID: Int) async throws {
+        try await client.openChat(chatID: chatID)
+    }
+
+    func closeChat(chatID: Int) async throws {
+        try await client.closeChat(chatID: chatID)
+    }
+
+    func startTyping(chatID: Int) async throws {
+        try await client.startTyping(chatID: chatID)
+    }
+
+    func stopTyping(chatID: Int) async throws {
+        try await client.stopTyping(chatID: chatID)
+    }
+
     func searchUsers(query: String) async throws -> [User] {
         try await client.searchUsers(query: query)
     }
@@ -140,6 +158,12 @@ final class BloomRootAPI: BloomAPI {
         messagesObserver = messages
         client.registerMessagesListener(messages)
 
+        let typing = BloomRootTypingObserver { [weak self] event in
+            self?.onTypingUpdate?(event)
+        }
+        typingObserver = typing
+        client.registerTypingListener(typing)
+
         client.startChatsSync()
         onConnectionUpdate?(client.isWebSocketConnected())
         refreshChats()
@@ -151,6 +175,8 @@ final class BloomRootAPI: BloomAPI {
         chatsObserver = nil
         client.unregisterMessagesListener()
         messagesObserver = nil
+        client.unregisterTypingListener()
+        typingObserver = nil
         client.unregisterConnectionListener()
         connectionObserver = nil
         onConnectionUpdate?(false)

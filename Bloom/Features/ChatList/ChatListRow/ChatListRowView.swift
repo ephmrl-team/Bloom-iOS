@@ -20,7 +20,10 @@ struct ChatsListRowView: View {
 
     var body: some View {
         let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
-        let lastMsgText = chat.lastMessage?.content ?? "No messages"
+        let isTyping = bloomManager.isTyping(chatID: chat.id)
+        let lastMsgText = isTyping
+            ? String(localized: "typing…")
+            : (chat.lastMessage?.content ?? "No messages")
         let timeText = formatTime(from: chat.lastMessage?.timestamp)
 
         HStack(alignment: .top, spacing: 0) {
@@ -84,7 +87,12 @@ struct ChatsListRowView: View {
             }
             .tint(Theme.colors.red)
         } preview: {
-            ChatPreviewView(chat: chat, store: bloomManager.makeMessagesStore(chatID: chat.id), width: previewWidth)
+            ChatPreviewView(
+                chat: chat,
+                store: bloomManager.makeMessagesStore(chatID: chat.id),
+                width: previewWidth,
+                isTyping: isTyping
+            )
         }
         .tint(.primary)
     }

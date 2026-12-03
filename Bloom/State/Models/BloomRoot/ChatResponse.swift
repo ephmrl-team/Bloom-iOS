@@ -33,6 +33,14 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         rawChat.createdAt
     }
 
+    var online: Bool {
+        rawChat.online ?? false
+    }
+
+    var lastSeenAt: Date? {
+        rawChat.lastSeenAt
+    }
+
     enum CodingKeys: String, CodingKey {
         case me
         case recipient

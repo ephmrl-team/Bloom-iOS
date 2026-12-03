@@ -13,6 +13,7 @@ struct ChatPreviewView: View {
     let chat: ChatResponse
     let store: MessagesStore
     let width: CGFloat
+    let isTyping: Bool
 
     private var name: String {
         chat.recipient?.displayName ?? chat.recipient?.username ?? chat.title ?? "Chat"
@@ -71,10 +72,11 @@ struct ChatPreviewView: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
 
-                    Text("Last seen recently")
-                        .font(.system(.subheadline, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    ChatPresenceText(
+                        isOnline: chat.online,
+                        isTyping: isTyping,
+                        lastSeenAt: chat.lastSeenAt
+                    )
                 }
 
                 Spacer(minLength: 0)
