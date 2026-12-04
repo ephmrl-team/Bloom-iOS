@@ -143,18 +143,26 @@ final class ChatBubbleView: UIView {
         animatePillLayout()
     }
 
-    /// The same spring the separate receipt uses, so width changes and the expansion match.
+    /// SwiftUI's `.spring(response: 0.34, dampingFraction: 0.68)` as UIKit spring constants, so the
+    /// emoji time pill expands on the same curve as the separate receipt pill.
+    private static let expandSpring: UISpringTimingParameters = {
+        let response: CGFloat = 0.34
+        let dampingFraction: CGFloat = 0.68
+        let frequency = 2 * CGFloat.pi / response
+        return UISpringTimingParameters(
+            mass: 1,
+            stiffness: frequency * frequency,
+            damping: 2 * frequency * dampingFraction,
+            initialVelocity: .zero
+        )
+    }()
+
     private func animatePillLayout() {
         setNeedsLayout()
-        UIView.animate(
-            withDuration: 0.34,
-            delay: 0,
-            usingSpringWithDamping: 0.68,
-            initialSpringVelocity: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction]
-        ) {
-            self.layoutIfNeeded()
-        }
+        let animator = UIViewPropertyAnimator(duration: 0, timingParameters: Self.expandSpring)
+        animator.isUserInteractionEnabled = true
+        animator.addAnimations { self.layoutIfNeeded() }
+        animator.startAnimation()
     }
 
     @objc private func handlePillTap() {
