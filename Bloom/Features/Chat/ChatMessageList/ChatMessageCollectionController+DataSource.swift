@@ -10,17 +10,17 @@ import UIKit
 extension ChatMessageCollectionController {
     /// Older rows are appended at the far end, so the offset does not move and the scroll keeps its
     /// inertia. New messages are inserted at index 0 only while the list sits at the bottom.
-    func insertionIndexes(
-        old: [MessageRow],
-        new: [MessageRow],
+    func insertionIndexes<Old: Collection, New: Collection>(
+        old: Old,
+        new: New,
         wasAtBottom: Bool
-    ) -> [IndexPath]? {
+    ) -> [IndexPath]? where Old.Element == MessageRow, New.Element == MessageRow {
         guard new.count > old.count else { return nil }
         // Compare ids, not rows: the boundary row changes its grouping flags on every page.
-        if new.prefix(old.count).map(\.id) == old.map(\.id) {
+        if zip(new.prefix(old.count), old).allSatisfy({ $0.id == $1.id }) {
             return (old.count ..< new.count).map { IndexPath(item: $0, section: 0) }
         }
-        if wasAtBottom, new.suffix(old.count).map(\.id) == old.map(\.id) {
+        if wasAtBottom, zip(new.suffix(old.count), old).allSatisfy({ $0.id == $1.id }) {
             return (0 ..< (new.count - old.count)).map { IndexPath(item: $0, section: 0) }
         }
         return nil
@@ -38,7 +38,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         _ collectionView: UICollectionView,
         cellForItemAt indexPath: IndexPath
     ) -> UICollectionViewCell {
-        let row = rows[indexPath.item]
+        let row = row(at: indexPath.item)
         let identifier: String
         switch row {
         case .day: identifier = ChatDayCell.reuseID
@@ -65,7 +65,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         guard case let .message(item, _, _) = row else { return }
         let metrics = feed.bubble(for: row, width: width)
             ?? ChatBubbleLayout.metrics(for: item, width: width)
-        let isAfterDay = index + 1 < rows.count && rows[index + 1].isDay
+        let isAfterDay = index + 1 < rows.count && self.row(at: index + 1).isDay
         cell.configure(
             row: row,
             metrics: metrics,
@@ -98,7 +98,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         layout collectionViewLayout: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
-        let row = rows[indexPath.item]
+        let row = row(at: indexPath.item)
         let height = feed.height(for: row, width: collectionView.bounds.width)
         return CGSize(width: collectionView.bounds.width, height: height)
     }
@@ -112,7 +112,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         if indexPath.item >= rows.count - 10 {
             loadOlderIfNeeded()
         }
-        guard case let .message(item, _, _) = rows[indexPath.item],
+        guard case let .message(item, _, _) = row(at: indexPath.item),
               appearing.contains(item.renderID),
               let cell = cell as? ChatMessageCell
         else { return }

@@ -12,8 +12,10 @@ final class ChatMessageCollectionController: UIViewController {
     private(set) lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: flowLayout)
     let stickyDay = ChatDayPillView()
 
+    typealias Rows = ReversedCollection<[MessageRow]>
+
     var hasMore = false
-    var rows: [MessageRow] = []
+    var rows: Rows = [MessageRow]().reversed()
     var feed = ChatFeedMetrics()
     let flight = ChatScrollFlight()
     var seenID = 0
@@ -115,7 +117,7 @@ final class ChatMessageCollectionController: UIViewController {
         let accentChanged = update.accent != accent
         accent = update.accent
         apply(
-            rows: Array(update.rows.reversed()),
+            rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
             force: accentChanged
@@ -152,6 +154,10 @@ final class ChatMessageCollectionController: UIViewController {
     func loadOlderIfNeeded() {
         guard hasMore, !isLoadingOlder, !rows.isEmpty else { return }
         onLoadOlder?()
+    }
+
+    func row(at index: Int) -> MessageRow {
+        rows[rows.index(rows.startIndex, offsetBy: index)]
     }
 
     /// The read receipt expands in place; the state lives here so cell reuse cannot reset it.

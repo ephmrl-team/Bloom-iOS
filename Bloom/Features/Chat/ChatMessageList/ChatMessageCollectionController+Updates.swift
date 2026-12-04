@@ -7,16 +7,17 @@ import UIKit
 
 extension ChatMessageCollectionController {
     func apply(
-        rows newRows: [MessageRow],
+        rows sourceRows: [MessageRow],
         appearing newAppearing: Set<UUID>,
         seenID newSeenID: Int,
         force: Bool
     ) {
+        let newRows = sourceRows.reversed()
         appearing = newAppearing
         let status = Self.statusIDs(in: newRows, seenID: newSeenID)
         lastOwnID = status.lastOwn
         lastReadOwnID = status.lastReadOwn
-        guard force || newSeenID != seenID || newRows != rows else { return }
+        guard force || newSeenID != seenID || !newRows.elementsEqual(rows) else { return }
         let oldRows = rows
         let sameStructure = newRows.count == oldRows.count
             && zip(newRows, oldRows).allSatisfy { $0.id == $1.id }
@@ -38,7 +39,7 @@ extension ChatMessageCollectionController {
         updateStickyDay()
     }
 
-    private func applyInPlace(_ newRows: [MessageRow], seenID newSeenID: Int) {
+    private func applyInPlace(_ newRows: Rows, seenID newSeenID: Int) {
         seenID = newSeenID
         rows = newRows
         feed.rebuild(rows: newRows, width: collectionView.bounds.width)
@@ -48,7 +49,7 @@ extension ChatMessageCollectionController {
     }
 
     private func insert(
-        _ newRows: [MessageRow],
+        _ newRows: Rows,
         seenID newSeenID: Int,
         at inserted: [IndexPath]
     ) {
@@ -77,7 +78,7 @@ extension ChatMessageCollectionController {
         collectionView.performBatchUpdates(updates, completion: finish)
     }
 
-    private func reload(_ newRows: [MessageRow], seenID newSeenID: Int) {
+    private func reload(_ newRows: Rows, seenID newSeenID: Int) {
         seenID = newSeenID
         rows = newRows
         feed.rebuild(rows: newRows, width: collectionView.bounds.width)
@@ -90,7 +91,7 @@ extension ChatMessageCollectionController {
         for cell in collectionView.visibleCells {
             guard let indexPath = collectionView.indexPath(for: cell), indexPath.item < rows.count
             else { continue }
-            configure(cell, row: rows[indexPath.item], at: indexPath.item)
+            configure(cell, row: row(at: indexPath.item), at: indexPath.item)
         }
         if invalidate {
             if isScrolling {
@@ -107,7 +108,7 @@ extension ChatMessageCollectionController {
 
     /// Rows are newest first. The pill marks the newest own message and, while that one is unread,
     /// the newest read one as well.
-    private static func statusIDs(in rows: [MessageRow], seenID: Int) -> (lastOwn: Int, lastReadOwn: Int) {
+    private static func statusIDs(in rows: some Sequence<MessageRow>, seenID: Int) -> (lastOwn: Int, lastReadOwn: Int) {
         var lastOwn = 0
         var lastReadOwn = 0
         for row in rows {

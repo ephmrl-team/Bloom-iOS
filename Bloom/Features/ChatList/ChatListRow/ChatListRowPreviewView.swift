@@ -8,7 +8,7 @@ import BlurUIKit
 import SkulletX
 import SwiftUI
 
-/// Uses an isolated store because the preview is hosted outside the app's environment.
+/// Uses the active chat's store when it matches, otherwise an isolated store for the preview.
 struct ChatPreviewView: View {
     let chat: ChatResponse
     let store: MessagesStore
@@ -56,7 +56,10 @@ struct ChatPreviewView: View {
         }
         .frame(width: width, height: 480)
         .background(Theme.colors.background)
-        .task { await store.load() }
+        .task {
+            guard store.data.isEmpty, !store.isLoading else { return }
+            await store.loadPreview()
+        }
     }
 
     private var header: some View {

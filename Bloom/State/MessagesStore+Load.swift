@@ -29,6 +29,20 @@ extension MessagesStore {
         }
     }
 
+    /// Context-menu preview: latest page only, never the stale storage copy and never mark seen.
+    func loadPreview() async {
+        guard chatID >= 0, let backend else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
+            replaceData(with: messages)
+        } catch {
+            loadFailed = true
+            Logger.bloom.error("preview messages load failed: \(error, privacy: .public)")
+        }
+    }
+
     private func loadCached(_ backend: any BloomAPI) async {
         do {
             let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")

@@ -157,12 +157,12 @@ final class MessagesStore {
 
     func appendItem(_ item: MessageItem) {
         data.append(item)
-        rebuildRows()
+        MessageGrouping.append(item, to: &rows)
     }
 
     func prependItems(_ items: [MessageItem]) {
         data.prepend(contentsOf: items)
-        rebuildRows()
+        MessageGrouping.prepend(items, to: &rows)
     }
 
     func removeItem(at index: Int) {
@@ -176,8 +176,18 @@ final class MessagesStore {
     }
 
     func replaceItem(at index: Int, with item: MessageItem) {
+        let old = data[index]
         data[index] = item
-        rebuildRows()
+        // shortcut: pending→confirmed keeps the day and author, so its group edges do not move.
+        guard old.me == item.me,
+              Calendar.current.isDate(old.sentAt, inSameDayAs: item.sentAt),
+              let rowIndex = rows.firstIndex(where: { $0.id == .message(old.renderID) }),
+              case let .message(_, isGroupStart, isGroupEnd) = rows[rowIndex]
+        else {
+            rebuildRows()
+            return
+        }
+        rows[rowIndex] = .message(item: item, isGroupStart: isGroupStart, isGroupEnd: isGroupEnd)
     }
 
     func rebuildRows() {

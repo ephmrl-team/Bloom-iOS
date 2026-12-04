@@ -16,9 +16,13 @@ final class ChatScrollFlight {
     var onStop: (() -> Void)?
 
     private weak var scrollView: UIScrollView?
-    private var displayLink: CADisplayLink?
+    private nonisolated(unsafe) var displayLink: CADisplayLink?
     private var velocity: CGFloat = 0
     private var lastStep: CFTimeInterval = 0
+
+    deinit {
+        displayLink?.invalidate()
+    }
 
     func attach(_ scrollView: UIScrollView) {
         self.scrollView = scrollView

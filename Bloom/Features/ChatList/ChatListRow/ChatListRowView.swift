@@ -18,6 +18,14 @@ struct ChatsListRowView: View {
             .formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
+    /// Reuse the open chat's store so the preview shows the same messages, including pending ones.
+    private var previewStore: MessagesStore {
+        if let active = bloomManager.activeMessagesStore, active.chatID == chat.id {
+            return active
+        }
+        return bloomManager.makeMessagesStore(chatID: chat.id)
+    }
+
     var body: some View {
         let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
         let isTyping = bloomManager.isTyping(chatID: chat.id)
@@ -89,7 +97,7 @@ struct ChatsListRowView: View {
         } preview: {
             ChatPreviewView(
                 chat: chat,
-                store: bloomManager.makeMessagesStore(chatID: chat.id),
+                store: previewStore,
                 width: previewWidth,
                 isTyping: isTyping
             )

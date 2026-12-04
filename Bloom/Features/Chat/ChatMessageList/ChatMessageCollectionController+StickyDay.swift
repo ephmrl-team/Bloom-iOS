@@ -62,7 +62,7 @@ extension ChatMessageCollectionController {
 
 private extension ChatMessageCollectionController {
     func stickyDayTitle(from index: Int) -> String? {
-        for row in rows[index...] {
+        for row in rows.dropFirst(index) {
             if case let .day(_, title) = row {
                 return title
             }
