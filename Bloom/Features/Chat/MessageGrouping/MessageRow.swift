@@ -24,4 +24,11 @@ nonisolated enum MessageRow: Identifiable, Equatable, Sendable {
             .message(item.renderID)
         }
     }
+
+    var isDay: Bool {
+        if case .day = self {
+            return true
+        }
+        return false
+    }
 }

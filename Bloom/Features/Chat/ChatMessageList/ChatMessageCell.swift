@@ -15,6 +15,7 @@ struct ChatCellState {
     let width: CGFloat
     let appearing: Set<UUID>
     let isStatusExpanded: Bool
+    let isAfterDay: Bool
     let onLongPress: (MessageItem, CGRect) -> Void
     let onStatusTap: (UUID) -> Void
 }
@@ -33,6 +34,7 @@ final class ChatMessageCell: UICollectionViewCell {
     private var isAppearing = false
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
     private var allowsBlur = true
+    private var isEmojiMessage = false
     var showsStatus = false
     /// The untransformed bubble frame, so a reveal's +135 translation cannot move the pill.
     private(set) var bubbleFrame: CGRect = .zero
@@ -73,8 +75,11 @@ final class ChatMessageCell: UICollectionViewCell {
         blurView.alpha = 1
         blurView.transform = .identity
         isAppearing = false
+        isEmojiMessage = false
         bubbleFrame = .zero
         statusPill.reset()
+        statusHost.layer.removeAllAnimations()
+        statusHost.transform = .identity
         statusHost.isHidden = true
         showsStatus = false
         item = nil
@@ -94,6 +99,7 @@ final class ChatMessageCell: UICollectionViewCell {
         onLongPress = state.onLongPress
         onStatusTap = state.onStatusTap
         renderID = item.renderID
+        isEmojiMessage = metrics.emoji
         statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
 
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
@@ -113,7 +119,7 @@ final class ChatMessageCell: UICollectionViewCell {
     }
 
     private func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {
-        let top = isGroupStart ? Theme.spacing.lg : Theme.spacing.micro
+        let top = state.isAfterDay ? 0 : (isGroupStart ? Theme.spacing.lg : Theme.spacing.micro)
         let bubbleX = item?.me == true
             ? state.width - ChatBubbleLayout.horizontalMargin - metrics.size.width
             : ChatBubbleLayout.horizontalMargin
@@ -137,12 +143,16 @@ final class ChatMessageCell: UICollectionViewCell {
         setStatusOnTop(onTop)
     }
 
+    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent) {
+        bubble.setStatus(phase, accent: accent)
+    }
+
     func setLifted(_ lifted: Bool) {
         bubble.isHidden = lifted
         // `applyStatus` owns the animated hide; hiding again here would snap it shut.
         if lifted {
             statusPill.hide(animated: false)
-        } else if showsStatus {
+        } else if showsStatus, !isEmojiMessage {
             setStatusOnTop(true)
             statusPill.show()
         }
@@ -170,7 +180,13 @@ final class ChatMessageCell: UICollectionViewCell {
         prepareAppearance()
         guard isAppearing else { return }
         if showsStatus {
-            statusPill.playAppearance(rise: 135)
+            // Let the hidden first frame render, otherwise SwiftUI inserts the pill already
+            // at its final scale/opacity and the appearance pops instead of animating.
+            let pill = statusPill
+            Task { @MainActor in
+                await Task.yield()
+                pill.playAppearance(rise: 24)
+            }
         }
         // Off the current update: `willDisplay` runs inside the collection view's layout, and the
         // store change must not re-enter SwiftUI from there.
@@ -219,30 +235,5 @@ final class ChatMessageCell: UICollectionViewCell {
         default:
             break
         }
-    }
-}
-
-/// A day separator. The collection is inverted, so the cell is flipped too.
-final class ChatDayCell: UICollectionViewCell {
-    static let reuseID = "ChatDayCell"
-
-    private let label = UILabel()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        contentView.transform = CGAffineTransform(scaleX: 1, y: -1)
-        label.font = ChatBubbleLayout.dayFont
-        label.textColor = .secondaryLabel
-        label.textAlignment = .center
-        contentView.addSubview(label)
-    }
-
-    required init?(coder: NSCoder) {
-        nil
-    }
-
-    func configure(title: String, width: CGFloat, height: CGFloat) {
-        label.text = title
-        label.frame = CGRect(x: 0, y: 0, width: width, height: height)
     }
 }

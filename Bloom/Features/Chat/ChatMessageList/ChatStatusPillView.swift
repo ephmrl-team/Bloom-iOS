@@ -23,28 +23,34 @@ struct ChatStatusPillView: View {
     static let hostHeight: CGFloat = 180
     static let rightInset: CGFloat = 110
     static let bottomInset: CGFloat = 31
+    static let expandedHeight: CGFloat = 29
 
     var body: some View {
         let width = model.expandedWidth
-        let visibleWidth = model.isExpanded ? width : Self.size
+        let collapsed = model.collapsedSize
+        let visibleWidth = model.isExpanded ? width : collapsed
+        let height = model.isExpanded ? model.expandedHeight : collapsed
         let hitInset = max(0, (Self.hitSize - visibleWidth) / 2)
-        let hitY = Self.bottomInset - Self.size - (Self.hitSize - Self.size) / 2
+        let hitY = Self.bottomInset - height - (Self.hitSize - height) / 2
         let hitX = Self.rightInset - visibleWidth - hitInset
         let pillX = Self.rightInset - width
-        let pillY = Self.bottomInset - Self.size
+        let pillY = Self.bottomInset - height
+        let anchorX = width > 0 ? (width - 10.5) / width : 1
+        let morphX = model.morphOffset.x * (1 - model.morphProgress)
+        let morphY = model.morphOffset.y * (1 - model.morphProgress)
 
         ZStack(alignment: .topLeading) {
-            pill(width: width, visibleWidth: visibleWidth)
+            pill(width: width, visibleWidth: visibleWidth, height: height)
                 .modifier(
                     ChatStatusPillFlight(
                         progress: reduceMotion ? 1 : model.flightProgress,
                         scaleProgress: reduceMotion ? 1 : model.scaleProgress,
                         rise: reduceMotion ? 0 : model.rise,
                         scale: 0.6,
-                        anchorX: width > 0 ? (width - Self.size / 2) / width : 1
+                        anchorX: anchorX
                     )
                 )
-                .offset(x: pillX, y: pillY)
+                .offset(x: pillX + morphX, y: pillY + morphY)
                 .blur(radius: reduceMotion ? 0 : model.blur)
                 .opacity(model.opacity)
                 .allowsHitTesting(false)
@@ -55,40 +61,50 @@ struct ChatStatusPillView: View {
         .frame(width: Self.hostWidth, height: Self.hostHeight, alignment: .topLeading)
     }
 
-    private func pill(width: CGFloat, visibleWidth: CGFloat) -> some View {
+    private func pill(width: CGFloat, visibleWidth: CGFloat, height: CGFloat) -> some View {
         ZStack(alignment: .trailing) {
-            label
+            if model.isExpanded {
+                expandedLabel
+                    .transition(.blurReplace)
+            } else {
+                collapsedContent
+                    .transition(.blurReplace)
+            }
+        }
+        .frame(width: width, height: height, alignment: .trailing)
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular).interactive().tint(tint),
+            in: Capsule()
+        )
+        .mask(ChatStatusPillMask(width: visibleWidth))
+    }
+
+    private var collapsedContent: some View {
+        ZStack(alignment: .trailing) {
             ticks
             if model.phase == .sending {
                 ProgressView()
                     .progressViewStyle(.circular)
-                    .tint(.white)
+                    .tint(model.accent.contentColor)
                     .scaleEffect(0.55)
-                    .frame(width: Self.size, height: Self.size)
+                    .frame(width: model.collapsedSize, height: model.collapsedSize)
             }
         }
-        .frame(width: width, height: Self.size, alignment: .trailing)
-        .glassEffect(
-            (clearGlass ? Glass.clear : Glass.regular).tint(tint),
-            in: Capsule()
-        )
-        .mask(ChatStatusPillMask(width: visibleWidth))
+    }
+
+    private var expandedLabel: some View {
+        Text(model.expandedText)
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .foregroundStyle(model.accent.contentColor)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 10)
     }
 
     private var tint: Color {
         let base = model.accent.color
         guard model.phase != .read else { return base.opacity(0.5) }
         return base.desaturatedHSL(by: 0.5).opacity(0.5)
-    }
-
-    private var label: some View {
-        Text(model.text)
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.trailing, 21)
-            .opacity(model.isExpanded ? 1 : 0)
     }
 
     private var ticks: some View {
@@ -108,7 +124,7 @@ struct ChatStatusPillView: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(.white)
+            .foregroundStyle(model.accent.contentColor)
             .frame(width: Self.checkSize, height: Self.checkSize)
             .mask(
                 ChatStatusCheckShape()
@@ -141,13 +157,14 @@ struct ChatStatusPillView: View {
             .onTapGesture { model.tap() }
             .allowsHitTesting(model.isInteractive)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(model.text))
+            .accessibilityLabel(Text(model.isExpanded ? model.expandedText : model.text))
             .accessibilityAddTraits(model.phase == .read ? .isButton : AccessibilityTraits())
             .accessibilityAction { model.tap() }
     }
 }
 
-/// The pill's flight: an orbit around the bubble corner plus a scale from 0.6.
+/// The pill's flight: a scale from its trailing edge plus the exit orbit. The appearance keeps
+/// the offset at zero and rides the host with the bubble, so there is no second travel to desync.
 private struct ChatStatusPillFlight: ViewModifier, Animatable {
     var progress: CGFloat
     var scaleProgress: CGFloat

@@ -10,6 +10,7 @@ import UIKit
 final class ChatMessageCollectionController: UIViewController {
     private let flowLayout = UICollectionViewFlowLayout()
     private(set) lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: flowLayout)
+    let stickyDay = ChatDayPillView()
 
     var hasMore = false
     var rows: [MessageRow] = []
@@ -23,8 +24,11 @@ final class ChatMessageCollectionController: UIViewController {
     var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
     private var statusTask: Task<Void, Never>?
+    var stickyHideTask: Task<Void, Never>?
+    var isStickyVisible = false
+    var stickyTitle: String?
     private var isLoadingOlder = false
-    private var topInset: CGFloat = 0
+    var topInset: CGFloat = 0
     private var composerHeight: CGFloat = 0
     /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
     private var bottomInset: CGFloat {
@@ -51,11 +55,14 @@ final class ChatMessageCollectionController: UIViewController {
     weak var contextMenu: ChatContextMenuModel?
 
     override func loadView() {
-        view = collectionView
+        let container = UIView()
+        container.backgroundColor = .clear
+        view = container
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        installViews()
         flowLayout.scrollDirection = .vertical
         flowLayout.minimumLineSpacing = 0
         flowLayout.minimumInteritemSpacing = 0
@@ -81,14 +88,21 @@ final class ChatMessageCollectionController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         flight.cancel()
+        stickyHideTask?.cancel()
+        stickyHideTask = nil
+        isStickyVisible = false
+        stickyDay.hide(animated: false)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        collectionView.frame = view.bounds
         let width = collectionView.bounds.width
-        guard width > 0, width != feed.width else { return }
-        feed.rebuild(rows: rows, width: width)
-        reloadPreservingPosition()
+        if width > 0, width != feed.width {
+            feed.rebuild(rows: rows, width: width)
+            reloadPreservingPosition()
+        }
+        updateStickyDay()
     }
 
     func update(_ update: ChatFeedUpdate) {

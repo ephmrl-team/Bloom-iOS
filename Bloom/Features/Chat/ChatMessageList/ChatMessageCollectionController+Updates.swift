@@ -35,6 +35,7 @@ extension ChatMessageCollectionController {
         if collectionView.contentSize.height <= collectionView.bounds.height {
             loadOlderIfNeeded()
         }
+        updateStickyDay()
     }
 
     private func applyInPlace(_ newRows: [MessageRow], seenID newSeenID: Int) {
@@ -89,7 +90,7 @@ extension ChatMessageCollectionController {
         for cell in collectionView.visibleCells {
             guard let indexPath = collectionView.indexPath(for: cell), indexPath.item < rows.count
             else { continue }
-            configure(cell, row: rows[indexPath.item])
+            configure(cell, row: rows[indexPath.item], at: indexPath.item)
         }
         if invalidate {
             if isScrolling {
@@ -126,9 +127,11 @@ extension ChatMessageCollectionController {
 
     /// The scroll settled: apply a layout invalidation that was skipped mid-scroll.
     func finishScrolling() {
-        guard needsRelayout else { return }
-        needsRelayout = false
-        collectionView.collectionViewLayout.invalidateLayout()
+        if needsRelayout {
+            needsRelayout = false
+            collectionView.collectionViewLayout.invalidateLayout()
+        }
+        scheduleStickyHide()
     }
 
     func reloadPreservingPosition() {
@@ -142,5 +145,6 @@ extension ChatMessageCollectionController {
         if wasAtBottom {
             hasPositioned = true
         }
+        updateStickyDay()
     }
 }

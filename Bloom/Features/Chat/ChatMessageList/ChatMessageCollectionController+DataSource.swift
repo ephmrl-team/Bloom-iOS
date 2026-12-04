@@ -45,26 +45,27 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         case .message: identifier = ChatMessageCell.reuseID
         }
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: identifier, for: indexPath)
-        configure(cell, row: row)
+        configure(cell, row: row, at: indexPath.item)
         return cell
     }
 
-    func configure(_ cell: UICollectionViewCell, row: MessageRow) {
+    func configure(_ cell: UICollectionViewCell, row: MessageRow, at index: Int) {
         let width = collectionView.bounds.width
         switch (cell, row) {
         case let (cell as ChatDayCell, .day(_, title)):
             cell.configure(title: title, width: width, height: feed.baseHeight(for: row, width: width))
         case let (cell as ChatMessageCell, .message):
-            configure(cell, row: row, width: width)
+            configure(cell, row: row, width: width, at: index)
         default:
             break
         }
     }
 
-    private func configure(_ cell: ChatMessageCell, row: MessageRow, width: CGFloat) {
+    private func configure(_ cell: ChatMessageCell, row: MessageRow, width: CGFloat, at index: Int) {
         guard case let .message(item, _, _) = row else { return }
         let metrics = feed.bubble(for: row, width: width)
             ?? ChatBubbleLayout.metrics(for: item, width: width)
+        let isAfterDay = index + 1 < rows.count && rows[index + 1].isDay
         cell.configure(
             row: row,
             metrics: metrics,
@@ -77,6 +78,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
                 width: width,
                 appearing: appearing,
                 isStatusExpanded: expandedStatus.contains(item.renderID),
+                isAfterDay: isAfterDay,
                 onLongPress: { [weak self] item, anchor in
                     self?.presentMenu(item: item, anchor: anchor)
                 },
@@ -134,6 +136,10 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         let remaining = scrollView.contentSize.height - (scrollView.contentOffset.y + scrollView.bounds.height)
         if remaining < scrollView.bounds.height * 2 {
             loadOlderIfNeeded()
+        }
+        updateStickyDay()
+        if collectionView.isDragging || collectionView.isDecelerating {
+            showStickyDay()
         }
     }
 

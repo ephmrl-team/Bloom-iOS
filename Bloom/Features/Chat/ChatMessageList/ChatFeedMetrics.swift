@@ -11,6 +11,7 @@ struct ChatFeedMetrics {
         let row: MessageRow
         let bubble: ChatBubbleMetrics?
         let baseHeight: CGFloat
+        let afterDay: Bool
     }
 
     private var cache: [MessageRow.RowID: Row] = [:]
@@ -24,11 +25,12 @@ struct ChatFeedMetrics {
         }
         var updated: [MessageRow.RowID: Row] = [:]
         updated.reserveCapacity(rows.count)
-        for row in rows {
-            if let cached = cache[row.id], cached.row == row {
+        for (index, row) in rows.enumerated() {
+            let afterDay = index + 1 < rows.count && rows[index + 1].isDay
+            if let cached = cache[row.id], cached.row == row, cached.afterDay == afterDay {
                 updated[row.id] = cached
             } else {
-                updated[row.id] = Self.row(for: row, width: width)
+                updated[row.id] = Self.row(for: row, width: width, afterDay: afterDay)
             }
         }
         cache = updated
@@ -47,21 +49,22 @@ struct ChatFeedMetrics {
     }
 
     private func cached(_ row: MessageRow, width: CGFloat) -> Row {
-        cache[row.id] ?? Self.row(for: row, width: width)
+        cache[row.id] ?? Self.row(for: row, width: width, afterDay: false)
     }
 
-    private static func row(for row: MessageRow, width: CGFloat) -> Row {
+    private static func row(for row: MessageRow, width: CGFloat, afterDay: Bool) -> Row {
         switch row {
         case .day:
             return Row(
                 row: row,
                 bubble: nil,
-                baseHeight: ceil(ChatBubbleLayout.dayFont.lineHeight) + Theme.spacing.sm * 2
+                baseHeight: ChatDayPillView.height + Theme.spacing.md * 2,
+                afterDay: false
             )
         case let .message(item, isGroupStart, _):
             let bubble = ChatBubbleLayout.metrics(for: item, width: width)
-            let top = isGroupStart ? Theme.spacing.lg : Theme.spacing.micro
-            return Row(row: row, bubble: bubble, baseHeight: top + bubble.size.height)
+            let top = afterDay ? 0 : (isGroupStart ? Theme.spacing.lg : Theme.spacing.micro)
+            return Row(row: row, bubble: bubble, baseHeight: top + bubble.size.height, afterDay: afterDay)
         }
     }
 }

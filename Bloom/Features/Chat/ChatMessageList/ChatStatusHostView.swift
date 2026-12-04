@@ -40,7 +40,6 @@ final class ChatStatusHostView: UIView {
         // A reuse during a batch update must not animate the host from the previous message.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer.removeAllAnimations()
         frame = CGRect(
             x: corner.x - ChatStatusPillView.rightInset,
             y: corner.y - ChatStatusPillView.bottomInset,
@@ -52,15 +51,16 @@ final class ChatStatusHostView: UIView {
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard model.isInteractive else { return nil }
-        let width = model.isExpanded ? model.expandedWidth : ChatBubbleLayout.statusPillSize
+        let width = model.isExpanded ? model.expandedWidth : model.collapsedSize
+        let height = model.isExpanded ? model.expandedHeight : model.collapsedSize
         let pill = CGRect(
             x: ChatStatusPillView.rightInset - width,
-            y: ChatStatusPillView.bottomInset - ChatBubbleLayout.statusPillSize,
+            y: ChatStatusPillView.bottomInset - height,
             width: width,
-            height: ChatBubbleLayout.statusPillSize
+            height: height
         )
         let horizontalInset = max(0, (ChatStatusPillView.hitSize - width) / 2)
-        let verticalInset = (ChatStatusPillView.hitSize - ChatBubbleLayout.statusPillSize) / 2
+        let verticalInset = (ChatStatusPillView.hitSize - height) / 2
         guard pill.insetBy(dx: -horizontalInset, dy: -verticalInset).contains(point) else { return nil }
         return super.hitTest(point, with: event)
     }
