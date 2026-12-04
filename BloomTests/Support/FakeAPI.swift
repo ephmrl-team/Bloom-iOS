@@ -14,6 +14,7 @@ final class FakeAPI: BloomAPI {
     var onUserUpdate: (@MainActor (User) -> Void)?
     var onConnectionUpdate: (@MainActor (Bool) -> Void)?
     var onMessageUpdate: (@MainActor (DecryptedMessageWithReply) -> Void)?
+    var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)?
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
     var isConnected = true
 

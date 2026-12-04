@@ -25,6 +25,10 @@ enum ChatBubbleLayout {
     /// The pill hangs off the bubble corner by this much.
     static let statusPillOffset: CGFloat = 4
 
+    static let typingSize = CGSize(width: 64, height: 43)
+    /// The typing morph and the row-height animation have to share one timing.
+    static let typingMorphDuration: TimeInterval = 0.3
+
     static let bodyFont = rounded(size: 17, weight: .regular)
     static let timeFont = rounded(size: 13, weight: .regular)
     static let dayFont = rounded(size: 13, weight: .medium)
@@ -45,6 +49,9 @@ enum ChatBubbleLayout {
     }
 
     static func metrics(for item: MessageItem, width: CGFloat) -> ChatBubbleMetrics {
+        if item.isTyping {
+            return ChatBubbleMetrics(size: typingSize, textFrame: .zero, timeFrame: .zero, emoji: false)
+        }
         let maxWidth = max(1, width - horizontalMargin * 2 - sideSpacer)
         return item.isOnlyEmojis ? emojiMetrics(item, maxWidth) : textMetrics(item, maxWidth)
     }

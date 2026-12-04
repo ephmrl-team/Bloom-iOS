@@ -90,7 +90,8 @@ extension MessagesStore {
             renderIDs[item.id] = item.renderID
         }
 
-        let pending = data.filter { $0.id < 0 }
+        let typing = typingPlaceholder(for: messages)
+        let pending = data.filter { $0.id < 0 && !$0.isTyping }
         let confirmed = messages
             .sorted { $0.id < $1.id }
             .map { message in
@@ -100,13 +101,51 @@ extension MessagesStore {
                     renderID: renderIDs[message.id] ?? UUID()
                 )
             }
-        replaceAll(confirmed + pending)
+        replaceAll(confirmed + pending + (typing.map { [$0] } ?? []))
+    }
+
+    /// A bulk load keeps the typing bubble unless it also brought the message that ended it.
+    private func typingPlaceholder(for messages: [DecryptedMessageWithReply]) -> MessageItem? {
+        guard let typing = data.first(where: { $0.isTyping }) else { return nil }
+        let existingIDs = Set(data.lazy.filter { !$0.isTyping }.map(\.id))
+        let hasNewerIncoming = messages.contains {
+            $0.authorId != currentUserID && !existingIDs.contains($0.id) && $0.date >= typing.sentAt
+        }
+        guard !hasNewerIncoming else {
+            dropTyping()
+            return nil
+        }
+        return typing
+    }
+
+    private func dropTyping() {
+        typingRemovalTask?.cancel()
+        typingRemovalTask = nil
+        peerIsTyping = false
+        typingRenderID = nil
     }
 
     private func mergeData(with messages: [DecryptedMessageWithReply]) {
         guard !messages.isEmpty else { return }
 
         var items = Array(data)
+        let addedIncoming = merge(messages, into: &items, typing: items.first { $0.isTyping })
+        if addedIncoming {
+            items.removeAll { $0.isTyping }
+            dropTyping()
+        }
+
+        let pending = items.filter { $0.id < 0 }
+        let confirmed = items.filter { $0.id >= 0 }.sorted { $0.id < $1.id }
+        replaceAll(confirmed + pending)
+    }
+
+    private func merge(
+        _ messages: [DecryptedMessageWithReply],
+        into items: inout [MessageItem],
+        typing: MessageItem?
+    ) -> Bool {
+        var addedIncoming = false
         for message in messages.sorted(by: { $0.id < $1.id }) {
             if let index = items.firstIndex(where: { $0.id == message.id }) {
                 items[index] = MessageItem(
@@ -116,12 +155,12 @@ extension MessagesStore {
                 )
             } else {
                 items.append(MessageItem(message, currentUserID: currentUserID))
+                if let typing, message.authorId != currentUserID, message.date >= typing.sentAt {
+                    addedIncoming = true
+                }
             }
         }
-
-        let pending = items.filter { $0.id < 0 }
-        let confirmed = items.filter { $0.id >= 0 }.sorted { $0.id < $1.id }
-        replaceAll(confirmed + pending)
+        return addedIncoming
     }
 
     func sync() async {

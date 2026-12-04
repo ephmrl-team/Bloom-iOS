@@ -21,6 +21,8 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
     let emojiSize: CGFloat
     /// When the other side read this message; nil until the server reports it.
     let seenAt: Date?
+    /// A local placeholder bubble for the peer's typing state, never persisted.
+    let isTyping: Bool
 
     init(
         id: Int,
@@ -30,7 +32,8 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
         sentAt: Date = .now,
         me: Bool,
         renderID: UUID = UUID(),
-        seenAt: Date? = nil
+        seenAt: Date? = nil,
+        isTyping: Bool = false
     ) {
         self.id = id
         self.clientMessageId = clientMessageId
@@ -40,6 +43,7 @@ nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
         self.me = me
         self.renderID = renderID
         self.seenAt = seenAt
+        self.isTyping = isTyping
         isOnlyEmojis = content.isOnlyEmojis
         let count = content.count
         isSingleEmoji = count == 1 && isOnlyEmojis
@@ -78,6 +82,10 @@ final class MessagesStore {
     var pendingSeenIDs: Set<Int> = []
     var sentSeenIDs: Set<Int> = []
     var seenFlushTask: Task<Void, Never>?
+    var peerIsTyping = false
+    var typingRenderID: UUID?
+    var typingRemovalTask: Task<Void, Never>?
+    static let typingItemID = Int.min
 
     init(
         chatID: Int,
@@ -110,30 +118,51 @@ final class MessagesStore {
 
     func receive(_ message: DecryptedMessageWithReply) {
         guard message.chatId == chatID else { return }
-
-        if message.authorId == currentUserID,
-           let clientMessageId = message.clientMessageId,
-           let index = data.firstIndex(where: {
-               $0.clientMessageId == clientMessageId && $0.id < 0
-           })
-        {
-            // Keep the pending bubble's identity: replacing it in place keeps the cell that is
-            // already playing the send reveal, and the appearing flag must survive the echo.
-            let renderID = data[index].renderID
-            replaceItem(
-                at: index,
-                with: MessageItem(message, currentUserID: currentUserID, renderID: renderID)
-            )
-            noteSeen(message)
-            markIncomingAsSeen()
+        if resolveOwnEcho(message) {
             return
         }
-
         guard !data.contains(where: { $0.id == message.id }) else { return }
+        if morphTyping(into: message) {
+            return
+        }
 
         appendItem(MessageItem(message, currentUserID: currentUserID))
         noteSeen(message)
         markIncomingAsSeen()
+    }
+
+    private func resolveOwnEcho(_ message: DecryptedMessageWithReply) -> Bool {
+        guard message.authorId == currentUserID,
+              let clientMessageId = message.clientMessageId,
+              let index = data.firstIndex(where: {
+                  $0.clientMessageId == clientMessageId && $0.id < 0
+              })
+        else { return false }
+        // Keep the pending bubble's identity: replacing it in place keeps the cell that is
+        // already playing the send reveal, and the appearing flag must survive the echo.
+        let renderID = data[index].renderID
+        replaceItem(at: index, with: MessageItem(message, currentUserID: currentUserID, renderID: renderID))
+        noteSeen(message)
+        markIncomingAsSeen()
+        return true
+    }
+
+    /// The peer sent while their typing bubble was on screen: keep that bubble's identity and
+    /// let the cell morph its content into the message instead of deleting and inserting.
+    private func morphTyping(into message: DecryptedMessageWithReply) -> Bool {
+        guard message.authorId != currentUserID,
+              let index = data.firstIndex(where: { $0.isTyping })
+        else { return false }
+        let renderID = data[index].renderID
+        typingRemovalTask?.cancel()
+        typingRemovalTask = nil
+        peerIsTyping = false
+        typingRenderID = nil
+        clearAppearing(renderID)
+        replaceItem(at: index, with: MessageItem(message, currentUserID: currentUserID, renderID: renderID))
+        noteSeen(message)
+        markIncomingAsSeen()
+        return true
     }
 
     func didShowMessage(_ id: UUID) {

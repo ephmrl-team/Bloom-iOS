@@ -18,34 +18,128 @@ extension ChatMessageCollectionController {
         lastOwnID = status.lastOwn
         lastReadOwnID = status.lastReadOwn
         guard force || newSeenID != seenID || !newRows.elementsEqual(rows) else { return }
-        let oldRows = rows
-        let sameStructure = newRows.count == oldRows.count
-            && zip(newRows, oldRows).allSatisfy { $0.id == $1.id }
-        let wasAtBottom = !hasPositioned
-            || collectionView.contentOffset.y <= -collectionView.contentInset.top + 4
-        if sameStructure, !force {
-            applyInPlace(newRows, seenID: newSeenID)
-        } else if oldRows.isEmpty || collectionView.bounds.width <= 0 {
-            reload(newRows, seenID: newSeenID)
-        } else if let inserted = insertionIndexes(old: oldRows, new: newRows, wasAtBottom: wasAtBottom) {
-            // Older pages land at the far end: the shift is offscreen and the offset never moves.
-            insert(newRows, seenID: newSeenID, at: inserted)
-        } else {
-            reload(newRows, seenID: newSeenID)
+        if isRemovingTyping, typingRemovalIndex(old: rows, new: newRows) == nil {
+            // The feed changed under the fade (typing resumed or a message landed): drop the
+            // pending delete and take the new state instead of deleting a stale row.
+            isRemovingTyping = false
+            pendingTypingRemoval = nil
         }
+        let oldRows = rows
+        applyDiff(newRows, old: oldRows, seenID: newSeenID, force: force)
         if collectionView.contentSize.height <= collectionView.bounds.height {
             loadOlderIfNeeded()
         }
         updateStickyDay()
     }
 
-    private func applyInPlace(_ newRows: Rows, seenID newSeenID: Int) {
+    private func applyDiff(_ newRows: Rows, old oldRows: Rows, seenID newSeenID: Int, force: Bool) {
+        let wasAtBottom = !hasPositioned
+            || collectionView.contentOffset.y <= -collectionView.contentInset.top + 4
+        let sameStructure = newRows.count == oldRows.count
+            && zip(newRows, oldRows).allSatisfy { $0.id == $1.id }
+        if sameStructure, !force {
+            let morphing = isTypingMorph(old: oldRows, new: newRows)
+            applyInPlace(newRows, seenID: newSeenID, morphing: morphing, wasAtBottom: wasAtBottom)
+        } else if oldRows.isEmpty || collectionView.bounds.width <= 0 {
+            reload(newRows, seenID: newSeenID)
+        } else if let removed = typingRemovalIndex(old: oldRows, new: newRows) {
+            beginTypingRemoval(newRows, seenID: newSeenID, at: removed)
+        } else if let inserted = insertionIndexes(old: oldRows, new: newRows, wasAtBottom: wasAtBottom) {
+            // Older pages land at the far end: the shift is offscreen and the offset never moves.
+            insert(newRows, seenID: newSeenID, at: inserted)
+        } else {
+            reload(newRows, seenID: newSeenID)
+        }
+    }
+
+    private func applyInPlace(_ newRows: Rows, seenID newSeenID: Int, morphing: Bool, wasAtBottom: Bool) {
         seenID = newSeenID
         rows = newRows
         feed.rebuild(rows: newRows, width: collectionView.bounds.width)
-        // A pending message is confirmed while its insert is still animating: re-laying out now
-        // would snap the shift, so only the cells are refreshed.
-        refreshVisibleCells(invalidate: insertDepth == 0)
+        guard morphing, insertDepth == 0, !isScrolling else {
+            // A pending message is confirmed while its insert is still animating: re-laying out now
+            // would snap the shift, so only the cells are refreshed.
+            refreshVisibleCells(invalidate: insertDepth == 0)
+            return
+        }
+        refreshVisibleCells(invalidate: false)
+        UIView.animate(
+            withDuration: ChatBubbleLayout.typingMorphDuration,
+            delay: 0,
+            usingSpringWithDamping: 1,
+            initialSpringVelocity: 0,
+            options: [.beginFromCurrentState, .allowUserInteraction]
+        ) {
+            self.collectionView.collectionViewLayout.invalidateLayout()
+            self.collectionView.layoutIfNeeded()
+        } completion: { _ in
+            guard wasAtBottom else { return }
+            self.collectionView.setContentOffset(
+                CGPoint(x: 0, y: -self.collectionView.contentInset.top),
+                animated: false
+            )
+        }
+    }
+
+    /// The peer's typing bubble became their message: same row id, only the content changed.
+    private func isTypingMorph(old: Rows, new: Rows) -> Bool {
+        for (oldRow, newRow) in zip(old, new) where oldRow.id == newRow.id {
+            guard case let .message(oldItem, _, _) = oldRow,
+                  case let .message(newItem, _, _) = newRow
+            else { continue }
+            if oldItem.isTyping, !newItem.isTyping {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// The typing row is the only one that disappears without a message taking its place.
+    private func typingRemovalIndex(old: Rows, new: Rows) -> Int? {
+        guard old.count == new.count + 1,
+              let index = old.firstIndex(where: {
+                  if case let .message(item, _, _) = $0 {
+                      return item.isTyping
+                  }
+                  return false
+              })
+        else { return nil }
+        let offset = old.distance(from: old.startIndex, to: index)
+        let oldIDs = old.enumerated().compactMap { $0.offset == offset ? nil : $0.element.id }
+        guard oldIDs == new.map(\.id) else { return nil }
+        return offset
+    }
+
+    private func beginTypingRemoval(_ newRows: Rows, seenID newSeenID: Int, at index: Int) {
+        pendingTypingRemoval = PendingTypingRemoval(rows: newRows, seenID: newSeenID, index: index)
+        guard !isRemovingTyping else { return }
+        isRemovingTyping = true
+        let commit: @MainActor () -> Void = { [weak self] in self?.commitTypingRemoval() }
+        if let cell = collectionView.cellForItem(at: IndexPath(item: index, section: 0)) as? ChatMessageCell {
+            cell.fadeOut(completion: commit)
+        } else {
+            commit()
+        }
+    }
+
+    private func commitTypingRemoval() {
+        isRemovingTyping = false
+        guard let pending = pendingTypingRemoval else { return }
+        pendingTypingRemoval = nil
+        let updates = {
+            self.seenID = pending.seenID
+            self.rows = pending.rows
+            self.feed.rebuild(rows: pending.rows, width: self.collectionView.bounds.width)
+            self.collectionView.deleteItems(at: [IndexPath(item: pending.index, section: 0)])
+        }
+        collectionView.performBatchUpdates(updates) { [weak self] _ in
+            guard let self else { return }
+            self.refreshVisibleCells(invalidate: false)
+            self.updateStickyDay()
+            if self.collectionView.contentSize.height <= self.collectionView.bounds.height {
+                self.loadOlderIfNeeded()
+            }
+        }
     }
 
     private func insert(

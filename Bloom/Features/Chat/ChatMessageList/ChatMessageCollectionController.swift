@@ -23,6 +23,14 @@ final class ChatMessageCollectionController: UIViewController {
     var lastReadOwnID = 0
     var appearing: Set<UUID> = []
     var lifted: UUID?
+    struct PendingTypingRemoval {
+        let rows: Rows
+        let seenID: Int
+        let index: Int
+    }
+
+    var pendingTypingRemoval: PendingTypingRemoval?
+    var isRemovingTyping = false
     var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
     private var statusTask: Task<Void, Never>?

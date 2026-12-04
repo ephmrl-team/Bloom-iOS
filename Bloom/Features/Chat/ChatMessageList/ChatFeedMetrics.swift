@@ -82,9 +82,11 @@ struct ChatFeedMetrics {
         hasher.combine(afterDay)
         if case let .message(item, isGroupStart, _) = row {
             hasher.combine(item.content)
+            hasher.combine(item.date)
             hasher.combine(item.me)
             hasher.combine(item.isOnlyEmojis)
             hasher.combine(item.emojiSize)
+            hasher.combine(item.isTyping)
             hasher.combine(isGroupStart)
         }
         return hasher.finalize()

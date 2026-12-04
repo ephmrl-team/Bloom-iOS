@@ -24,20 +24,22 @@ struct ChatCellState {
 final class ChatMessageCell: UICollectionViewCell {
     static let reuseID = "ChatMessageCell"
 
-    private let bubble = ChatBubbleView()
-    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    let bubble = ChatBubbleView()
+    let typingBubble = ChatTypingBubbleView()
+    let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     let statusPill = ChatStatusPillModel()
     lazy var statusHost = ChatStatusHostView(model: statusPill)
-    private var item: MessageItem?
-    private var onLongPress: ((MessageItem, CGRect) -> Void)?
+    var item: MessageItem?
+    var onLongPress: ((MessageItem, CGRect) -> Void)?
     var onStatusTap: ((UUID) -> Void)?
-    private var isAppearing = false
+    var isAppearing = false
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
-    private var allowsBlur = true
+    var allowsBlur = true
     private var isEmojiMessage = false
     var showsStatus = false
     /// The untransformed bubble frame, so a reveal's +135 translation cannot move the pill.
-    private(set) var bubbleFrame: CGRect = .zero
+    var bubbleFrame: CGRect = .zero
+    var isTypingMorphing = false
 
     private(set) var renderID: UUID?
 
@@ -46,7 +48,12 @@ final class ChatMessageCell: UICollectionViewCell {
         contentView.transform = CGAffineTransform(scaleX: 1, y: -1)
         // The receipt hangs a few points past the bubble, so the cell must not clip it.
         clipsToBounds = false
+        contentView.clipsToBounds = false
 
+        // Below the bubble: during the morph the message has to cover the fading typing pill,
+        // otherwise its dots sit on top of an emoji-only message.
+        typingBubble.isHidden = true
+        contentView.addSubview(typingBubble)
         contentView.addSubview(bubble)
         blurView.layer.cornerRadius = ChatBubbleLayout.cornerRadius
         blurView.clipsToBounds = true
@@ -65,12 +72,27 @@ final class ChatMessageCell: UICollectionViewCell {
         nil
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // The row grows upward from the composer. Pinning the typing bubble to the cell's bottom
+        // makes the row-height animation move it in lockstep with the message's transform.
+        guard isTypingMorphing else { return }
+        let size = ChatBubbleLayout.typingSize
+        typingBubble.frame = CGRect(
+            x: ChatBubbleLayout.horizontalMargin,
+            y: max(0, bounds.height - size.height),
+            width: size.width,
+            height: size.height
+        )
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         bubble.layer.removeAllAnimations()
         bubble.transform = .identity
         bubble.alpha = 1
         bubble.isHidden = false
+        cancelTypingMorph()
         blurView.isHidden = true
         blurView.alpha = 1
         blurView.transform = .identity
@@ -95,35 +117,44 @@ final class ChatMessageCell: UICollectionViewCell {
         state: ChatCellState
     ) {
         guard case let .message(item, isGroupStart, _) = row else { return }
-        statusHost.isHidden = false
+        // Only the same row may morph: a reused cell can still hold the typing item while it is
+        // configured for another message, and morphing from that stale frame lands anywhere.
+        let previous = (
+            wasTyping: self.item?.isTyping == true && self.item?.renderID == item.renderID,
+            frame: typingBubble.frame
+        )
+        if isTypingMorphing, self.item?.renderID != item.renderID {
+            cancelTypingMorph()
+        }
+        statusHost.isHidden = item.isTyping
         self.item = item
-        onLongPress = state.onLongPress
-        onStatusTap = state.onStatusTap
         renderID = item.renderID
         isEmojiMessage = metrics.emoji
+        configureActions(state)
+        if item.isTyping {
+            configureTyping(metrics: metrics, state: state, isGroupStart: isGroupStart)
+        } else {
+            configureMessage(
+                metrics: metrics,
+                state: state,
+                isGroupStart: isGroupStart,
+                previous: previous
+            )
+        }
+        setLifted(state.isLifted)
+    }
+
+    private func configureActions(_ state: ChatCellState) {
+        onLongPress = state.onLongPress
+        onStatusTap = state.onStatusTap
         bubble.onTimePillTap = { [weak self] in
             guard let self, let renderID = self.renderID else { return }
             self.onStatusTap?(renderID)
         }
         statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
-
-        layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
-        bubble.apply(item: item, metrics: metrics, accent: state.accent)
-        allowsBlur = !metrics.emoji
-        if !isAppearing {
-            blurView.isHidden = true
-        }
-        // Prepared before the cell is in the hierarchy: an animator started in `willDisplay`
-        // does not run yet and snaps straight to the final frame.
-        if state.appearing.contains(item.renderID) {
-            prepareAppearance()
-        }
-
-        applyStatus(item: item, metrics: metrics, state: state)
-        setLifted(state.isLifted)
     }
 
-    private func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {
+    func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {
         let top = state.isAfterDay ? 0 : (isGroupStart ? Theme.spacing.lg : Theme.spacing.micro)
         let bubbleX = item?.me == true
             ? state.width - ChatBubbleLayout.horizontalMargin - metrics.size.width
@@ -158,7 +189,7 @@ final class ChatMessageCell: UICollectionViewCell {
     }
 
     func setLifted(_ lifted: Bool) {
-        bubble.isHidden = lifted
+        bubble.isHidden = lifted || item?.isTyping == true
         // `applyStatus` owns the animated hide; hiding again here would snap it shut.
         if lifted {
             statusPill.hide(animated: false)
@@ -169,81 +200,8 @@ final class ChatMessageCell: UICollectionViewCell {
         if lifted {
             blurView.isHidden = true
         }
-        if !lifted, !isAppearing {
+        if !lifted, !isAppearing, !isTypingMorphing {
             bubble.alpha = 1
-        }
-    }
-
-    /// Starts the reveal already transparent and translated, so the first frame does not pop.
-    private func prepareAppearance() {
-        guard !isAppearing else { return }
-        isAppearing = true
-        bubble.layer.removeAllAnimations()
-        bubble.alpha = 0
-        bubble.transform = CGAffineTransform(translationX: 0, y: 135)
-        blurView.isHidden = !allowsBlur
-        blurView.alpha = allowsBlur ? 1 : 0
-        blurView.transform = bubble.transform
-    }
-
-    func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
-        prepareAppearance()
-        guard isAppearing else { return }
-        if showsStatus {
-            // Let the hidden first frame render, otherwise SwiftUI inserts the pill already
-            // at its final scale/opacity and the appearance pops instead of animating.
-            let pill = statusPill
-            Task { @MainActor in
-                await Task.yield()
-                pill.playAppearance(rise: 24)
-            }
-        }
-        // Off the current update: `willDisplay` runs inside the collection view's layout, and the
-        // store change must not re-enter SwiftUI from there.
-        Task { @MainActor in completion() }
-        reveal()
-    }
-
-    private func reveal() {
-        // Same reveal as the SwiftUI list: opacity, a 135 pt rise and a fading blur. The content
-        // view is flipped, so a positive y starts the bubble under the composer.
-        blurView.isHidden = !allowsBlur
-        blurView.alpha = allowsBlur ? 1 : 0
-        bubble.alpha = 0
-        bubble.transform = CGAffineTransform(translationX: 0, y: 135)
-        blurView.transform = bubble.transform
-        let animator = UIViewPropertyAnimator(
-            duration: 0.375,
-            timingParameters: UISpringTimingParameters(dampingRatio: 1)
-        )
-        animator.addAnimations {
-            self.bubble.alpha = 1
-            self.bubble.transform = .identity
-            self.blurView.alpha = 0
-            self.blurView.transform = .identity
-        }
-        animator.addCompletion { _ in
-            self.isAppearing = false
-            self.blurView.isHidden = true
-            self.blurView.alpha = 1
-        }
-        animator.startAnimation()
-    }
-
-    @objc private func handlePress(_ gesture: UILongPressGestureRecognizer) {
-        guard let item else { return }
-        switch gesture.state {
-        case .began:
-            UIView.animate(withDuration: 0.12) {
-                self.bubble.alpha = 0.55
-            }
-            onLongPress?(item, bubble.convert(bubble.bounds, to: nil).standardized)
-        case .ended, .cancelled, .failed:
-            UIView.animate(withDuration: 0.12) {
-                self.bubble.alpha = 1
-            }
-        default:
-            break
         }
     }
 }

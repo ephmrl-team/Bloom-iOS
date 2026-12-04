@@ -24,6 +24,10 @@ struct ChatView: View {
         return bloomManager.conversations.first { $0.id == id } ?? store?.chat
     }
 
+    private var peerIsTyping: Bool {
+        bloomManager.isTyping(chatID: store?.chatID ?? chatId)
+    }
+
     var body: some View {
         Group {
             if let store {
@@ -63,11 +67,14 @@ struct ChatView: View {
         .bottomSafeAreaGradient()
         .topVariableBlur()
         .onAppear {
-            guard let store, store.chatID > 0 else { return }
+            guard let store else { return }
+            store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
+            guard store.chatID > 0 else { return }
             Task { await bloomManager.openChat(id: store.chatID) }
         }
         .onDisappear {
             let chatID = store?.chatID ?? chatId
+            store?.setPeerTyping(false)
             if let store {
                 bloomManager.deactivateMessagesStore(store)
             }
@@ -79,6 +86,9 @@ struct ChatView: View {
         .onChange(of: store?.chatID) { _, chatID in
             guard let chatID, chatID > 0 else { return }
             Task { await bloomManager.openChat(id: chatID) }
+        }
+        .onChange(of: peerIsTyping) { _, typing in
+            store?.setPeerTyping(typing)
         }
         .onChange(of: scenePhase) { _, phase in
             guard let store else { return }
@@ -100,6 +110,7 @@ struct ChatView: View {
             let store = bloomManager.makeMessagesStore(chatID: chatId)
             self.store = store
             bloomManager.activateMessagesStore(store)
+            store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
             if store.chatID > 0 {
                 await bloomManager.openChat(id: store.chatID)
             }

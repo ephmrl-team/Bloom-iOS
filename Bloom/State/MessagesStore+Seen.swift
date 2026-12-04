@@ -70,7 +70,8 @@ extension MessageItem {
             sentAt: sentAt,
             me: me,
             renderID: renderID,
-            seenAt: seenAt
+            seenAt: seenAt,
+            isTyping: isTyping
         )
     }
 }
