@@ -40,15 +40,14 @@ final class BloomRootClient {
         isInitialized = true
     }
 
-    /// Live Go heap used by bloom-root, for the debug overlay. Zero when the stats payload fails.
-    func memoryUsageBytes() -> UInt64 {
+    /// Go runtime memory used by bloom-root, for the debug overlay. Zero when the stats payload fails.
+    func memoryUsage() -> BloomRootMemory {
         do {
             let data = try client.memoryUsageJSON()
-            let stats = try BloomRootJSON.makeDecoder().decode([String: UInt64].self, from: data)
-            return stats["heapAlloc"] ?? 0
+            return try BloomRootJSON.makeDecoder().decode(BloomRootMemory.self, from: data)
         } catch {
             Logger.bloom.error("bloom-root memory stats failed: \(error, privacy: .public)")
-            return 0
+            return .zero
         }
     }
 

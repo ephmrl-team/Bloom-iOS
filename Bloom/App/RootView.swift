@@ -40,7 +40,7 @@ struct RootView: View {
         .tint(accent.color)
         .onAppear {
             #if DEBUG
-                DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemoryBytes })
+                DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
             #endif
             if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
                 appState.authenticate()

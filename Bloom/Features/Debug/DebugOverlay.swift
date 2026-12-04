@@ -8,12 +8,12 @@
     import UIKit
 
     /// A tiny always-on performance HUD for debug builds: FPS, frame time, a frame-time graph,
-    /// process footprint split into app and bloom-root, and dropped frames. It publishes at 10 Hz
-    /// so it does not fight the app.
+    /// process footprint split into an app estimate and Go's live/reserved memory, and dropped
+    /// frames. It publishes at 10 Hz so it does not fight the app.
     struct DebugOverlay: View {
         @State private var metrics: DebugMetrics
 
-        init(bloomRootMemory: @escaping @MainActor () -> UInt64) {
+        init(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
             _metrics = State(initialValue: DebugMetrics(bloomRootMemory: bloomRootMemory))
         }
 
@@ -24,10 +24,8 @@
                     Text(verbatim: String(format: "%.1f ms", metrics.frameMilliseconds))
                     Text(verbatim: String(format: "total %.0f MB", metrics.totalMegabytes))
                 }
-                HStack(spacing: Theme.spacing.sm) {
-                    Text(verbatim: String(format: "app %.0f MB", metrics.appMegabytes))
-                    Text(verbatim: String(format: "bloom-root %.0f MB", metrics.bloomRootMegabytes))
-                }
+                Text(verbatim: metrics.memorySummary)
+                Text(verbatim: metrics.goSummary)
                 Canvas { context, size in
                     let samples = metrics.samples
                     let count = max(samples.count, 1)
@@ -83,7 +81,7 @@
         static let shared = DebugOverlayWindow()
         private var window: UIWindow?
 
-        func show(bloomRootMemory: @escaping @MainActor () -> UInt64) {
+        func show(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
             guard window == nil,
                   let scene = UIApplication.shared.connectedScenes
                       .compactMap({ $0 as? UIWindowScene })
@@ -114,13 +112,13 @@
     private final class DebugMetrics {
         private(set) var fps: Double = 0
         private(set) var frameMilliseconds: Double = 0
-        private(set) var appMegabytes: Double = 0
-        private(set) var bloomRootMegabytes: Double = 0
+        private(set) var memorySummary = ""
+        private(set) var goSummary = ""
         private(set) var totalMegabytes: Double = 0
         private(set) var samples: [Double] = []
         private(set) var droppedFrames = 0
 
-        @ObservationIgnored private let bloomRootMemory: @MainActor () -> UInt64
+        @ObservationIgnored private let bloomRootMemory: @MainActor () -> BloomRootMemory
         @ObservationIgnored private let target = DisplayLinkTarget()
         @ObservationIgnored private var link: CADisplayLink?
         @ObservationIgnored private var lastTimestamp: CFTimeInterval = 0
@@ -129,7 +127,7 @@
         @ObservationIgnored private var lastPublish: CFTimeInterval = 0
         @ObservationIgnored private var lastMemoryUpdate: CFTimeInterval = 0
 
-        init(bloomRootMemory: @escaping @MainActor () -> UInt64) {
+        init(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
             self.bloomRootMemory = bloomRootMemory
         }
 
@@ -176,14 +174,24 @@
         }
 
         private func updateMemory() {
-            let total = Self.footprintMegabytes()
-            let root = Double(bloomRootMemory()) / 1_048_576
-            totalMegabytes = total
-            bloomRootMegabytes = root
-            appMegabytes = max(total - root, 0)
+            let memory = DebugMemory(totalBytes: Self.footprintBytes(), goMemory: bloomRootMemory())
+            totalMegabytes = memory.totalMB
+            memorySummary = String(
+                format: "app %.0f–%.0f MB  go %.0f–%.0f MB  ",
+                memory.appMinMB,
+                memory.appMaxMB,
+                memory.goMinMB,
+                memory.goMaxMB
+            ) + memory.verdict
+            goSummary = String(
+                format: "go live %.0f  idle %.0f  sys %.0f MB",
+                memory.goLiveMB,
+                memory.goIdleMB,
+                memory.goSysMB
+            )
         }
 
-        private static func footprintMegabytes() -> Double {
+        private static func footprintBytes() -> UInt64 {
             var info = task_vm_info_data_t()
             var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
             let result = withUnsafeMutablePointer(to: &info) { pointer in
@@ -192,7 +200,7 @@
                 }
             }
             guard result == KERN_SUCCESS else { return 0 }
-            return Double(info.phys_footprint) / 1_048_576
+            return info.phys_footprint
         }
     }
 
