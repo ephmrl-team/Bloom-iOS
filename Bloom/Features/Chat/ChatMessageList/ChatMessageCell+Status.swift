@@ -11,8 +11,7 @@ extension ChatMessageCell {
         // The newest own message keeps the pill; while it is unread, the newest read one keeps its too.
         showsStatus = item.me && (item.id == state.lastOwnID || item.id == state.lastReadOwnID)
         guard showsStatus else {
-            setStatusOnTop(false)
-            statusPill.hide(animated: true)
+            hideStatus()
             return
         }
         let phase: ChatStatusPillModel.Phase = item.id < 0 ? .sending : (isSeen ? .read : .sent)
@@ -42,5 +41,11 @@ extension ChatMessageCell {
 
     func setStatusExpanded(_ expanded: Bool, animated: Bool) {
         statusPill.setExpanded(expanded, animated: animated)
+    }
+
+    private func hideStatus() {
+        guard statusPill.isVisible else { return }
+        setStatusOnTop(true)
+        statusPill.hide(animated: true)
     }
 }

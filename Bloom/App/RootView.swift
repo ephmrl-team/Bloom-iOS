@@ -39,6 +39,9 @@ struct RootView: View {
         .accentColor(accent.color)
         .tint(accent.color)
         .onAppear {
+            #if DEBUG
+                DebugOverlayWindow.shared.show()
+            #endif
             if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
                 appState.authenticate()
             }

@@ -18,6 +18,9 @@ final class ChatStatusHostView: UIView {
         backgroundColor = .clear
         clipsToBounds = false
         hosting.view.backgroundColor = .clear
+        // The host sits near the home indicator on the newest message. Safe-area insets would
+        // shrink its 120x180 canvas and push the pill up into the middle of the bubble.
+        hosting.safeAreaRegions = []
         hosting.view.frame = bounds
         hosting.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(hosting.view)
@@ -34,12 +37,17 @@ final class ChatStatusHostView: UIView {
 
     /// `corner` is the bubble's bottom-right point the pill's own bottom-right corner hugs.
     func pin(to corner: CGPoint) {
+        // A reuse during a batch update must not animate the host from the previous message.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.removeAllAnimations()
         frame = CGRect(
             x: corner.x - ChatStatusPillView.rightInset,
             y: corner.y - ChatStatusPillView.bottomInset,
             width: ChatStatusPillView.hostWidth,
             height: ChatStatusPillView.hostHeight
         )
+        CATransaction.commit()
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {

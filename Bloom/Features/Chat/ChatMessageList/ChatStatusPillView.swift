@@ -38,6 +38,7 @@ struct ChatStatusPillView: View {
                 .modifier(
                     ChatStatusPillFlight(
                         progress: reduceMotion ? 1 : model.flightProgress,
+                        scaleProgress: reduceMotion ? 1 : model.scaleProgress,
                         rise: reduceMotion ? 0 : model.rise,
                         scale: 0.6,
                         anchorX: width > 0 ? (width - Self.size / 2) / width : 1
@@ -68,11 +69,16 @@ struct ChatStatusPillView: View {
         }
         .frame(width: width, height: Self.size, alignment: .trailing)
         .glassEffect(
-            (clearGlass ? Glass.clear : Glass.regular)
-                .tint(model.phase == .read ? model.accent.color : Color.gray.opacity(0.6)),
+            (clearGlass ? Glass.clear : Glass.regular).tint(tint),
             in: Capsule()
         )
         .mask(ChatStatusPillMask(width: visibleWidth))
+    }
+
+    private var tint: Color {
+        let base = model.accent.color
+        guard model.phase != .read else { return base.opacity(0.5) }
+        return base.desaturatedHSL(by: 0.5).opacity(0.5)
     }
 
     private var label: some View {
@@ -93,7 +99,7 @@ struct ChatStatusPillView: View {
         }
         .frame(width: Self.checkSize * 2 - Self.checkOverlap, height: Self.checkSize, alignment: .trailing)
         .padding(.trailing, Self.checkInset)
-        .offset(x: model.phase == .sent && !model.isExpanded ? -2.5 : 0)
+        .offset(x: model.tickShift)
     }
 
     @ViewBuilder
@@ -120,6 +126,7 @@ struct ChatStatusPillView: View {
         ZStack {
             Rectangle().fill(.white)
             ChatStatusCheckShape()
+                .trim(from: 0, to: model.secondDrawn ? 1 : 0)
                 .stroke(style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round))
                 .offset(x: -4)
                 .blendMode(.destinationOut)
@@ -140,32 +147,42 @@ struct ChatStatusPillView: View {
     }
 }
 
-/// The pill's flight: a quadratic curve from under the composer plus a scale from 0.6.
+/// The pill's flight: an orbit around the bubble corner plus a scale from 0.6.
 private struct ChatStatusPillFlight: ViewModifier, Animatable {
     var progress: CGFloat
+    var scaleProgress: CGFloat
     let rise: CGFloat
     let scale: CGFloat
     let anchorX: CGFloat
 
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(progress, scaleProgress) }
+        set {
+            progress = newValue.first
+            scaleProgress = newValue.second
+        }
     }
 
     func body(content: Content) -> some View {
-        let point = flightPoint(progress)
+        let point = orbitPoint(progress)
         content
-            .scaleEffect(scale + (1 - scale) * progress, anchor: UnitPoint(x: anchorX, y: 0.5))
+            .scaleEffect(scale + (1 - scale) * scaleProgress, anchor: UnitPoint(x: anchorX, y: 0.5))
             .offset(x: point.x, y: point.y)
     }
 
-    private func flightPoint(_ fraction: CGFloat) -> CGPoint {
-        let start = CGPoint(x: -10, y: rise - 10)
-        let control = CGPoint(x: 10, y: 10)
+    /// A cubic arc around the bubble's bottom corner: up from under the message, then into place.
+    /// Reversing `progress` (1 → 0) retraces the same orbit for the exit.
+    private func orbitPoint(_ fraction: CGFloat) -> CGPoint {
         let remaining = 1 - fraction
+        let start = CGPoint(x: 0, y: rise)
+        let first = CGPoint(x: 0, y: rise * 0.6)
+        let second = CGPoint(x: 18, y: 18)
+        let startWeight = remaining * remaining * remaining
+        let firstWeight = 3 * remaining * remaining * fraction
+        let secondWeight = 3 * remaining * fraction * fraction
         return CGPoint(
-            x: remaining * remaining * start.x + 2 * remaining * fraction * control.x,
-            y: remaining * remaining * start.y + 2 * remaining * fraction * control.y
+            x: startWeight * start.x + firstWeight * first.x + secondWeight * second.x,
+            y: startWeight * start.y + firstWeight * first.y + secondWeight * second.y
         )
     }
 }

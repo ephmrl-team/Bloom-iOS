@@ -34,16 +34,8 @@ final class ChatMessageCell: UICollectionViewCell {
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
     private var allowsBlur = true
     var showsStatus = false
-
-    var bubbleFrame: CGRect {
-        // `bubble.frame` includes the +135 reveal translation; the pill must pin to the final corner.
-        CGRect(
-            x: bubble.center.x - bubble.bounds.width / 2,
-            y: bubble.center.y - bubble.bounds.height / 2,
-            width: bubble.bounds.width,
-            height: bubble.bounds.height
-        )
-    }
+    /// The untransformed bubble frame, so a reveal's +135 translation cannot move the pill.
+    private(set) var bubbleFrame: CGRect = .zero
 
     private(set) var renderID: UUID?
 
@@ -81,6 +73,7 @@ final class ChatMessageCell: UICollectionViewCell {
         blurView.alpha = 1
         blurView.transform = .identity
         isAppearing = false
+        bubbleFrame = .zero
         statusPill.reset()
         statusHost.isHidden = true
         showsStatus = false
@@ -101,6 +94,7 @@ final class ChatMessageCell: UICollectionViewCell {
         onLongPress = state.onLongPress
         onStatusTap = state.onStatusTap
         renderID = item.renderID
+        statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
 
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
         bubble.apply(item: item, metrics: metrics, accent: state.accent)
@@ -127,6 +121,7 @@ final class ChatMessageCell: UICollectionViewCell {
         // the bubble's height. Set bounds/center, not frame: assigning a frame while translated
         // cancels the +135 offset and the reveal snaps.
         let frame = CGRect(x: bubbleX, y: top, width: metrics.size.width, height: metrics.size.height)
+        bubbleFrame = frame
         bubble.bounds = CGRect(origin: .zero, size: frame.size)
         bubble.center = CGPoint(x: frame.midX, y: frame.midY)
         blurView.bounds = bubble.bounds
@@ -135,6 +130,11 @@ final class ChatMessageCell: UICollectionViewCell {
 
     func setStatusOnTop(_ onTop: Bool) {
         contentView.bringSubviewToFront(onTop ? statusHost : bubble)
+    }
+
+    private func handleStatusLayerChange(_ onTop: Bool) {
+        guard !UIAccessibility.isReduceMotionEnabled, allowsBlur else { return }
+        setStatusOnTop(onTop)
     }
 
     func setLifted(_ lifted: Bool) {
