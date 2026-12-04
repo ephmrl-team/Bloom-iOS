@@ -18,10 +18,17 @@ extension ChatMessageCell {
         showsStatus = item.me && (item.id == state.lastOwnID || item.id == state.lastReadOwnID)
         let phase: ChatStatusPillModel.Phase = item.id < 0 ? .sending : (isSeen ? .read : .sent)
         if metrics.emoji {
-            updateEmojiStatus(shows: showsStatus, phase: phase, accent: state.accent)
+            let readTime = item.seenAt.map(MessagesStore.formatted)
+            let expandedText = readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read")
+            updateEmojiStatus(
+                phase: showsStatus ? phase : nil,
+                accent: state.accent,
+                expandedText: expandedText,
+                expanded: state.isStatusExpanded
+            )
             return
         }
-        setEmojiStatus(nil, accent: state.accent)
+        setEmojiStatus(nil, accent: state.accent, expandedText: "")
         guard showsStatus else {
             hideStatus()
             return
@@ -55,12 +62,14 @@ extension ChatMessageCell {
         statusPill.show(hidden: state.appearing.contains(item.renderID))
     }
 
-    func setStatusExpanded(_ expanded: Bool, animated: Bool) {
-        statusPill.setExpanded(expanded, animated: animated)
-    }
-
-    private func updateEmojiStatus(shows: Bool, phase: ChatStatusPillModel.Phase, accent: AppAccent) {
-        setEmojiStatus(shows ? phase : nil, accent: accent)
+    private func updateEmojiStatus(
+        phase: ChatStatusPillModel.Phase?,
+        accent: AppAccent,
+        expandedText: String,
+        expanded: Bool
+    ) {
+        setEmojiStatus(phase, accent: accent, expandedText: expandedText)
+        setStatusExpanded(phase != nil && expanded, animated: false)
         statusPill.hide(animated: false)
     }
 

@@ -78,6 +78,7 @@ final class ChatMessageCell: UICollectionViewCell {
         isEmojiMessage = false
         bubbleFrame = .zero
         statusPill.reset()
+        bubble.onTimePillTap = nil
         statusHost.layer.removeAllAnimations()
         statusHost.transform = .identity
         statusHost.isHidden = true
@@ -100,6 +101,10 @@ final class ChatMessageCell: UICollectionViewCell {
         onStatusTap = state.onStatusTap
         renderID = item.renderID
         isEmojiMessage = metrics.emoji
+        bubble.onTimePillTap = { [weak self] in
+            guard let self, let renderID = self.renderID else { return }
+            self.onStatusTap?(renderID)
+        }
         statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
 
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
@@ -143,8 +148,13 @@ final class ChatMessageCell: UICollectionViewCell {
         setStatusOnTop(onTop)
     }
 
-    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent) {
-        bubble.setStatus(phase, accent: accent)
+    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent, expandedText: String) {
+        bubble.setStatus(phase, accent: accent, expandedText: expandedText)
+    }
+
+    func setStatusExpanded(_ expanded: Bool, animated: Bool) {
+        statusPill.setExpanded(expanded, animated: animated)
+        bubble.setStatusExpanded(expanded, animated: animated)
     }
 
     func setLifted(_ lifted: Bool) {
