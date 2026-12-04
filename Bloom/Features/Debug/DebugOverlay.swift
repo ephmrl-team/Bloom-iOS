@@ -8,16 +8,25 @@
     import UIKit
 
     /// A tiny always-on performance HUD for debug builds: FPS, frame time, a frame-time graph,
-    /// resident memory and dropped frames. It publishes at 10 Hz so it does not fight the app.
+    /// process footprint split into app and bloom-root, and dropped frames. It publishes at 10 Hz
+    /// so it does not fight the app.
     struct DebugOverlay: View {
-        @State private var metrics = DebugMetrics()
+        @State private var metrics: DebugMetrics
+
+        init(bloomRootMemory: @escaping @MainActor () -> UInt64) {
+            _metrics = State(initialValue: DebugMetrics(bloomRootMemory: bloomRootMemory))
+        }
 
         var body: some View {
             VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                 HStack(spacing: Theme.spacing.sm) {
                     Text(verbatim: "\(Int(metrics.fps)) FPS")
                     Text(verbatim: String(format: "%.1f ms", metrics.frameMilliseconds))
-                    Text(verbatim: String(format: "%.0f MB", metrics.memoryMegabytes))
+                    Text(verbatim: String(format: "total %.0f MB", metrics.totalMegabytes))
+                }
+                HStack(spacing: Theme.spacing.sm) {
+                    Text(verbatim: String(format: "app %.0f MB", metrics.appMegabytes))
+                    Text(verbatim: String(format: "bloom-root %.0f MB", metrics.bloomRootMegabytes))
                 }
                 Canvas { context, size in
                     let samples = metrics.samples
@@ -74,14 +83,14 @@
         static let shared = DebugOverlayWindow()
         private var window: UIWindow?
 
-        func show() {
+        func show(bloomRootMemory: @escaping @MainActor () -> UInt64) {
             guard window == nil,
                   let scene = UIApplication.shared.connectedScenes
                       .compactMap({ $0 as? UIWindowScene })
                       .first
             else { return }
 
-            let root = DebugOverlay()
+            let root = DebugOverlay(bloomRootMemory: bloomRootMemory)
                 .padding(.top, 56)
                 .padding(.trailing, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -105,10 +114,13 @@
     private final class DebugMetrics {
         private(set) var fps: Double = 0
         private(set) var frameMilliseconds: Double = 0
-        private(set) var memoryMegabytes: Double = 0
+        private(set) var appMegabytes: Double = 0
+        private(set) var bloomRootMegabytes: Double = 0
+        private(set) var totalMegabytes: Double = 0
         private(set) var samples: [Double] = []
         private(set) var droppedFrames = 0
 
+        @ObservationIgnored private let bloomRootMemory: @MainActor () -> UInt64
         @ObservationIgnored private let target = DisplayLinkTarget()
         @ObservationIgnored private var link: CADisplayLink?
         @ObservationIgnored private var lastTimestamp: CFTimeInterval = 0
@@ -116,6 +128,10 @@
         @ObservationIgnored private var pendingDrops = 0
         @ObservationIgnored private var lastPublish: CFTimeInterval = 0
         @ObservationIgnored private var lastMemoryUpdate: CFTimeInterval = 0
+
+        init(bloomRootMemory: @escaping @MainActor () -> UInt64) {
+            self.bloomRootMemory = bloomRootMemory
+        }
 
         func start() {
             guard link == nil else { return }
@@ -155,20 +171,28 @@
             fps = average > 0 ? 1000 / average : 0
             if timestamp - lastMemoryUpdate >= 1 {
                 lastMemoryUpdate = timestamp
-                memoryMegabytes = Self.residentMemory()
+                updateMemory()
             }
         }
 
-        private static func residentMemory() -> Double {
-            var info = mach_task_basic_info()
-            var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
+        private func updateMemory() {
+            let total = Self.footprintMegabytes()
+            let root = Double(bloomRootMemory()) / 1_048_576
+            totalMegabytes = total
+            bloomRootMegabytes = root
+            appMegabytes = max(total - root, 0)
+        }
+
+        private static func footprintMegabytes() -> Double {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
             let result = withUnsafeMutablePointer(to: &info) { pointer in
                 pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { rebound in
-                    task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), rebound, &count)
+                    task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), rebound, &count)
                 }
             }
             guard result == KERN_SUCCESS else { return 0 }
-            return Double(info.resident_size) / 1_048_576
+            return Double(info.phys_footprint) / 1_048_576
         }
     }
 

@@ -22,6 +22,10 @@ final class BloomRootAPI: BloomAPI {
         client.isWebSocketConnected()
     }
 
+    var bloomRootMemoryBytes: UInt64 {
+        client.memoryUsageBytes()
+    }
+
     init(client: BloomRootClient) {
         self.client = client
     }

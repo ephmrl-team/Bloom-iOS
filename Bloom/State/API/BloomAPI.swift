@@ -14,6 +14,7 @@ protocol BloomAPI: AnyObject {
     var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)? { get set }
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)? { get set }
     var isConnected: Bool { get }
+    var bloomRootMemoryBytes: UInt64 { get }
 
     func initialize() throws
     func restoreSession() async throws -> Data?
@@ -38,4 +39,10 @@ protocol BloomAPI: AnyObject {
     func stopSync()
     func startUserUpdates()
     func stopUserUpdates()
+}
+
+extension BloomAPI {
+    var bloomRootMemoryBytes: UInt64 {
+        0
+    }
 }

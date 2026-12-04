@@ -32,6 +32,10 @@ final class BloomManager {
     private var nextPendingChatID = -1
     var pendingChats: [Int: ChatResponse] = [:]
 
+    var bloomRootMemoryBytes: UInt64 {
+        backend.bloomRootMemoryBytes
+    }
+
     init(backend: any BloomAPI) {
         self.backend = backend
         isConnected = backend.isConnected
