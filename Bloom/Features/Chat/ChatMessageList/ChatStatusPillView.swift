@@ -221,7 +221,7 @@ private struct ChatStatusPillMask: Shape {
 }
 
 /// The tick path from `checkmark.imageset`, used as a stroked reveal mask.
-private struct ChatStatusCheckShape: Shape {
+struct ChatStatusCheckShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX + rect.width * 0.13, y: rect.minY + rect.height * 0.53))

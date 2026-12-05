@@ -26,12 +26,29 @@ struct ChatsListRowView: View {
         return bloomManager.makeMessagesStore(chatID: chat.id)
     }
 
+    /// The last own message that has not been confirmed by the backend yet.
+    private var pendingLastMessage: MessageItem? {
+        guard let store = bloomManager.activeMessagesStore, store.chatID == chat.id,
+              let last = store.data.last, last.id < 0, last.me
+        else {
+            return nil
+        }
+        return last
+    }
+
+    private var lastMessageReceipt: ChatListRowAccessory.Receipt? {
+        if pendingLastMessage != nil {
+            return .sending
+        }
+        let currentUserID = bloomManager.currentUser?.id ?? chat.me?.id ?? ""
+        guard let last = chat.lastMessage, last.authorId == currentUserID else { return nil }
+        return last.seen == nil ? .sent : .read
+    }
+
     var body: some View {
         let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
         let isTyping = bloomManager.isTyping(chatID: chat.id)
-        let lastMsgText = isTyping
-            ? String(localized: "typing…")
-            : (chat.lastMessage?.content ?? "No messages")
+        let lastMsgText = pendingLastMessage?.content ?? chat.lastMessage?.content ?? "No messages"
         let timeText = formatTime(from: chat.lastMessage?.timestamp)
 
         HStack(alignment: .top, spacing: 0) {
@@ -43,7 +60,7 @@ struct ChatsListRowView: View {
             .padding(.trailing, Theme.spacing.lg)
             .padding(.vertical, Theme.spacing.md)
 
-            VStack(alignment: .center, spacing: Theme.spacing.sm) {
+            VStack(alignment: .center, spacing: Theme.spacing.sm - 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.spacing.xs) {
                     Text(recipientName)
                         .font(.system(.headline, design: .rounded, weight: .semibold))
@@ -57,17 +74,32 @@ struct ChatsListRowView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                HStack(alignment: .firstTextBaseline, spacing: Theme.spacing.xs) {
-                    Text(lastMsgText)
-                        .font(.system(.subheadline, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(1)
+                HStack(alignment: .top, spacing: Theme.spacing.xs) {
+                    Group {
+                        if isTyping {
+                            HStack(spacing: Theme.spacing.hairline) {
+                                Text("typing")
+                                ChatListTypingDots()
+                            }
+                            .transition(.opacity)
+                        } else {
+                            Text(lastMsgText)
+                                .lineLimit(2)
+                                .transition(.opacity)
+                        }
+                    }
+                    .font(.system(.subheadline, design: .rounded, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .animation(.smooth(duration: 0.2), value: isTyping)
 
                     Spacer(minLength: Theme.spacing.xs)
+
+                    ChatListRowAccessory(unreadCount: chat.unreadCount, receipt: lastMessageReceipt)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .padding(.top, Theme.spacing.md)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Theme.spacing.lg)

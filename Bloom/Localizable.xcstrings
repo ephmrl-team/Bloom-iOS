@@ -1111,6 +1111,22 @@
         }
       }
     },
+    "typing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Печатает"
+          }
+        }
+      }
+    },
     "typing…" : {
       "localizations" : {
         "en" : {
@@ -1123,6 +1139,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Печатает…"
+          }
+        }
+      }
+    },
+    "Unread: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unread: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Непрочитанных: %lld"
           }
         }
       }
@@ -1572,6 +1604,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прочитано в %@"
+          }
+        }
+      }
+    },
+    "Sending…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка…"
+          }
+        }
+      }
+    },
+    "Sent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлено"
           }
         }
       }

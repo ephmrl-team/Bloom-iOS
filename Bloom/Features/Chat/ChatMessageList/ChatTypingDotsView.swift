@@ -9,12 +9,14 @@ import UIKit
 /// Three dots that pulse one after another inside the typing bubble.
 final class ChatTypingDotsView: UIView {
     private let dots = (0 ..< 3).map { _ in UIView() }
-    private let diameter: CGFloat = 7
-    private let spacing: CGFloat = 5
+    private let diameter: CGFloat
+    private let spacing: CGFloat
     private var isAnimating = false
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(diameter: CGFloat = 7, spacing: CGFloat = 5) {
+        self.diameter = diameter
+        self.spacing = spacing
+        super.init(frame: .zero)
         isUserInteractionEnabled = false
         for dot in dots {
             dot.backgroundColor = UIColor(Theme.colors.secondaryText)
