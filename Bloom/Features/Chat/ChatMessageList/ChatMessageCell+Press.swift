@@ -23,13 +23,39 @@ extension ChatMessageCell {
         }
     }
 
-    /// The typing row is about to leave the feed: fade it out before the batch collapses the row.
+    /// The typing row is about to leave the feed: fall it back out before the batch collapses the row.
     func fadeOut(completion: @escaping @MainActor () -> Void) {
-        let view: UIView = item?.isTyping == true ? typingBubble : bubble
         guard !UIAccessibility.isReduceMotionEnabled else {
             completion()
             return
         }
+        if item?.isTyping == true {
+            fadeTypingOut(completion: completion)
+        } else {
+            fadeBubbleOut(completion: completion)
+        }
+    }
+
+    /// The exact reverse of the typing reveal: it drops toward the composer and fades.
+    private func fadeTypingOut(completion: @escaping @MainActor () -> Void) {
+        UIView.animate(
+            withDuration: ChatBubbleLayout.appearanceDuration,
+            delay: 0,
+            usingSpringWithDamping: 1,
+            initialSpringVelocity: 0,
+            options: [.beginFromCurrentState]
+        ) {
+            self.typingBubble.alpha = 0
+            self.typingBubble.transform = CGAffineTransform(
+                translationX: 0,
+                y: ChatBubbleLayout.appearanceRise
+            )
+        } completion: { _ in
+            completion()
+        }
+    }
+
+    private func fadeBubbleOut(completion: @escaping @MainActor () -> Void) {
         UIView.animate(
             withDuration: 0.235,
             delay: 0,
@@ -37,8 +63,8 @@ extension ChatMessageCell {
             initialSpringVelocity: 0,
             options: [.beginFromCurrentState]
         ) {
-            view.alpha = 0
-            view.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
+            self.bubble.alpha = 0
+            self.bubble.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
         } completion: { _ in
             completion()
         }

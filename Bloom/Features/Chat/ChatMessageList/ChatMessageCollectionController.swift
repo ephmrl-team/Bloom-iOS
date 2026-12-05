@@ -52,6 +52,11 @@ final class ChatMessageCollectionController: UIViewController {
     /// Insert animations in flight; re-laying out during one snaps the shift.
     var insertDepth = 0
     var needsRelayout = false
+    /// A typing morph is animating: updates are coalesced so a second layout pass cannot snap it.
+    var isMorphingTyping = false
+    var pendingMorphUpdate: PendingMorphUpdate?
+    /// The morph waited for a scroll or an insert to settle.
+    var pendingMorphStart = false
 
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?

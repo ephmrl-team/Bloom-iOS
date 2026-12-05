@@ -29,7 +29,7 @@ extension ChatMessageCell {
         if let renderID, state.appearing.contains(renderID), !isAppearing {
             isAppearing = true
             typingBubble.alpha = 0
-            typingBubble.transform = CGAffineTransform(translationX: 0, y: 24)
+            typingBubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
         } else if !isAppearing {
             typingBubble.alpha = 1
             typingBubble.transform = .identity
@@ -70,8 +70,8 @@ extension ChatMessageCell {
         typingBubble.frame = frame
     }
 
-    /// The peer sent a message: the message starts on the typing bubble's on-screen rect and
-    /// grows into its final frame while the typing bubble fades on the same bottom edge.
+    /// The peer sent a message: prepare the message on the typing bubble's rect. The controller
+    /// starts the morph once the new row height has settled, so a second layout pass cannot snap it.
     private func morphFromTyping(from current: CGRect) {
         isAppearing = false
         let typingSize = typingBubble.bounds.size
@@ -84,11 +84,10 @@ extension ChatMessageCell {
             return
         }
         prepareMorph(current: current)
-        startMorphAnimator()
     }
 
-    private func startMorphAnimator() {
-        isTypingMorphing = true
+    func startTypingMorph() {
+        guard isTypingMorphing else { return }
         // Same timing as the row-height animation in `applyInPlace`: the message's transform has
         // to advance with the cell's height, or the bubble's bottom drifts off the composer.
         UIView.animate(
@@ -108,6 +107,7 @@ extension ChatMessageCell {
     }
 
     private func prepareMorph(current: CGRect) {
+        isTypingMorphing = true
         typingBubble.layer.removeAllAnimations()
         typingBubble.transform = .identity
         typingBubble.alpha = 1
@@ -118,15 +118,15 @@ extension ChatMessageCell {
         bubble.transform = morphTransform()
     }
 
-    /// Starts the message at 88% of its real size anchored to its own bottom-left, then grows it
-    /// into place. The bubble's bottom already sits on the typing bubble, so it only scales upward
-    /// and never slides down onto the composer.
+    /// Starts the message exactly as tall as the typing bubble and grows it with the row, anchored
+    /// to its top-left. The scale curve matches the row-height animation, so the bubble's top rides
+    /// the row's top and its bottom stays on the composer instead of sliding up from below.
     private func morphTransform() -> CGAffineTransform {
-        let scale: CGFloat = 0.88
+        let scale = min(1, ChatBubbleLayout.typingSize.height / bubbleFrame.height)
         return CGAffineTransform(
             a: scale, b: 0, c: 0, d: scale,
             tx: -bubbleFrame.width * (1 - scale) / 2,
-            ty: bubbleFrame.height * (1 - scale) / 2
+            ty: -bubbleFrame.height * (1 - scale) / 2
         )
     }
 

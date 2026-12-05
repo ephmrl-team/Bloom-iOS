@@ -12,6 +12,15 @@ extension ChatMessageCollectionController {
         seenID newSeenID: Int,
         force: Bool
     ) {
+        if isMorphingTyping {
+            pendingMorphUpdate = PendingMorphUpdate(
+                rows: sourceRows,
+                appearing: newAppearing,
+                seenID: newSeenID,
+                force: force
+            )
+            return
+        }
         let newRows = sourceRows.reversed()
         appearing = newAppearing
         let status = Self.statusIDs(in: newRows, seenID: newSeenID)
@@ -57,28 +66,24 @@ extension ChatMessageCollectionController {
         rows = newRows
         feed.rebuild(rows: newRows, width: collectionView.bounds.width)
         guard morphing, insertDepth == 0, !isScrolling else {
+            if morphing {
+                // A scroll or an insert is in flight: animating the transform without the row
+                // height reads as a snap at the end, so the whole morph waits for it to settle.
+                isMorphingTyping = true
+                pendingMorphStart = true
+                refreshVisibleCells(invalidate: false)
+                return
+            }
             // A pending message is confirmed while its insert is still animating: re-laying out now
             // would snap the shift, so only the cells are refreshed.
             refreshVisibleCells(invalidate: insertDepth == 0)
             return
         }
+        isMorphingTyping = true
         refreshVisibleCells(invalidate: false)
-        UIView.animate(
-            withDuration: ChatBubbleLayout.typingMorphDuration,
-            delay: 0,
-            usingSpringWithDamping: 1,
-            initialSpringVelocity: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction]
-        ) {
-            self.collectionView.collectionViewLayout.invalidateLayout()
-            self.collectionView.layoutIfNeeded()
-        } completion: { _ in
-            guard wasAtBottom else { return }
-            self.collectionView.setContentOffset(
-                CGPoint(x: 0, y: -self.collectionView.contentInset.top),
-                animated: false
-            )
-        }
+        // One frame so the new row height and the message's metrics are measured before the
+        // transform starts; starting both in the same pass let the layout race the morph.
+        animateTypingMorph(wasAtBottom: wasAtBottom)
     }
 
     /// The peer's typing bubble became their message: same row id, only the content changed.
@@ -166,6 +171,7 @@ extension ChatMessageCollectionController {
             // Grouping and the read receipt move between rows on every insert. No invalidation:
             // the batch already asked for the new sizes, and invalidating mid-scroll stops it.
             self.refreshVisibleCells(invalidate: false)
+            self.startPendingMorphIfPossible()
         }
         // No `performWithoutAnimation`: it disables Core Animation actions for the whole transaction
         // and kills the scroll's deceleration at the load point.
@@ -218,15 +224,6 @@ extension ChatMessageCollectionController {
             }
         }
         return (lastOwn, lastReadOwn)
-    }
-
-    /// The scroll settled: apply a layout invalidation that was skipped mid-scroll.
-    func finishScrolling() {
-        if needsRelayout {
-            needsRelayout = false
-            collectionView.collectionViewLayout.invalidateLayout()
-        }
-        scheduleStickyHide()
     }
 
     func reloadPreservingPosition() {

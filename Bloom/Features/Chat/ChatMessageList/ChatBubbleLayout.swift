@@ -28,6 +28,9 @@ enum ChatBubbleLayout {
     static let typingSize = CGSize(width: 64, height: 43)
     /// The typing morph and the row-height animation have to share one timing.
     static let typingMorphDuration: TimeInterval = 0.3
+    /// The reveal a new message and the typing bubble share: a 135 pt rise from the composer.
+    static let appearanceRise: CGFloat = 135
+    static let appearanceDuration: TimeInterval = 0.375
 
     static let bodyFont = rounded(size: 17, weight: .regular)
     static let timeFont = rounded(size: 13, weight: .regular)

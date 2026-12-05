@@ -12,7 +12,7 @@ extension ChatMessageCell {
         isAppearing = true
         bubble.layer.removeAllAnimations()
         bubble.alpha = 0
-        bubble.transform = CGAffineTransform(translationX: 0, y: 135)
+        bubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
         blurView.isHidden = !allowsBlur
         blurView.alpha = allowsBlur ? 1 : 0
         blurView.transform = bubble.transform
@@ -53,7 +53,7 @@ extension ChatMessageCell {
             return
         }
         let animator = UIViewPropertyAnimator(
-            duration: 0.3,
+            duration: ChatBubbleLayout.appearanceDuration,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
         )
         animator.addAnimations {
@@ -73,10 +73,10 @@ extension ChatMessageCell {
         blurView.isHidden = !allowsBlur
         blurView.alpha = allowsBlur ? 1 : 0
         bubble.alpha = 0
-        bubble.transform = CGAffineTransform(translationX: 0, y: 135)
+        bubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
         blurView.transform = bubble.transform
         let animator = UIViewPropertyAnimator(
-            duration: 0.375,
+            duration: ChatBubbleLayout.appearanceDuration,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
         )
         animator.addAnimations {
