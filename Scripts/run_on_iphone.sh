@@ -140,7 +140,8 @@ echo "== Launching $BUNDLE_ID =="
 LAUNCH_CMD=(xcrun devicectl device process launch --device "$DEVICE_ID" --terminate-existing "$BUNDLE_ID")
 if [ ${#LAUNCH_ARGS[@]} -gt 0 ]; then
     echo "launch arguments: ${LAUNCH_ARGS[*]}"
-    LAUNCH_CMD+=("${LAUNCH_ARGS[@]}")
+    # `--` keeps launch arguments that start with a dash from being read as devicectl options.
+    LAUNCH_CMD+=(-- "${LAUNCH_ARGS[@]}")
 fi
 "${LAUNCH_CMD[@]}"
 
