@@ -68,26 +68,31 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         let metrics = feed.bubble(for: row, width: width)
             ?? ChatBubbleLayout.metrics(for: item, width: width)
         let isAfterDay = index + 1 < rows.count && self.row(at: index + 1).isDay
-        cell.configure(
-            row: row,
-            metrics: metrics,
-            state: ChatCellState(
-                seenID: seenID,
-                lastOwnID: lastOwnID,
-                lastReadOwnID: lastReadOwnID,
-                isLifted: lifted == item.renderID,
-                accent: accent,
-                width: width,
-                appearing: appearing,
-                isStatusExpanded: expandedStatus.contains(item.renderID),
-                isAfterDay: isAfterDay,
-                onLongPress: { [weak self] item, anchor in
-                    self?.presentMenu(item: item, anchor: anchor)
-                },
-                onStatusTap: { [weak self] renderID in
-                    self?.toggleStatus(renderID)
-                }
-            )
+        cell.configure(row: row, metrics: metrics, state: state(for: item, isAfterDay: isAfterDay, width: width))
+    }
+
+    private func state(for item: MessageItem, isAfterDay: Bool, width: CGFloat) -> ChatCellState {
+        ChatCellState(
+            seenID: seenID,
+            lastOwnID: lastOwnID,
+            lastReadOwnID: lastReadOwnID,
+            isLifted: lifted == item.renderID,
+            isTransferred: hiddenMessages.contains(item.id),
+            accent: accent,
+            width: width,
+            appearing: appearing,
+            isStatusExpanded: expandedStatus.contains(item.renderID),
+            isAfterDay: isAfterDay,
+            glassIncoming: glassIncoming,
+            onLongPress: { [weak self] item, anchor in
+                self?.presentMenu(item: item, anchor: anchor)
+            },
+            onStatusTap: { [weak self] renderID in
+                self?.toggleStatus(renderID)
+            },
+            onOpenThread: { [weak self] id in
+                self?.onOpenThread?(id)
+            }
         )
     }
 }
@@ -115,9 +120,10 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
             loadOlderIfNeeded()
         }
         guard case let .message(item, _, _) = row(at: indexPath.item),
-              appearing.contains(item.renderID),
               let cell = cell as? ChatMessageCell
         else { return }
+        animateEntrance(for: cell, item: item)
+        guard appearing.contains(item.renderID) else { return }
         let renderID = item.renderID
         // The cell is not in the window yet; an animator started here would snap to its end state.
         DispatchQueue.main.async { [weak self, weak cell] in

@@ -1,0 +1,79 @@
+//
+//  ChatThreadList.swift
+//  Bloom
+//
+
+import SwiftUI
+import UIKit
+
+/// One thread in the feed's own UIKit list, so the replies look exactly like the chat.
+struct ChatThreadList: UIViewControllerRepresentable {
+    let items: [MessageItem]
+    let accent: AppAccent
+    let seenID: Int
+    let topInset: CGFloat
+    let composerHeight: CGFloat
+    let keyboard: KeyboardTracker
+    /// Window frames of the same bubbles in the feed, so the thread's copies fly out of them.
+    let sources: [Int: CGRect]
+    let onClose: () -> Void
+
+    @Environment(ChatContextMenuModel.self) private var contextMenu
+    @Environment(ChatThreadModel.self) private var thread
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onClose: onClose)
+    }
+
+    func makeUIViewController(context: Context) -> ChatMessageCollectionController {
+        let controller = ChatMessageCollectionController()
+        controller.glassIncoming = true
+        thread.controller = controller
+        controller.hidesReplyChrome = true
+        controller.animatesEntrance = true
+        controller.keyboard = keyboard
+        controller.contextMenu = contextMenu
+        controller.transferSources = sources
+        context.coordinator.collectionView = controller.collectionView
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        controller.collectionView.addGestureRecognizer(tap)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
+        context.coordinator.onClose = onClose
+        controller.contextMenu = contextMenu
+        controller.transferSources = sources
+        controller.update(ChatFeedUpdate(
+            rows: MessageGrouping.rows(from: items),
+            appearing: [],
+            seenID: seenID,
+            hasMore: false,
+            isLoadingOlder: false,
+            lifted: contextMenu.liftedRenderID,
+            accent: accent,
+            topInset: topInset,
+            composerHeight: composerHeight
+        ))
+    }
+
+    /// A tap on the empty space between bubbles closes the thread; taps on bubbles do not.
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var onClose: () -> Void
+        weak var collectionView: UICollectionView?
+
+        init(onClose: @escaping () -> Void) {
+            self.onClose = onClose
+        }
+
+        @objc func close() {
+            onClose()
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            touch.view === collectionView
+        }
+    }
+}

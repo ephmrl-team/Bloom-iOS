@@ -12,9 +12,11 @@ struct ChatView: View {
     @Environment(BloomManager.self) private var bloomManager
     @Environment(NetworkMonitor.self) private var networkMonitor
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var store: MessagesStore?
     @State private var keyboard = KeyboardTracker()
     @State private var contextMenu = ChatContextMenuModel()
+    @State private var thread = ChatThreadModel()
     @State private var toolbarIdealWidth: CGFloat = 0
     @State private var topInset: CGFloat = 0
     @State private var composerHeight: CGFloat = 0
@@ -29,7 +31,15 @@ struct ChatView: View {
         bloomManager.isTyping(chatID: store?.chatID ?? chatId)
     }
 
-    var body: some View {
+    private var threadOpen: Bool {
+        thread.parentID != nil
+    }
+
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
+    }
+
+    private var scaffold: some View {
         Group {
             if let store {
                 content(store)
@@ -40,6 +50,7 @@ struct ChatView: View {
             }
         }
         .environment(contextMenu)
+        .environment(thread)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -54,79 +65,105 @@ struct ChatView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ChatViewToolbar(chat: chat, idealWidth: toolbarIdealWidth, profileZoom: profileZoom)
+            toolbar
         }
-        .environment(keyboard)
-        .background {
-            KeyboardTrackerHost(tracker: keyboard)
-        }
-        .onChange(of: contextMenu.liftedRenderID) { _, id in
-            if id == nil {
-                keyboard.resumeAfterContextMenu()
-            }
-        }
-        .bottomSafeAreaGradient()
-        .topVariableBlur()
-        .onAppear {
-            guard let store else { return }
-            store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
-            guard store.chatID > 0 else { return }
-            Task { await bloomManager.openChat(id: store.chatID) }
-        }
-        .onDisappear {
-            let chatID = store?.chatID ?? chatId
-            store?.setPeerTyping(false)
-            if let store {
-                bloomManager.deactivateMessagesStore(store)
-            }
-            keyboard.dismiss()
-            keyboard.resetContextMenuLock()
-            contextMenu.dismissImmediately()
-            Task { await bloomManager.closeChat(id: chatID) }
-        }
-        .onChange(of: store?.chatID) { _, chatID in
-            guard let chatID, chatID > 0 else { return }
-            Task { await bloomManager.openChat(id: chatID) }
-        }
-        .onChange(of: peerIsTyping) { _, typing in
-            store?.setPeerTyping(typing)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard let store else { return }
+    }
 
-            switch phase {
-            case .active:
+    var body: some View {
+        scaffold
+            .environment(keyboard)
+            .background {
+                KeyboardTrackerHost(tracker: keyboard)
+            }
+            .onChange(of: contextMenu.liftedRenderID) { _, id in
+                if id == nil {
+                    keyboard.resumeAfterContextMenu()
+                }
+            }
+            .bottomSafeAreaGradient()
+            .topVariableBlur()
+            .onAppear {
+                guard let store else { return }
+                store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
+                guard store.chatID > 0 else { return }
+                Task { await bloomManager.openChat(id: store.chatID) }
+            }
+            .onDisappear {
+                let chatID = store?.chatID ?? chatId
+                store?.setPeerTyping(false)
+                if let store {
+                    bloomManager.deactivateMessagesStore(store)
+                }
+                keyboard.dismiss()
+                keyboard.resetContextMenuLock()
+                contextMenu.dismissImmediately()
+                thread.close()
+                Task { await bloomManager.closeChat(id: chatID) }
+            }
+            .onChange(of: store?.chatID) { _, chatID in
+                guard let chatID, chatID > 0 else { return }
+                Task { await bloomManager.openChat(id: chatID) }
+            }
+            .onChange(of: peerIsTyping) { _, typing in
+                store?.setPeerTyping(typing)
+            }
+            .onChange(of: thread.parentID) { _, id in
+                if id == nil {
+                    store?.cancelReply()
+                } else if store?.replyTarget != nil {
+                    // Reply opens the thread with the composer already up, ready to type.
+                    keyboard.focusComposer()
+                } else {
+                    keyboard.dismiss()
+                }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard let store else { return }
+
+                switch phase {
+                case .active:
+                    Task {
+                        await bloomManager.openChat(id: store.chatID)
+                        await store.sync()
+                    }
+                case .inactive, .background:
+                    Task { await bloomManager.closeChat(id: store.chatID) }
+                @unknown default:
+                    break
+                }
+            }
+            .onChange(of: networkMonitor.isOnline) { _, online in
+                guard online, let store else { return }
+
                 Task {
-                    await bloomManager.openChat(id: store.chatID)
                     await store.sync()
+                    if store.hasMore {
+                        await store.loadOlder()
+                    }
                 }
-            case .inactive, .background:
-                Task { await bloomManager.closeChat(id: store.chatID) }
-            @unknown default:
-                break
             }
-        }
-        .onChange(of: networkMonitor.isOnline) { _, online in
-            guard online, let store else { return }
+            .task {
+                guard store == nil else { return }
+                let store = bloomManager.makeMessagesStore(chatID: chatId)
+                self.store = store
+                bloomManager.activateMessagesStore(store)
+                store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
+                if store.chatID > 0 {
+                    await bloomManager.openChat(id: store.chatID)
+                }
+                await store.load()
+            }
+    }
 
-            Task {
-                await store.sync()
-                if store.hasMore {
-                    await store.loadOlder()
-                }
-            }
-        }
-        .task {
-            guard store == nil else { return }
-            let store = bloomManager.makeMessagesStore(chatID: chatId)
-            self.store = store
-            bloomManager.activateMessagesStore(store)
-            store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
-            if store.chatID > 0 {
-                await bloomManager.openChat(id: store.chatID)
-            }
-            await store.load()
-        }
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ChatViewToolbar(
+            chat: chat,
+            idealWidth: toolbarIdealWidth,
+            profileZoom: profileZoom,
+            threadOpen: threadOpen,
+            onThreadClose: { thread.close() }
+        )
     }
 
     private func content(_ store: MessagesStore) -> some View {
@@ -139,9 +176,7 @@ struct ChatView: View {
                         } description: {
                             Text("Check your connection and try again.")
                         } actions: {
-                            Button("Try again") {
-                                Task { await store.load() }
-                            }
+                            Button("Try again") { Task { await store.load() } }
                         }
                     } else {
                         ContentUnavailableView("No messages yet", systemImage: "bubble.left")
@@ -151,28 +186,37 @@ struct ChatView: View {
     }
 
     private func messages(_ store: MessagesStore) -> some View {
-        ZStack {
-            if store.data.isEmpty, store.isLoading {
-                ChatMessagesSkeleton()
-                    .ignoresSafeArea()
-            } else {
-                ChatMessageCollectionView(
-                    store: store,
-                    accent: AppAccent(rawValue: accentRaw) ?? .blue,
-                    topInset: topInset,
-                    composerHeight: composerHeight
-                )
+        feed(store)
+            .overlay {
+                ChatThreadOverlay(store: store, accent: accent, topInset: topInset, composerHeight: composerHeight)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                ChatComposerInset { composerHeight = $0 }
+                    .disabled(store.data.isEmpty && (store.isLoading || store.loadFailed))
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    @ViewBuilder
+    private func feed(_ store: MessagesStore) -> some View {
+        if store.data.isEmpty, store.isLoading {
+            ChatMessagesSkeleton()
                 .ignoresSafeArea()
-                .accessibilityIdentifier("chatMessageList")
-                .scrollEdgeEffectHidden(true, for: .all)
-            }
+        } else {
+            ChatMessageCollectionView(
+                store: store,
+                accent: accent,
+                topInset: topInset,
+                composerHeight: composerHeight
+            )
+            .ignoresSafeArea()
+            .accessibilityIdentifier("chatMessageList")
+            .scrollEdgeEffectHidden(true, for: .all)
+            // The chat behind a thread is blurred, darkened and pushed back; no extra backdrop layer.
+            // The scale lives in the UIKit feed (a layer transform) so the list never re-wraps.
+            .blur(radius: threadOpen ? 11 : 0)
+            .opacity(threadOpen ? 0.5 : 1)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: threadOpen)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            ChatComposerInset { height in
-                composerHeight = height
-            }
-            .disabled(store.data.isEmpty && (store.isLoading || store.loadFailed))
-        }
-        .ignoresSafeArea(.container, edges: .bottom)
     }
 }

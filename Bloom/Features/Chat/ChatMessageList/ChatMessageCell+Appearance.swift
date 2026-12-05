@@ -16,6 +16,8 @@ extension ChatMessageCell {
         blurView.isHidden = !allowsBlur
         blurView.alpha = allowsBlur ? 1 : 0
         blurView.transform = bubble.transform
+        quoteView.alpha = 0
+        threadView.alpha = 0
     }
 
     func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
@@ -75,6 +77,8 @@ extension ChatMessageCell {
         bubble.alpha = 0
         bubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
         blurView.transform = bubble.transform
+        quoteView.alpha = 0
+        threadView.alpha = 0
         let animator = UIViewPropertyAnimator(
             duration: ChatBubbleLayout.appearanceDuration,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
@@ -84,6 +88,8 @@ extension ChatMessageCell {
             self.bubble.transform = .identity
             self.blurView.alpha = 0
             self.blurView.transform = .identity
+            self.quoteView.alpha = 1
+            self.threadView.alpha = 1
         }
         animator.addCompletion { _ in
             self.isAppearing = false

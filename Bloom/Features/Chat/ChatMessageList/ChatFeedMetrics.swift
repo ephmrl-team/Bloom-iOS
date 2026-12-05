@@ -15,6 +15,8 @@ struct ChatFeedMetrics {
 
     private var cache: [MessageRow.RowID: Row] = [:]
     private(set) var width: CGFloat = 0
+    /// The thread list shows bare bubbles: no quote above, no reply count below.
+    var showsReplyChrome = true
 
     mutating func rebuild(rows: some Collection<MessageRow>, width: CGFloat) {
         guard width > 0 else { return }
@@ -22,22 +24,50 @@ struct ChatFeedMetrics {
             self.width = width
             cache.removeAll()
         }
+        let counts = Self.replyCounts(in: rows)
         var updated: [MessageRow.RowID: Row] = [:]
         updated.reserveCapacity(rows.count)
         var iterator = rows.makeIterator()
         var current = iterator.next()
         while let row = current {
             let next = iterator.next()
-            let afterDay = next?.isDay ?? false
-            let fingerprint = Self.fingerprint(of: row, afterDay: afterDay)
-            if let cached = cache[row.id], cached.fingerprint == fingerprint {
-                updated[row.id] = cached
-            } else {
-                updated[row.id] = Self.row(for: row, width: width, afterDay: afterDay)
-            }
+            updated[row.id] = measured(row, afterDay: next?.isDay ?? false, width: width, counts: counts)
             current = next
         }
         cache = updated
+    }
+
+    /// Reuses the cached row when nothing it shows has changed.
+    private mutating func measured(
+        _ row: MessageRow,
+        afterDay: Bool,
+        width: CGFloat,
+        counts: [Int: Int]
+    ) -> Row {
+        var replyCount = 0
+        if case let .message(item, _, _) = row, showsReplyChrome {
+            replyCount = counts[item.id] ?? 0
+        }
+        let fingerprint = Self.fingerprint(of: row, afterDay: afterDay, replyCount: replyCount)
+        if let cached = cache[row.id], cached.fingerprint == fingerprint {
+            return cached
+        }
+        return measureRow(
+            for: row,
+            width: width,
+            afterDay: afterDay,
+            replyCount: replyCount
+        )
+    }
+
+    private static func replyCounts(in rows: some Sequence<MessageRow>) -> [Int: Int] {
+        var counts: [Int: Int] = [:]
+        for case let .message(item, _, _) in rows {
+            if let parent = item.replyToID {
+                counts[parent, default: 0] += 1
+            }
+        }
+        return counts
     }
 
     func height(for row: MessageRow, width: CGFloat) -> CGFloat {
@@ -53,11 +83,16 @@ struct ChatFeedMetrics {
     }
 
     private func cached(_ row: MessageRow, width: CGFloat) -> Row {
-        cache[row.id] ?? Self.row(for: row, width: width, afterDay: false)
+        cache[row.id] ?? measureRow(for: row, width: width, afterDay: false, replyCount: 0)
     }
 
-    private static func row(for row: MessageRow, width: CGFloat, afterDay: Bool) -> Row {
-        let fingerprint = fingerprint(of: row, afterDay: afterDay)
+    private func measureRow(
+        for row: MessageRow,
+        width: CGFloat,
+        afterDay: Bool,
+        replyCount: Int
+    ) -> Row {
+        let fingerprint = Self.fingerprint(of: row, afterDay: afterDay, replyCount: replyCount)
         switch row {
         case .day:
             return Row(
@@ -66,17 +101,22 @@ struct ChatFeedMetrics {
                 baseHeight: ChatDayPillView.height + Theme.spacing.md * 2
             )
         case let .message(item, isGroupStart, _):
-            let bubble = ChatBubbleLayout.metrics(for: item, width: width)
+            let bubble = ChatBubbleLayout.metrics(
+                for: item,
+                width: width,
+                replyCount: replyCount,
+                showsReplyChrome: showsReplyChrome
+            )
             let top = afterDay ? 0 : (isGroupStart ? Theme.spacing.lg : Theme.spacing.micro)
             return Row(
                 fingerprint: fingerprint,
                 bubble: bubble,
-                baseHeight: top + bubble.size.height
+                baseHeight: top + bubble.contentHeight
             )
         }
     }
 
-    private static func fingerprint(of row: MessageRow, afterDay: Bool) -> Int {
+    private static func fingerprint(of row: MessageRow, afterDay: Bool, replyCount: Int) -> Int {
         var hasher = Hasher()
         hasher.combine(row.id)
         hasher.combine(afterDay)
@@ -88,6 +128,8 @@ struct ChatFeedMetrics {
             hasher.combine(item.emojiSize)
             hasher.combine(item.isTyping)
             hasher.combine(isGroupStart)
+            hasher.combine(item.replyPreview)
+            hasher.combine(replyCount)
         }
         return hasher.finalize()
     }

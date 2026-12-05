@@ -13,6 +13,8 @@ struct ChatFeedUpdate {
     let hasMore: Bool
     let isLoadingOlder: Bool
     let lifted: UUID?
+    var hiddenMessages: Set<Int> = []
+    var returnSources: [Int: CGRect] = [:]
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
@@ -27,6 +29,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
 
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(ChatContextMenuModel.self) private var contextMenu
+    @Environment(ChatThreadModel.self) private var thread
 
     func makeUIViewController(context: Context) -> ChatMessageCollectionController {
         let controller = ChatMessageCollectionController()
@@ -42,12 +45,20 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.onDelete = { [weak store] item in
             store?.removeItems { $0.id == item.id }
         }
+        controller.onReply = { [weak store, weak thread, weak controller] item in
+            store?.beginReply(item)
+            thread?.open(item.id, sources: Self.sources(of: item.id, store: store, controller: controller))
+        }
+        controller.onOpenThread = { [weak store, weak thread, weak controller] id in
+            thread?.open(id, sources: Self.sources(of: id, store: store, controller: controller))
+        }
         return controller
     }
 
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
+        controller.ignoresKeyboard = thread.parentID != nil
         controller.update(ChatFeedUpdate(
             rows: store.rows,
             appearing: store.appearingMessageIDs,
@@ -55,9 +66,22 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             hasMore: store.hasMore,
             isLoadingOlder: store.isLoadingOlder,
             lifted: contextMenu.liftedRenderID,
+            hiddenMessages: Set(thread.sources.keys),
+            returnSources: thread.returnSources,
             accent: accent,
             topInset: topInset,
             composerHeight: composerHeight
         ))
+    }
+
+    /// Frames of the rows the thread will show; only those leave the feed, the rest stay visible.
+    private static func sources(
+        of parentID: Int,
+        store: MessagesStore?,
+        controller: ChatMessageCollectionController?
+    ) -> [Int: CGRect] {
+        guard let store else { return [:] }
+        let ids = Set([parentID] + store.data.filter { $0.replyToID == parentID }.map(\.id))
+        return (controller?.visibleBubbleFrames ?? [:]).filter { ids.contains($0.key) }
     }
 }

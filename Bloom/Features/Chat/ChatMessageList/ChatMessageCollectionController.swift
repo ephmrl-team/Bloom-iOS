@@ -23,6 +23,14 @@ final class ChatMessageCollectionController: UIViewController {
     var lastReadOwnID = 0
     var appearing: Set<UUID> = []
     var lifted: UUID?
+    /// Window frames of the bubbles already on screen when a thread opens; they fly from there.
+    var transferSources: [Int: CGRect] = [:]
+    var enteredMessages: Set<Int> = []
+    /// Bubbles whose twin is flying into the thread: the row behind stays empty.
+    var hiddenMessages: Set<Int> = []
+    var returnSources: [Int: CGRect] = [:]
+    /// Only the thread list animates its bubbles in.
+    var animatesEntrance = false
     struct PendingTypingRemoval {
         let rows: Rows
         let seenID: Int
@@ -42,10 +50,11 @@ final class ChatMessageCollectionController: UIViewController {
     private var composerHeight: CGFloat = 0
     /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
     private var bottomInset: CGFloat {
-        composerHeight
+        let keyboardHeight = keyboard?.visibleHeight ?? 0
+        return composerHeight
             + Theme.spacing.md
-            + KeyboardTracker.bottomInset(for: keyboard?.visibleHeight == nil ? 0 : 1)
-            + (keyboard?.visibleHeight ?? 0)
+            + KeyboardTracker.bottomInset(for: keyboardHeight > 0 ? 1 : 0)
+            + keyboardHeight
     }
 
     var hasPositioned = false
@@ -61,9 +70,22 @@ final class ChatMessageCollectionController: UIViewController {
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?
     var onDelete: ((MessageItem) -> Void)?
+    var onReply: ((MessageItem) -> Void)?
+    var onOpenThread: ((Int) -> Void)?
+    /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.
+    var glassIncoming = false
+    /// Thread mode: bare bubbles, no quote above and no reply count below.
+    var hidesReplyChrome = false {
+        didSet { feed.showsReplyChrome = !hidesReplyChrome }
+    }
+
+    /// A thread is open on top: its own list owns the keyboard, so the feed underneath stays put.
+    var ignoresKeyboard = false
+
     weak var keyboard: KeyboardTracker? {
         didSet {
-            keyboard?.onKeyboardChange = { [weak self] in self?.applyInsets(animated: true) }
+            guard keyboard !== oldValue else { return }
+            keyboard?.observeKeyboard(self) { [weak self] in self?.applyInsets(animated: true) }
         }
     }
 
@@ -127,6 +149,8 @@ final class ChatMessageCollectionController: UIViewController {
         composerHeight = update.composerHeight
         applyInsets(animated: false)
         updateLifted(update.lifted)
+        returnSources = update.returnSources
+        applyHiddenMessages(update.hiddenMessages)
         let accentChanged = update.accent != accent
         accent = update.accent
         apply(
@@ -139,14 +163,6 @@ final class ChatMessageCollectionController: UIViewController {
 
     // MARK: - Insets and lift
 
-    private func updateLifted(_ id: UUID?) {
-        guard id != lifted else { return }
-        lifted = id
-        for case let cell as ChatMessageCell in collectionView.visibleCells {
-            cell.setLifted(cell.renderID == id)
-        }
-    }
-
     func presentMenu(item: MessageItem, anchor: CGRect) {
         guard anchor.width > 0, anchor.height > 0 else { return }
         flight.cancel()
@@ -157,10 +173,14 @@ final class ChatMessageCollectionController: UIViewController {
         keyboard?.suspendForContextMenu(viewportBottom: frame.maxY - collectionView.contentInset.top)
         var actions = ChatMenuActions()
         actions.copy = { UIPasteboard.general.string = item.content }
-        if item.me {
-            // shortcut: the backend has no delete endpoint, so the row is dropped locally only.
-            actions.delete = { [weak self] in self?.onDelete?(item) }
+        if let onReply {
+            actions.reply = { onReply(item) }
         }
+        // Delete is paused for now.
+        // if item.me {
+        //     // shortcut: the backend has no delete endpoint, so the row is dropped locally only.
+        //     actions.delete = { [weak self] in self?.onDelete?(item) }
+        // }
         contextMenu?.present(item: item, anchor: rect, actions: actions)
     }
 
@@ -200,8 +220,8 @@ private extension ChatMessageCollectionController {
     /// together, and the menu hands the keyboard's room to the content instead.
     /// `animated` is true only for a keyboard frame; a growing composer is tracked per frame.
     func applyInsets(animated: Bool) {
-        let frame = collectionView.convert(collectionView.bounds, to: nil)
-        let hold = keyboard?.frozenPadding(viewportBottom: frame.maxY - bottomInset) ?? 0
+        guard !ignoresKeyboard else { return }
+        let hold = keyboard?.frozenPadding(viewportBottom: viewportBottom - bottomInset) ?? 0
         let inset = UIEdgeInsets(top: bottomInset + hold, left: 0, bottom: topInset, right: 0)
         guard collectionView.contentInset != inset else { return }
         let oldTop = collectionView.contentInset.top

@@ -11,6 +11,8 @@ struct ChatViewToolbar: ToolbarContent {
     let chat: ChatResponse?
     let idealWidth: CGFloat
     let profileZoom: Namespace.ID
+    let threadOpen: Bool
+    let onThreadClose: () -> Void
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
@@ -21,16 +23,29 @@ struct ChatViewToolbar: ToolbarContent {
         .sharedBackgroundVisibility(.hidden)
 
         ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                // shortcut: no chat actions yet, wire the options menu here when they exist
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
+            Group {
+                if threadOpen {
+                    Button(action: onThreadClose) {
+                        Image("x.mark")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 28, height: 28)
+                    }
+                    .tint(.primary)
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("chatOptionsButton")
+                } else {
+                    Button {} label: {
+                        Image(systemName: "ellipsis")
+                            .font(.headline)
+                    }
+                    .tint(.primary)
+                    .accessibilityLabel("Chat options")
+                    .accessibilityIdentifier("chatOptionsButton")
+                }
             }
-            .tint(.primary)
-            .accessibilityLabel("Chat options")
-            .accessibilityIdentifier("chatOptionsButton")
+            .animation(.smooth, value: threadOpen)
         }
     }
 }

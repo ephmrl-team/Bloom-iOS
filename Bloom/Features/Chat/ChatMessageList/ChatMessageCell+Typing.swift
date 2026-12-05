@@ -22,6 +22,8 @@ extension ChatMessageCell {
         typingBubble.isHidden = false
         typingBubble.start()
         bubble.isHidden = true
+        quoteView.isHidden = true
+        threadView.isHidden = true
         blurView.isHidden = true
         showsStatus = false
         // Prepared before the cell is in the hierarchy: an animator started in `willDisplay`
@@ -49,7 +51,8 @@ extension ChatMessageCell {
         }
         bubble.isHidden = false
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
-        bubble.apply(item: item, metrics: metrics, accent: state.accent)
+        bubble.apply(item: item, metrics: metrics, accent: state.accent, glass: state.glassIncoming)
+        configureReplyViews(metrics: metrics, item: item)
         allowsBlur = !metrics.emoji
         if !isAppearing {
             blurView.isHidden = true

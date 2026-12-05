@@ -11,6 +11,37 @@ struct ChatBubbleMetrics {
     let textFrame: CGRect
     let timeFrame: CGRect
     let emoji: Bool
+    /// The quote above the bubble; nil when the message answers nothing.
+    private(set) var quoteSize: CGSize?
+    /// The "N replies" badge below the bubble; nil when nobody answered it.
+    private(set) var threadSize: CGSize?
+    private(set) var threadText: String?
+
+    init(size: CGSize, textFrame: CGRect, timeFrame: CGRect, emoji: Bool) {
+        self.size = size
+        self.textFrame = textFrame
+        self.timeFrame = timeFrame
+        self.emoji = emoji
+        quoteSize = nil
+        threadSize = nil
+        threadText = nil
+    }
+
+    mutating func attachQuote(_ size: CGSize) {
+        quoteSize = size
+    }
+
+    mutating func attachThread(_ size: CGSize, text: String) {
+        threadSize = size
+        threadText = text
+    }
+
+    /// The bubble plus its quote and badge, without the row's top spacing.
+    var contentHeight: CGFloat {
+        size.height
+            + (quoteSize.map { $0.height + ChatBubbleLayout.quoteGap } ?? 0)
+            + (threadSize.map { $0.height + ChatBubbleLayout.threadGap } ?? 0)
+    }
 }
 
 /// Deterministic bubble layout: no Auto Layout, no estimated sizes, no measurement while scrolling.
@@ -37,6 +68,17 @@ enum ChatBubbleLayout {
     static let dayFont = rounded(size: 13, weight: .medium)
     static let statusFont = rounded(size: 11, weight: .semibold)
 
+    static let quoteFont = rounded(size: 14, weight: .regular)
+    static let threadFont = rounded(size: 14, weight: .regular)
+    static let quoteGap: CGFloat = Theme.spacing.xxs
+    static let threadGap: CGFloat = Theme.spacing.xs
+    static let capsuleHeight: CGFloat = 26
+    /// Left inset, icon, gap and right inset of the quote capsule.
+    static let quoteChrome: CGFloat = 46
+    /// A quote never grows past this, so a long message cannot push the bubble out of the row.
+    static let quoteTextLimit: CGFloat = 150
+    static let threadChrome: CGFloat = 62
+
     private static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
     /// Own bubbles leave room for the status pill; incoming bubbles keep the tight inset.
     private static let ownTimeInset = CGSize(width: 18, height: 10)
@@ -51,12 +93,38 @@ enum ChatBubbleLayout {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    static func metrics(for item: MessageItem, width: CGFloat) -> ChatBubbleMetrics {
+    static func metrics(
+        for item: MessageItem,
+        width: CGFloat,
+        replyCount: Int = 0,
+        showsReplyChrome: Bool = true
+    ) -> ChatBubbleMetrics {
         if item.isTyping {
             return ChatBubbleMetrics(size: typingSize, textFrame: .zero, timeFrame: .zero, emoji: false)
         }
         let maxWidth = max(1, width - horizontalMargin * 2 - sideSpacer)
-        return item.isOnlyEmojis ? emojiMetrics(item, maxWidth) : textMetrics(item, maxWidth)
+        var metrics = item.isOnlyEmojis ? emojiMetrics(item, maxWidth) : textMetrics(item, maxWidth)
+        if showsReplyChrome, let preview = item.replyPreview {
+            let limit = min(maxWidth, quoteTextLimit + quoteChrome)
+            metrics.attachQuote(capsuleSize(text: preview, font: quoteFont, chrome: quoteChrome, maxWidth: limit))
+        }
+        if showsReplyChrome, replyCount > 0 {
+            let text = String(localized: "\(replyCount) replies")
+            let size = capsuleSize(text: text, font: threadFont, chrome: threadChrome, maxWidth: maxWidth)
+            metrics.attachThread(size, text: text)
+        }
+        return metrics
+    }
+
+    private static func capsuleSize(
+        text: String,
+        font: UIFont,
+        chrome: CGFloat,
+        maxWidth: CGFloat
+    ) -> CGSize {
+        let measured = measure(NSAttributedString(string: text, attributes: [.font: font]), width: unlimited)
+        let width = min(maxWidth, max(minWidth, measured.width + chrome))
+        return CGSize(width: width, height: capsuleHeight)
     }
 
     /// The content with the timestamp reserved at the end, exactly like the SwiftUI bubble.

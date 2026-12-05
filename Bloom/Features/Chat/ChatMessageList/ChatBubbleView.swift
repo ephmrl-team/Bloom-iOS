@@ -9,6 +9,7 @@ import UIKit
 /// The message bubble drawn with plain views. Every frame arrives precomputed from `ChatBubbleLayout`.
 final class ChatBubbleView: UIView {
     private let background = UIView()
+    private let glassBackground = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
     private let textLabel = UILabel()
     private let timeLabel = UILabel()
     private let pill = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
@@ -28,6 +29,8 @@ final class ChatBubbleView: UIView {
         super.init(frame: frame)
         background.isUserInteractionEnabled = false
         addSubview(background)
+
+        configureGlass()
 
         textLabel.numberOfLines = 0
         textLabel.isUserInteractionEnabled = false
@@ -59,14 +62,14 @@ final class ChatBubbleView: UIView {
         nil
     }
 
-    func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent) {
+    func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: Bool) {
         let textColor = item.me ? UIColor(accent.contentColor) : UIColor(Theme.colors.text)
         self.metrics = metrics
         setNeedsLayout()
+        updateGlass()
 
-        background.isHidden = metrics.emoji
-        background.backgroundColor = item.me ? UIColor(accent.color) : .secondarySystemBackground
-        background.layer.cornerRadius = ChatBubbleLayout.cornerRadius
+        // Peer bubbles are liquid glass in a thread; the main feed keeps the plain fill.
+        applyBackground(item: item, metrics: metrics, accent: accent, glass: glass)
 
         textLabel.textAlignment = .left
         timeLabel.font = ChatBubbleLayout.timeFont
@@ -80,7 +83,6 @@ final class ChatBubbleView: UIView {
             textLabel.font = ChatBubbleLayout.rounded(size: item.emojiSize, weight: .regular)
             textLabel.text = item.content
             pill.isHidden = false
-            updateGlass()
             timeLabel.textColor = UIColor(Theme.colors.text)
         } else {
             textLabel.attributedText = attributedText(item: item, color: textColor)
@@ -90,11 +92,29 @@ final class ChatBubbleView: UIView {
         }
     }
 
+    private func applyBackground(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: Bool) {
+        let glassIncoming = glass && !item.me
+        background.isHidden = metrics.emoji || glassIncoming
+        background.backgroundColor = item.me ? UIColor(accent.color) : .secondarySystemBackground
+        background.layer.cornerRadius = ChatBubbleLayout.cornerRadius
+        glassBackground.isHidden = !glassIncoming || metrics.emoji
+    }
+
+    private func configureGlass() {
+        glassBackground.layer.cornerRadius = ChatBubbleLayout.cornerRadius
+        glassBackground.layer.cornerCurve = .continuous
+        glassBackground.clipsToBounds = true
+        glassBackground.isUserInteractionEnabled = false
+        glassBackground.isHidden = true
+        addSubview(glassBackground)
+    }
+
     private func updateGlass() {
         let clear = UserDefaults.standard.bool(forKey: ClearGlassSetting.storageKey)
         guard isClearGlass != clear else { return }
         isClearGlass = clear
         pill.effect = UIGlassEffect(style: clear ? .clear : .regular)
+        glassBackground.effect = UIGlassEffect(style: clear ? .clear : .regular)
     }
 
     /// Emoji bubbles have no room for a separate receipt: the state lives inside the time pill.
@@ -143,20 +163,6 @@ final class ChatBubbleView: UIView {
         animatePillLayout()
     }
 
-    /// SwiftUI's `.spring(response: 0.34, dampingFraction: 0.68)` as UIKit spring constants, so the
-    /// emoji time pill expands on the same curve as the separate receipt pill.
-    private static let expandSpring: UISpringTimingParameters = {
-        let response: CGFloat = 0.34
-        let dampingFraction: CGFloat = 0.68
-        let frequency = 2 * CGFloat.pi / response
-        return UISpringTimingParameters(
-            mass: 1,
-            stiffness: frequency * frequency,
-            damping: 2 * frequency * dampingFraction,
-            initialVelocity: .zero
-        )
-    }()
-
     private func animatePillLayout() {
         setNeedsLayout()
         let animator = UIViewPropertyAnimator(duration: 0, timingParameters: Self.expandSpring)
@@ -174,6 +180,7 @@ final class ChatBubbleView: UIView {
         super.layoutSubviews()
         guard let metrics else { return }
         background.frame = bounds
+        glassBackground.frame = bounds
         textLabel.frame = metrics.textFrame
         if metrics.emoji {
             layoutEmoji(metrics)
@@ -217,21 +224,5 @@ final class ChatBubbleView: UIView {
         firstCheck.frame = CGRect(x: status == .read ? 0 : 2, y: 0, width: 12, height: 12)
         secondCheck.frame = CGRect(x: 4, y: 0, width: 12, height: 12)
         spinner.center = CGPoint(x: statusView.bounds.midX, y: statusView.bounds.midY)
-    }
-
-    private func attributedText(item: MessageItem, color: UIColor) -> NSAttributedString {
-        let text = NSMutableAttributedString(attributedString: ChatBubbleLayout.text(for: item))
-        let full = NSRange(location: 0, length: text.length)
-        text.addAttribute(.foregroundColor, value: color, range: full)
-        // The timestamp is reserved in the text so the bubble never grows, but drawn by the overlay.
-        let contentLength = (item.content as NSString).length
-        if contentLength < text.length {
-            text.addAttribute(
-                .foregroundColor,
-                value: UIColor.clear,
-                range: NSRange(location: contentLength, length: text.length - contentLength)
-            )
-        }
-        return text
     }
 }
