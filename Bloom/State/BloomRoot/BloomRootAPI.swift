@@ -196,6 +196,10 @@ final class BloomRootAPI: BloomAPI {
         onConnectionUpdate?(false)
     }
 
+    func freeMemory() {
+        client.freeMemory()
+    }
+
     func startUserUpdates() {
         guard userObserver == nil else { return }
 

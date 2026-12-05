@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(AppState.self) private var appState
     @Environment(BloomManager.self) private var bloomManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(AppearanceMode.storageKey) private var appearanceModeRaw = AppearanceMode.system.rawValue
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
@@ -61,6 +62,11 @@ struct RootView: View {
         .onChange(of: bloomManager.hasRestoredSession, initial: true) { _, restored in
             if restored {
                 appState.authenticate()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                bloomManager.freeMemory()
             }
         }
     }

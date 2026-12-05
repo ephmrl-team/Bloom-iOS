@@ -167,6 +167,8 @@
             onConnectionUpdate?(false)
         }
 
+        func freeMemory() {}
+
         func startUserUpdates() {}
 
         func stopUserUpdates() {}

@@ -40,6 +40,10 @@ final class BloomRootClient {
         isInitialized = true
     }
 
+    func freeMemory() {
+        client.freeMemory()
+    }
+
     /// Go runtime memory used by bloom-root, for the debug overlay. Zero when the stats payload fails.
     func memoryUsage() -> BloomRootMemory {
         do {

@@ -36,6 +36,10 @@ final class BloomManager {
         backend.bloomRootMemory
     }
 
+    func freeMemory() {
+        backend.freeMemory()
+    }
+
     init(backend: any BloomAPI) {
         self.backend = backend
         isConnected = backend.isConnected

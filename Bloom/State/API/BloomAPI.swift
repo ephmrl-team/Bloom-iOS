@@ -37,6 +37,7 @@ protocol BloomAPI: AnyObject {
 
     func startSync()
     func stopSync()
+    func freeMemory()
     func startUserUpdates()
     func stopUserUpdates()
 }
