@@ -151,8 +151,10 @@ struct SettingsView: View {
     }
 
     private func logout() {
-        bloomManager.logout()
-        appState.logout()
+        Task {
+            await bloomManager.logout()
+            appState.logout()
+        }
     }
 }
 

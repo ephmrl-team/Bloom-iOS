@@ -147,6 +147,10 @@
             recoveryKey = nil
         }
 
+        func registerPushToken(token: String, environment: String) async throws {}
+
+        func unregisterPushToken(token: String) async throws {}
+
         func recoveryPhrase() -> String? {
             MockData.mnemonic
         }

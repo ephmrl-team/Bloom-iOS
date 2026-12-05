@@ -12,6 +12,7 @@ struct BloomApp: App {
     @State private var networkMonitor = NetworkMonitor()
     @State private var environment: AppEnvironment?
     @State private var startupError: String?
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         let result = Self.createEnvironment()

@@ -42,6 +42,10 @@ struct SettingsNotificationsRow: View {
         @unknown default:
             isEnabled = false
         }
+
+        if isEnabled {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
     }
 
     private func handleTap() async {
@@ -56,7 +60,9 @@ struct SettingsNotificationsRow: View {
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .badge, .sound])
             isEnabled = granted
-            if !granted {
+            if granted {
+                UIApplication.shared.registerForRemoteNotifications()
+            } else {
                 openSystemSettings()
             }
         } catch {

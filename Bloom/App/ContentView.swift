@@ -5,6 +5,7 @@
 //  Created by Аскольд on 10.08.2026.
 //
 
+import Foundation
 import SwiftUI
 
 struct ContentView: View {
@@ -21,6 +22,19 @@ struct ContentView: View {
             .onAppear {
                 router.pushPendingRouteIfNeeded()
             }
+            .task {
+                openPendingChat()
+
+                for await _ in NotificationCenter.default.notifications(named: .openChatFromPush) {
+                    openPendingChat()
+                }
+            }
+    }
+
+    private func openPendingChat() {
+        guard let chatID = PushNotificationCoordinator.shared.consumePendingChatID() else { return }
+        router.selectChat(id: chatID)
+        router.pushPendingRouteIfNeeded()
     }
 
     @ViewBuilder

@@ -22,14 +22,15 @@ final class BloomManager {
     private(set) var startupError: String?
     private(set) var hasRestoredSession = false
     private(set) var hasLoadedChats = false
-    private(set) var hasChatListError = false
+    var hasChatListError = false
     private(set) var isConnected = false
     var typingChatIDs: Set<Int> = []
 
     @ObservationIgnored let backend: any BloomAPI
     @ObservationIgnored var typingExpiryTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored weak var activeMessagesStore: MessagesStore?
-    private var nextPendingChatID = -1
+    @ObservationIgnored var pushTokenObserver: NSObjectProtocol?
+    var nextPendingChatID = -1
     var pendingChats: [Int: ChatResponse] = [:]
 
     var bloomRootMemory: BloomRootMemory {
@@ -72,6 +73,8 @@ final class BloomManager {
         backend.onTypingUpdate = { [weak self] event in
             self?.handleTypingUpdate(event)
         }
+
+        observePushTokenChanges()
 
         Task { await start() }
     }
@@ -185,21 +188,11 @@ final class BloomManager {
         return tempID
     }
 
-    func logout() {
-        stopSyncingChats()
-        backend.stopUserUpdates()
-        backend.clearCredentials()
-        conversations = []
-        currentUser = nil
-        hasChatListError = false
-        nextPendingChatID = -1
-        pendingChats = [:]
-    }
-
     private func setupSession(user: User) {
         currentUser = user
         backend.startUserUpdates()
         startSyncingChats()
+        registerPushTokenIfPossible()
     }
 
     private func startSyncingChats() {
@@ -213,7 +206,7 @@ final class BloomManager {
         isConnected = backend.isConnected
     }
 
-    private func stopSyncingChats() {
+    func stopSyncingChats() {
         backend.stopSync()
         backend.onChatsUpdate = nil
         isConnected = false

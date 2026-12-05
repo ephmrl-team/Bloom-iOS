@@ -10,7 +10,7 @@ final class BloomRootAPI: BloomAPI {
     var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)?
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
-    private let client: BloomRootClient
+    let client: BloomRootClient
     private var chatsObserver: BloomRootChatsObserver?
     private var userObserver: BloomRootUserObserver?
     private var connectionObserver: BloomRootConnectionListener?
