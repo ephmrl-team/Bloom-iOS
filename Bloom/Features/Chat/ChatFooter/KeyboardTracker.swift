@@ -34,7 +34,23 @@ final class KeyboardTracker: NSObject {
     @ObservationIgnored private var animationCurve: UIView.AnimationCurve = .easeInOut
     /// Called in the keyboard notification itself, before SwiftUI's next update: the feed starts its
     /// inset animation in the same run loop as UIKit's keyboard, so the two cannot drift apart.
-    @ObservationIgnored var onKeyboardChange: (() -> Void)?
+    @ObservationIgnored private var keyboardObservers: [KeyboardObserver] = []
+
+    private final class KeyboardObserver {
+        weak var owner: AnyObject?
+        let handler: () -> Void
+
+        init(owner: AnyObject, handler: @escaping () -> Void) {
+            self.owner = owner
+            self.handler = handler
+        }
+    }
+
+    /// The feed and a thread opened on top of it share one tracker, so both follow the keyboard alike.
+    func observeKeyboard(_ owner: AnyObject, _ handler: @escaping () -> Void) {
+        keyboardObservers.removeAll { $0.owner == nil }
+        keyboardObservers.append(KeyboardObserver(owner: owner, handler: handler))
+    }
 
     override init() {
         super.init()
@@ -140,6 +156,11 @@ final class KeyboardTracker: NSObject {
         }
     }
 
+    /// Brings the composer's keyboard back, e.g. when Reply opens the thread.
+    func focusComposer() {
+        focusRestores &+= 1
+    }
+
     /// Resigns the keyboard and clears the composer's focus, so a cancelled back swipe cannot restore it.
     func resetFocus() {
         focusResets &+= 1
@@ -168,7 +189,10 @@ final class KeyboardTracker: NSObject {
             visibleHeight = visible
         }
         updateProgress()
-        onKeyboardChange?()
+        keyboardObservers.removeAll { $0.owner == nil }
+        for observer in keyboardObservers {
+            observer.handler()
+        }
     }
 
     private func updateProgress() {
