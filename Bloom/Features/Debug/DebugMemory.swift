@@ -5,66 +5,39 @@
         let totalBytes: UInt64
         let goMemory: BloomRootMemory
 
-        var totalMB: Double {
+        var processMB: Double {
             totalBytes.megabytes
         }
 
-        var appMinMB: Double {
-            appMinBytes.megabytes
+        var appMB: Double {
+            appBytes.megabytes
         }
 
-        var appMaxMB: Double {
-            appMaxBytes.megabytes
+        var goUsedMB: Double {
+            goUsedBytes.megabytes
         }
 
-        var goMinMB: Double {
-            goMinBytes.megabytes
+        var goReservedMB: Double {
+            goReservedBytes.megabytes
         }
 
-        var goMaxMB: Double {
-            goMaxBytes.megabytes
+        private var goUsedBytes: UInt64 {
+            let used = goMemory.heapInuse
+                + goMemory.stackInuse
+                + goMemory.mspanInuse
+                + goMemory.mcacheInuse
+                + goMemory.buckHashSys
+                + goMemory.gcSys
+                + goMemory.otherSys
+            return min(used, goReservedBytes)
         }
 
-        var goLiveMB: Double {
-            goMemory.heapAlloc.megabytes
-        }
-
-        var goIdleMB: Double {
-            goIdleBytes.megabytes
-        }
-
-        var goSysMB: Double {
-            goMemory.sys.megabytes
-        }
-
-        var verdict: String {
-            if appMinBytes > goMaxBytes {
-                return "app bigger"
-            }
-            if goMinBytes > appMaxBytes {
-                return "go bigger"
-            }
-            return "overlap"
-        }
-
-        private var goMinBytes: UInt64 {
-            min(goMemory.heapAlloc, totalBytes)
-        }
-
-        private var goMaxBytes: UInt64 {
+        private var goReservedBytes: UInt64 {
             min(goMemory.sys, totalBytes)
         }
 
-        private var appMinBytes: UInt64 {
-            totalBytes > goMaxBytes ? totalBytes - goMaxBytes : 0
-        }
-
-        private var appMaxBytes: UInt64 {
-            totalBytes > goMinBytes ? totalBytes - goMinBytes : 0
-        }
-
-        private var goIdleBytes: UInt64 {
-            goMemory.heapIdle > goMemory.heapReleased ? goMemory.heapIdle - goMemory.heapReleased : 0
+        private var appBytes: UInt64 {
+            totalBytes > goUsedBytes ? totalBytes - goUsedBytes : 0
         }
     }
 

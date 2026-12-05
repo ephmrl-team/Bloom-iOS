@@ -22,7 +22,7 @@
                 HStack(spacing: Theme.spacing.sm) {
                     Text(verbatim: "\(Int(metrics.fps)) FPS")
                     Text(verbatim: String(format: "%.1f ms", metrics.frameMilliseconds))
-                    Text(verbatim: String(format: "total %.0f MB", metrics.totalMegabytes))
+                    Text(verbatim: String(format: "Process %.0f MB", metrics.processMegabytes))
                 }
                 Text(verbatim: metrics.memorySummary)
                 Text(verbatim: metrics.goSummary)
@@ -46,8 +46,8 @@
                 }
                 .frame(width: 120, height: 28)
                 HStack(spacing: Theme.spacing.sm) {
-                    Text(verbatim: "drops \(metrics.droppedFrames)")
-                    Text(verbatim: "budget 16.7 ms")
+                    Text(verbatim: "Dropped \(metrics.droppedFrames)")
+                    Text(verbatim: "Frame budget 16.7 ms")
                 }
             }
             .font(.system(size: 9, weight: .semibold, design: .monospaced))
@@ -114,7 +114,7 @@
         private(set) var frameMilliseconds: Double = 0
         private(set) var memorySummary = ""
         private(set) var goSummary = ""
-        private(set) var totalMegabytes: Double = 0
+        private(set) var processMegabytes: Double = 0
         private(set) var samples: [Double] = []
         private(set) var droppedFrames = 0
 
@@ -175,19 +175,15 @@
 
         private func updateMemory() {
             let memory = DebugMemory(totalBytes: Self.footprintBytes(), goMemory: bloomRootMemory())
-            totalMegabytes = memory.totalMB
+            processMegabytes = memory.processMB
             memorySummary = String(
-                format: "app %.0f–%.0f MB  go %.0f–%.0f MB  ",
-                memory.appMinMB,
-                memory.appMaxMB,
-                memory.goMinMB,
-                memory.goMaxMB
-            ) + memory.verdict
+                format: "App %.0f MB   Go used %.0f MB",
+                memory.appMB,
+                memory.goUsedMB
+            )
             goSummary = String(
-                format: "go live %.0f  idle %.0f  sys %.0f MB",
-                memory.goLiveMB,
-                memory.goIdleMB,
-                memory.goSysMB
+                format: "Go reserved %.0f MB",
+                memory.goReservedMB
             )
         }
 
