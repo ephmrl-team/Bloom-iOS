@@ -14,12 +14,16 @@ extension MessagesStore {
 
         let pendingID = nextPendingID
         nextPendingID -= 1
+        let target = replyTarget
+        replyTarget = nil
         let item = MessageItem(
             id: pendingID,
             clientMessageId: UUID().uuidString,
             content: body,
             date: Self.formatted(.now),
-            me: true
+            me: true,
+            replyToID: target?.id,
+            replyPreview: target?.content
         )
         markAppearing(item.renderID)
         appendItem(item)
@@ -33,10 +37,12 @@ extension MessagesStore {
         do {
             try await createPendingChatIfNeeded(backend)
 
+            let parentID = item.replyToID ?? -1
             let message = try await backend.sendMessage(
                 chatID: chatID,
                 content: item.content,
-                clientMessageID: item.clientMessageId ?? ""
+                clientMessageID: item.clientMessageId ?? "",
+                replyToID: parentID > 0 ? parentID : -1
             )
             resolvePending(item, message: message)
             onMessageSent?(chatID, message)
@@ -66,7 +72,13 @@ extension MessagesStore {
         }
         replaceItem(
             at: index,
-            with: MessageItem(message, currentUserID: currentUserID, renderID: item.renderID)
+            with: MessageItem(
+                message,
+                currentUserID: currentUserID,
+                renderID: item.renderID,
+                fallbackReplyToID: item.replyToID,
+                fallbackReplyPreview: item.replyPreview
+            )
         )
         noteSeen(message)
     }

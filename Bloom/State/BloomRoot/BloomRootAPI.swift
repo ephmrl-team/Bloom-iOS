@@ -92,10 +92,12 @@ final class BloomRootAPI: BloomAPI {
     func sendMessage(
         chatID: Int,
         content: String,
-        clientMessageID: String
+        clientMessageID: String,
+        replyToID: Int
     ) async throws -> DecryptedMessageWithReply {
         try await client.sendMessage(
             chatID: chatID,
+            replyToID: replyToID,
             content: content,
             clientMessageID: clientMessageID
         )

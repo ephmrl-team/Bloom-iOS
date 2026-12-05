@@ -23,7 +23,12 @@ protocol BloomAPI: AnyObject {
     func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply]
     func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply]
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws
-    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> DecryptedMessageWithReply
+    func sendMessage(
+        chatID: Int,
+        content: String,
+        clientMessageID: String,
+        replyToID: Int
+    ) async throws -> DecryptedMessageWithReply
     func openChat(chatID: Int) async throws
     func closeChat(chatID: Int) async throws
     func startTyping(chatID: Int) async throws

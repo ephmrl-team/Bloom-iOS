@@ -116,7 +116,7 @@
             let count = 40
             let now = Date()
 
-            return (0 ..< count).map { index in
+            let messages = (0 ..< count).map { index in
                 let date = now.addingTimeInterval(-TimeInterval(count - index) * 60)
                 let isMine = index.isMultiple(of: 3)
                 return DecryptedMessageWithReply(
@@ -131,6 +131,18 @@
                     ),
                     seen: isMine && index >= count - 12 ? date.addingTimeInterval(90) : nil
                 )
+            }
+            // Seed one thread so replies and quotes are visible in mock mode.
+            return seededReplies(messages)
+        }
+
+        private static func seededReplies(_ messages: [DecryptedMessageWithReply]) -> [DecryptedMessageWithReply] {
+            let parent = messages[messages.count - 8].message
+            return messages.enumerated().map { index, item in
+                guard index >= messages.count - 3 else { return item }
+                var reply = item
+                reply.replyTo = parent
+                return reply
             }
         }
 

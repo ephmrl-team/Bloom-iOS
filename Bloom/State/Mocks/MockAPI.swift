@@ -67,7 +67,8 @@
         func sendMessage(
             chatID: Int,
             content: String,
-            clientMessageID: String
+            clientMessageID: String,
+            replyToID: Int
         ) async throws -> DecryptedMessageWithReply {
             try await Task.sleep(for: latency)
             try failIfNeeded()
@@ -81,7 +82,8 @@
                     authorId: MockData.me.id,
                     timestamp: Int64(Date().timeIntervalSince1970 * 1000),
                     createdAt: .now
-                )
+                ),
+                replyTo: stored.first { $0.message.id == replyToID }?.message
             )
             stored.append(message)
             messagesByChat[chatID] = stored

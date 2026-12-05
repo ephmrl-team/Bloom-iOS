@@ -8,54 +8,6 @@ import Foundation
 import Observation
 import OSLog
 
-nonisolated struct MessageItem: Identifiable, Hashable, Sendable {
-    let id: Int
-    let clientMessageId: String?
-    let content: String
-    let date: String
-    let sentAt: Date
-    let me: Bool
-    let renderID: UUID
-    let isOnlyEmojis: Bool
-    let isSingleEmoji: Bool
-    let emojiSize: CGFloat
-    /// When the other side read this message; nil until the server reports it.
-    let seenAt: Date?
-    /// A local placeholder bubble for the peer's typing state, never persisted.
-    let isTyping: Bool
-
-    init(
-        id: Int,
-        clientMessageId: String? = nil,
-        content: String,
-        date: String,
-        sentAt: Date = .now,
-        me: Bool,
-        renderID: UUID = UUID(),
-        seenAt: Date? = nil,
-        isTyping: Bool = false
-    ) {
-        self.id = id
-        self.clientMessageId = clientMessageId
-        self.content = content
-        self.date = date
-        self.sentAt = sentAt
-        self.me = me
-        self.renderID = renderID
-        self.seenAt = seenAt
-        self.isTyping = isTyping
-        isOnlyEmojis = content.isOnlyEmojis
-        let count = content.count
-        isSingleEmoji = count == 1 && isOnlyEmojis
-        switch count {
-        case 0: emojiSize = 0
-        case 1: emojiSize = 120
-        case 2: emojiSize = 80
-        default: emojiSize = max(32, 120 / (CGFloat(count) * 0.75))
-        }
-    }
-}
-
 @Observable
 @MainActor
 final class MessagesStore {
@@ -85,6 +37,8 @@ final class MessagesStore {
     var peerIsTyping = false
     var typingRenderID: UUID?
     var typingRemovalTask: Task<Void, Never>?
+    /// The message the composer is answering; cleared on send or cancel.
+    var replyTarget: MessageItem?
     static let typingItemID = Int.min
 
     init(
@@ -141,10 +95,28 @@ final class MessagesStore {
         // Keep the pending bubble's identity: replacing it in place keeps the cell that is
         // already playing the send reveal, and the appearing flag must survive the echo.
         let renderID = data[index].renderID
-        replaceItem(at: index, with: MessageItem(message, currentUserID: currentUserID, renderID: renderID))
+        let pending = data[index]
+        replaceItem(
+            at: index,
+            with: MessageItem(
+                message,
+                currentUserID: currentUserID,
+                renderID: renderID,
+                fallbackReplyToID: pending.replyToID,
+                fallbackReplyPreview: pending.replyPreview
+            )
+        )
         noteSeen(message)
         markIncomingAsSeen()
         return true
+    }
+
+    func beginReply(_ item: MessageItem) {
+        replyTarget = item
+    }
+
+    func cancelReply() {
+        replyTarget = nil
     }
 
     /// The peer sent while their typing bubble was on screen: keep that bubble's identity and
@@ -231,20 +203,5 @@ final class MessagesStore {
 
     nonisolated static func formatted(_ date: Date) -> String {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-    }
-}
-
-extension MessageItem {
-    init(_ message: DecryptedMessageWithReply, currentUserID: String, renderID: UUID = UUID()) {
-        self.init(
-            id: message.id,
-            clientMessageId: message.clientMessageId,
-            content: message.content,
-            date: MessagesStore.formatted(message.date),
-            sentAt: message.date,
-            me: message.authorId == currentUserID,
-            renderID: renderID,
-            seenAt: message.seen
-        )
     }
 }
