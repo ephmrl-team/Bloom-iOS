@@ -77,7 +77,7 @@ struct ChatsListRowView: View {
                 HStack(alignment: .top, spacing: Theme.spacing.xs) {
                     Group {
                         if isTyping {
-                            HStack(spacing: Theme.spacing.hairline) {
+                            HStack(spacing: Theme.spacing.micro) {
                                 Text("typing")
                                 ChatListTypingDots()
                             }
