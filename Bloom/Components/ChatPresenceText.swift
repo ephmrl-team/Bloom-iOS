@@ -35,10 +35,10 @@ struct ChatPresenceText: View {
         guard !reduceMotion else { return .opacity }
         return .asymmetric(
             insertion: .opacity
-                .combined(with: .offset(y: Theme.spacing.md))
+                .combined(with: .offset(y: -Theme.spacing.md))
                 .combined(with: .blur(radius: 4)),
             removal: .opacity
-                .combined(with: .offset(y: -Theme.spacing.md))
+                .combined(with: .offset(y: Theme.spacing.md))
                 .combined(with: .blur(radius: 4))
         )
     }

@@ -185,6 +185,12 @@ final class MessagesStore {
     }
 
     func appendItem(_ item: MessageItem) {
+        // The typing bubble stays under a message sent while the peer is typing.
+        if !item.isTyping, data.last?.isTyping == true {
+            data.insert(item, at: data.count - 1)
+            rebuildRows()
+            return
+        }
         data.append(item)
         MessageGrouping.append(item, to: &rows)
     }

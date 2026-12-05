@@ -16,14 +16,16 @@ extension ChatMessageCollectionController {
         wasAtBottom: Bool
     ) -> [IndexPath]? where Old.Element == MessageRow, New.Element == MessageRow {
         guard new.count > old.count else { return nil }
+        let insertedCount = new.count - old.count
+        let oldRows = Array(old)
+        let newRows = Array(new)
         // Compare ids, not rows: the boundary row changes its grouping flags on every page.
-        if zip(new.prefix(old.count), old).allSatisfy({ $0.id == $1.id }) {
-            return (old.count ..< new.count).map { IndexPath(item: $0, section: 0) }
-        }
-        if wasAtBottom, zip(new.suffix(old.count), old).allSatisfy({ $0.id == $1.id }) {
-            return (0 ..< (new.count - old.count)).map { IndexPath(item: $0, section: 0) }
-        }
-        return nil
+        let start = (0 ..< oldRows.count).first { newRows[$0].id != oldRows[$0].id } ?? oldRows.count
+        guard zip(newRows[(start + insertedCount)...], oldRows[start...]).allSatisfy({ $0.id == $1.id })
+        else { return nil }
+        // Older pages land at the far end: the shift is offscreen and the offset never moves.
+        guard start == oldRows.count || wasAtBottom else { return nil }
+        return (start ..< (start + insertedCount)).map { IndexPath(item: $0, section: 0) }
     }
 }
 
