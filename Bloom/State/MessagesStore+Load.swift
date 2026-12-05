@@ -18,15 +18,21 @@ extension MessagesStore {
         defer { isLoading = false }
 
         await loadCached(backend)
-        await loadLatest(backend)
-        await loadNewer(backend)
-        restoreSeenState()
-        markIncomingAsSeen()
-        // Warm the page above the first screen: the first older page needs a network round trip,
-        // and reaching the top should not wait for it.
+        hasMore = data.count >= 20
+        isLoading = data.isEmpty
         if hasMore {
             Task { await loadOlder() }
         }
+
+        await loadLatest(backend)
+        isLoading = false
+        if hasMore {
+            Task { await loadOlder() }
+        }
+
+        await loadNewer(backend)
+        restoreSeenState()
+        markIncomingAsSeen()
     }
 
     /// Context-menu preview: latest page only, never the stale storage copy and never mark seen.
@@ -48,6 +54,7 @@ extension MessagesStore {
             let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "storage")
             guard !messages.isEmpty else { return }
             replaceData(with: messages)
+            Logger.bloom.info("cached messages loaded: \(messages.count, privacy: .public)")
         } catch {
             Logger.bloom.error("cached messages load failed: \(error, privacy: .public)")
         }
@@ -56,13 +63,15 @@ extension MessagesStore {
     private func loadLatest(_ backend: any BloomAPI) async {
         do {
             let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
-            replaceData(with: messages)
+            mergeData(with: messages)
             hasMore = messages.count >= 20
+            Logger.bloom.info("latest messages loaded: \(messages.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
         } catch {
             if data.isEmpty {
                 loadFailed = true
             }
-            Logger.bloom.error("messages load failed: \(error, privacy: .public)")
+            hasMore = data.count >= 20
+            Logger.bloom.error("messages load failed: \(error, privacy: .public) count \(self.data.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
         }
     }
 
@@ -197,6 +206,7 @@ extension MessagesStore {
 
         isLoadingOlder = true
         defer { isLoadingOlder = false }
+        Logger.bloom.info("load older start: chat \(self.chatID, privacy: .public) before \(oldestID, privacy: .public)")
 
         do {
             let messages = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
@@ -207,6 +217,7 @@ extension MessagesStore {
             if messages.count < 20 || older.isEmpty {
                 hasMore = false
             }
+            Logger.bloom.info("load older done: received \(messages.count, privacy: .public) older \(older.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
             guard !older.isEmpty else { return }
             // The server can return more than a page; insert the newest 20 and leave the rest in
             // the local store, so a page never dumps dozens of rows into the list at once.

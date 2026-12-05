@@ -10,6 +10,7 @@ struct ChatView: View {
     let profileZoom: Namespace.ID
 
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(NetworkMonitor.self) private var networkMonitor
     @Environment(\.scenePhase) private var scenePhase
     @State private var store: MessagesStore?
     @State private var keyboard = KeyboardTracker()
@@ -103,6 +104,16 @@ struct ChatView: View {
                 Task { await bloomManager.closeChat(id: store.chatID) }
             @unknown default:
                 break
+            }
+        }
+        .onChange(of: networkMonitor.isOnline) { _, online in
+            guard online, let store else { return }
+
+            Task {
+                await store.sync()
+                if store.hasMore {
+                    await store.loadOlder()
+                }
             }
         }
         .task {
