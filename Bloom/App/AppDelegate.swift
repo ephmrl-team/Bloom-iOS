@@ -34,7 +34,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         MainActor.assumeIsolated {
-            completionHandler([.banner, .sound, .badge])
+            let options: UNNotificationPresentationOptions =
+                UIApplication.shared.applicationState == .active ? [] : [.banner, .sound, .badge]
+            completionHandler(options)
         }
     }
 
