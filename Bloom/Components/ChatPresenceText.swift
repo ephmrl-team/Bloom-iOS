@@ -18,17 +18,21 @@ struct ChatPresenceText: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            Text(title)
-                .font(.system(.subheadline, design: .rounded, weight: .medium))
-                // The monochrome accent is the text color, so "Online" keeps full contrast
-                // above the secondary instead of blending into it.
-                .foregroundStyle(isOnlineIdle ? accent.color : .secondary)
-                .lineLimit(1)
-                .id(title)
-                .transition(swap)
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let title = title(at: context.date)
+
+            ZStack(alignment: .leading) {
+                Text(title)
+                    .font(.system(.subheadline, design: .rounded, weight: .medium))
+                    // The monochrome accent is the text color, so "Online" keeps full contrast
+                    // above the secondary instead of blending into it.
+                    .foregroundStyle(isOnlineIdle ? accent.color : .secondary)
+                    .lineLimit(1)
+                    .id(title)
+                    .transition(swap)
+            }
+            .animation(.smooth(duration: 0.235), value: title)
         }
-        .animation(.smooth(duration: 0.235), value: title)
     }
 
     private var swap: AnyTransition {
@@ -43,7 +47,7 @@ struct ChatPresenceText: View {
         )
     }
 
-    private var title: String {
+    private func title(at date: Date) -> String {
         if isTyping {
             return String(localized: "typing…")
         }
@@ -53,7 +57,7 @@ struct ChatPresenceText: View {
         guard let lastSeenAt else {
             return String(localized: "Last seen recently")
         }
-        if lastSeenAt > Date.now.addingTimeInterval(-60) {
+        if lastSeenAt > date.addingTimeInterval(-60) {
             return String(localized: "Last seen recently")
         }
         return String(localized: "Last seen \(lastSeenAt.formatted(.relative(presentation: .named)))")
