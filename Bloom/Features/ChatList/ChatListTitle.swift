@@ -47,6 +47,15 @@ enum ChatListTitleState: Equatable {
 struct ChatListTitle: View {
     let state: ChatListTitleState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isSpinning = false
+
+    private var spinAnimation: Animation {
+        isSpinning
+            ? .linear(duration: 1.8).repeatForever(autoreverses: false)
+            : .spring(duration: 0.45, bounce: 0.35)
+    }
+
     var body: some View {
         HStack(spacing: Theme.chatListTitle.spacing) {
             Image("logo")
@@ -55,13 +64,23 @@ struct ChatListTitle: View {
                 .scaledToFit()
                 .frame(width: Theme.chatListTitle.iconSize, height: Theme.chatListTitle.iconSize)
                 .foregroundStyle(state.tint)
+                .rotationEffect(.degrees(isSpinning ? 360 : 0))
+                .animation(spinAnimation, value: isSpinning)
 
             Text(state.title)
                 .font(.system(size: Theme.chatListTitle.fontSize, weight: .bold, design: .rounded))
+                .contentTransition(.numericText())
         }
         .fixedSize()
+        .animation(.smooth(duration: 0.325), value: state)
+        .onAppear { isSpinning = isConnecting }
+        .onChange(of: state) { _, _ in isSpinning = isConnecting }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chatListTitle")
+    }
+
+    private var isConnecting: Bool {
+        state == .connecting && !reduceMotion
     }
 }
 
