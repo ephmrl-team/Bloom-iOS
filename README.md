@@ -58,6 +58,7 @@ Glass, and a thin `NavigationPath` router on top.
 | State | Swift Observation (`@Observable`), injected through `.environment` |
 | Icons | One asset catalog (`Bloom/Assets.xcassets`), template SVGs and the app logo |
 | Blur | `BlurUIKit` / `BlurSwiftUI` variable blur |
+| Skeletons | `Skullet-X` shimmer placeholders for the chat list and messages |
 | Collections | `swift-collections` (`Deque` for message lists) |
 | Mnemonic | `Bip39.swift` (BIP39 validation and entropy handling) |
 | Backend | `BloomRoot.xcframework` — the [`bloom-root`](https://github.com/ephmrl-team/bloom-root) Go SDK, built with `gomobile bind`; **not in this repository** |
@@ -179,9 +180,10 @@ docs/                   reference notes behind AGENTS.md
   recovery key for *Continue with iCloud*, which is stored in a separate
   synchronizable Keychain service (`pw.bloomapp.icloud`) so the account can be
   restored on another device.
-- **There is no biometric lock yet.** No `LocalAuthentication` gate, no
-  `NSFaceIDUsageDescription`. Do not describe the app as Face ID protected until
-  it exists.
+- Showing the recovery phrase again is gated by `LocalAuthentication` with
+  `deviceOwnerAuthentication` (Face ID, or the device passcode as fallback), and
+  `NSFaceIDUsageDescription` is set. The app itself still opens without a
+  biometric check — do not describe it as Face ID locked.
 - Screens that show the recovery phrase are hidden from the app switcher.
 - A local database written by an older build is rebuilt once on launch instead of
   trapping the app in a failing state; the database key in the Keychain is kept.

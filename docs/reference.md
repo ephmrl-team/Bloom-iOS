@@ -125,5 +125,5 @@ verification commands, before/after numbers, or what was not verified.
   license and a note about the data it can access.
 - Do not commit `DerivedData/`, `build/`, `*.xcuserstate`, `xcuserdata/`, `*.xcresult`, signing material or
   `BloomRoot.xcframework`. Commit `Package.resolved` when it changes.
-- Known stale spots: `README.md` used to claim Swift 6.0 and Face ID protection; the code is Swift 5.0 with
-  no biometric gate.
+- Known stale spots: `README.md` used to claim Swift 6.0 and Face ID protection; the code is Swift 5.0, and
+  the recovery phrase is gated by Face ID or the device passcode, not an app-wide biometric lock.
