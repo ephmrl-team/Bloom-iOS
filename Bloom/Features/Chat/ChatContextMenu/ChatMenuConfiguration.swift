@@ -18,7 +18,7 @@ struct ChatMenuConfiguration {
     var rowInset: CGFloat = 10
     var rowContentInset: CGFloat = 12
     var rowFontSize: CGFloat = 17
-    var iconSize: CGFloat = 24
+    var iconSize: CGFloat = 26
     var iconSpacing: CGFloat = 14
     var dividerHeight: CGFloat = Theme.borderWidth.md
     /// Room above and below the rule that separates Delete.

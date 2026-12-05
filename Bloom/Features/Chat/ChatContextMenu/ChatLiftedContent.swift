@@ -44,11 +44,11 @@ private struct ChatBubbleViewRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> ChatBubbleView {
         let view = ChatBubbleView()
-        view.apply(item: item, metrics: metrics, accent: accent)
+        view.apply(item: item, metrics: metrics, accent: accent, glass: false)
         return view
     }
 
     func updateUIView(_ view: ChatBubbleView, context: Context) {
-        view.apply(item: item, metrics: metrics, accent: accent)
+        view.apply(item: item, metrics: metrics, accent: accent, glass: false)
     }
 }

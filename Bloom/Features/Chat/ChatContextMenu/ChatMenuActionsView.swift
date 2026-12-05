@@ -19,7 +19,7 @@ struct ChatMenuActionsView: View {
     @State private var hoveredIndex = 0
 
     private var rows: [ChatMenuAction] {
-        actions.delete == nil ? [.copy, .reply, .forward] : [.copy, .reply, .forward, .delete]
+        actions.rows
     }
 
     var body: some View {
@@ -135,9 +135,9 @@ struct ChatMenuActionsView: View {
 
     private func symbol(for action: ChatMenuAction) -> String {
         switch action {
-        case .copy: "square.and.pencil"
-        case .reply: "chat.bubbles"
-        case .forward: "chevron.right"
+        case .copy: "doc.on.doc"
+        case .reply: "arrowshape.turn.left"
+        case .forward: "arrowshape.turn.right"
         case .delete: "x.mark"
         }
     }

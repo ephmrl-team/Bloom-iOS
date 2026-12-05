@@ -25,7 +25,7 @@ extension ChatMenuLayoutRequest {
             safeArea: model.safeArea,
             configuration: model.configuration,
             isMine: item.me,
-            actionRows: item.me ? 4 : 3,
+            actionRows: model.actions.rows.count,
             scale: scale
         )
     }
@@ -40,7 +40,9 @@ struct ChatMenuLayout: Equatable {
 enum ChatMenuLayoutEngine {
     static func make(_ request: ChatMenuLayoutRequest) -> ChatMenuLayout {
         let limits = Limits(request)
-        let reactionsSize = request.configuration.reactionBarSize(count: request.configuration.reactions.count)
+        // Reactions are paused for now: keep the layout free of their bar.
+        // let reactionsSize = request.configuration.reactionBarSize(count: request.configuration.reactions.count)
+        let reactionsSize = CGSize.zero
         let actionsSize = request.configuration.actionsSize(rows: request.actionRows)
         let content = contentRect(request, reactions: reactionsSize, actions: actionsSize, limits: limits)
         let reactions = rect(

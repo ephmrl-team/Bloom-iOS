@@ -32,7 +32,8 @@ struct ChatMenuControls: View {
         GlassEffectContainer(spacing: config.gap) {
             ZStack(alignment: .topLeading) {
                 plate
-                reactionBar
+                // Reactions are paused for now.
+                // reactionBar
                 actionMenu
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -146,7 +147,9 @@ struct ChatMenuControls: View {
         case .copy:
             model.run(actions.copy)
         case .reply:
-            model.run(actions.reply)
+            if let reply = actions.reply {
+                model.run(reply)
+            }
         case .forward:
             model.run(actions.forward)
         case .delete:
