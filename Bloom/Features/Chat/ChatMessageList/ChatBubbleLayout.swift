@@ -77,7 +77,8 @@ enum ChatBubbleLayout {
     static let quoteChrome: CGFloat = 46
     /// A quote never grows past this, so a long message cannot push the bubble out of the row.
     static let quoteTextLimit: CGFloat = 150
-    static let threadChrome: CGFloat = 62
+    /// Left inset, icon, two 5 pt gaps and right inset of the reply count.
+    static let threadChrome: CGFloat = 60
 
     private static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
     /// Own bubbles leave room for the status pill; incoming bubbles keep the tight inset.

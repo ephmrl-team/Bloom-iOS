@@ -54,11 +54,16 @@ final class ChatThreadBadgeView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         icon.frame = CGRect(x: leading, y: (bounds.height - 13) / 2, width: 13, height: 13)
-        chevron.frame = CGRect(x: bounds.width - trailing - 13, y: (bounds.height - 13) / 2, width: 13, height: 13)
+        chevron.frame = CGRect(
+            x: bounds.width - trailing - 13,
+            y: (bounds.height - 13) / 2 + 0.5,
+            width: 13,
+            height: 13
+        )
         label.frame = CGRect(
             x: icon.frame.maxX + 5,
             y: 0,
-            width: max(0, chevron.frame.minX - 3 - icon.frame.maxX - 5),
+            width: max(0, chevron.frame.minX - 5 - icon.frame.maxX - 5),
             height: bounds.height
         )
     }
