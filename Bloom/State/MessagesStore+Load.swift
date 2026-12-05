@@ -65,13 +65,13 @@ extension MessagesStore {
             let messages = try await backend.messages(chatID: chatID, beforeID: 0, sourceType: "auto")
             mergeData(with: messages)
             hasMore = messages.count >= 20
-            Logger.bloom.info("latest messages loaded: \(messages.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
+            Logger.bloom.info("latest: \(messages.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
         } catch {
             if data.isEmpty {
                 loadFailed = true
             }
             hasMore = data.count >= 20
-            Logger.bloom.error("messages load failed: \(error, privacy: .public) count \(self.data.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
+            Logger.bloom.error("load failed: \(error, privacy: .public) \(self.data.count, privacy: .public)")
         }
     }
 
@@ -206,7 +206,7 @@ extension MessagesStore {
 
         isLoadingOlder = true
         defer { isLoadingOlder = false }
-        Logger.bloom.info("load older start: chat \(self.chatID, privacy: .public) before \(oldestID, privacy: .public)")
+        Logger.bloom.info("load older: chat \(self.chatID, privacy: .public) before \(oldestID, privacy: .public)")
 
         do {
             let messages = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
@@ -217,7 +217,7 @@ extension MessagesStore {
             if messages.count < 20 || older.isEmpty {
                 hasMore = false
             }
-            Logger.bloom.info("load older done: received \(messages.count, privacy: .public) older \(older.count, privacy: .public) hasMore \(self.hasMore, privacy: .public)")
+            Logger.bloom.info("older loaded: \(messages.count, privacy: .public) new \(older.count, privacy: .public)")
             guard !older.isEmpty else { return }
             // The server can return more than a page; insert the newest 20 and leave the rest in
             // the local store, so a page never dumps dozens of rows into the list at once.
