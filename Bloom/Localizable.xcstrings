@@ -1912,6 +1912,22 @@
         }
       }
     },
+    "Scroll to latest message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll to latest message"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К последнему сообщению"
+          }
+        }
+      }
+    },
     "Seamless encryption" : {
       "localizations" : {
         "en" : {

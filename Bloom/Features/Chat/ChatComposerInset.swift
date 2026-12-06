@@ -9,12 +9,13 @@ import SwiftUI
 struct ChatComposerInset: View {
     /// The footer height without the animated paddings: feeding the animated size back into the feed
     /// would re-lay it out on every keyboard frame.
+    let scroll: ChatScrollModel
     let onFooterHeight: (CGFloat) -> Void
 
     @Environment(KeyboardTracker.self) private var keyboard
 
     var body: some View {
-        ChatFooterView()
+        ChatFooterView(scroll: scroll)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 onFooterHeight(height)
             }

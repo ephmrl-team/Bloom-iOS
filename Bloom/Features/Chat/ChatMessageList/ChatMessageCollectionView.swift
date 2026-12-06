@@ -26,6 +26,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let scroll: ChatScrollModel
 
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(ChatContextMenuModel.self) private var contextMenu
@@ -33,8 +34,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> ChatMessageCollectionController {
         let controller = ChatMessageCollectionController()
-        controller.keyboard = keyboard
-        controller.contextMenu = contextMenu
+        attach(controller)
         controller.onLoadOlder = { [weak store] in
             guard let store else { return }
             Task { await store.loadOlder() }
@@ -58,6 +58,15 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             thread?.open(rootID, sources: Self.sources(of: rootID, store: store, controller: controller))
         }
         return controller
+    }
+
+    private func attach(_ controller: ChatMessageCollectionController) {
+        scroll.controller = controller
+        controller.onScrollDistance = { [weak scroll] distance in
+            scroll?.update(distance: distance)
+        }
+        controller.keyboard = keyboard
+        controller.contextMenu = contextMenu
     }
 
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {

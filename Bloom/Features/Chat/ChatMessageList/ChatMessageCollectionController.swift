@@ -75,6 +75,8 @@ final class ChatMessageCollectionController: UIViewController {
     var onDelete: ((MessageItem) -> Void)?
     var onReply: ((MessageItem) -> Void)?
     var onOpenThread: ((Int) -> Void)?
+    /// Distance from the newest message, in points, on every scroll frame.
+    var onScrollDistance: ((CGFloat) -> Void)?
     /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.
     var glassIncoming = false
     /// Thread mode: bare bubbles, no quote above and no reply count below.
@@ -192,6 +194,12 @@ final class ChatMessageCollectionController: UIViewController {
 
     func row(at index: Int) -> MessageRow {
         rows[rows.index(rows.startIndex, offsetBy: index)]
+    }
+
+    /// Returns to the newest message; the feed is inverted, so the bottom is the top inset.
+    func scrollToBottom() {
+        isPinnedToBottom = true
+        collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.contentInset.top), animated: true)
     }
 
     /// The read receipt expands in place; the state lives here so cell reuse cannot reset it.
