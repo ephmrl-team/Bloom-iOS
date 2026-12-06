@@ -146,6 +146,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
             loadOlderIfNeeded()
         }
         updateStickyDay()
+        onScrollDistance?(max(0, scrollView.contentOffset.y + scrollView.contentInset.top))
         if collectionView.isDragging || collectionView.isDecelerating {
             isPinnedToBottom = scrollView.contentOffset.y <= -scrollView.contentInset.top + 4
             showStickyDay()

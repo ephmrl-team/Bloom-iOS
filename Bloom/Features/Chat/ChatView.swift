@@ -21,6 +21,7 @@ struct ChatView: View {
     @State private var toolbarIdealWidth: CGFloat = 0
     @State private var topInset: CGFloat = 0
     @State private var composerHeight: CGFloat = 0
+    @State private var scroll = ChatScrollModel()
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     private var chat: ChatResponse? {
@@ -105,9 +106,7 @@ struct ChatView: View {
                 guard let chatID, chatID > 0 else { return }
                 Task { await bloomManager.openChat(id: chatID) }
             }
-            .onChange(of: peerIsTyping) { _, typing in
-                store?.setPeerTyping(typing)
-            }
+            .onChange(of: peerIsTyping) { _, typing in store?.setPeerTyping(typing) }
             .onChange(of: thread.parentID) { _, id in
                 store?.threadRootID = id
                 if id == nil {
@@ -196,7 +195,7 @@ struct ChatView: View {
                 ChatThreadOverlay(store: store, accent: accent, topInset: topInset, composerHeight: composerHeight)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatComposerInset { composerHeight = $0 }
+                ChatComposerInset(scroll: scroll) { composerHeight = $0 }
                     .disabled(store.data.isEmpty && (store.isLoading || store.loadFailed))
             }
             .ignoresSafeArea(.container, edges: .bottom)
@@ -212,7 +211,8 @@ struct ChatView: View {
                 store: store,
                 accent: accent,
                 topInset: topInset,
-                composerHeight: composerHeight
+                composerHeight: composerHeight,
+                scroll: scroll
             )
             .ignoresSafeArea()
             .accessibilityIdentifier("chatMessageList")

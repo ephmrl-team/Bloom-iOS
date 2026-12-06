@@ -11,6 +11,8 @@ struct ChatFooterView: View {
     /// One height for the bar and the send circle: the glass morph needs both to line up.
     private static let controlSize = ChatFooterSendView.size
 
+    let scroll: ChatScrollModel
+
     @State private var text: String = ""
     @State private var inputBarHeight: CGFloat = Self.controlSize
     @State private var isRecordingLocked: Bool = false
@@ -48,9 +50,15 @@ struct ChatFooterView: View {
                     .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                ChatScrollButton(scroll: scroll, namespace: inputNS)
+                    .offset(y: -(Self.controlSize + Theme.spacing.md))
+            }
             .frame(maxWidth: .infinity)
         }
         .animation(.smooth(duration: 0.235), value: hasText)
+        // The container owns the animation: the glass morph is driven by it, not by the button.
+        .animation(reduceMotion ? nil : ChatScrollButton.morph, value: scroll.isScrolledUp)
         .onChange(of: keyboard.focusResets) { focused = false }
         .onChange(of: keyboard.focusRestores) { focused = true }
         .onChange(of: text) { updateTyping() }
@@ -134,7 +142,7 @@ struct ChatFooterView: View {
 }
 
 #Preview {
-    ChatFooterView()
+    ChatFooterView(scroll: ChatScrollModel())
         .environment(MessagesStore())
         .environment(KeyboardTracker())
         .padding(.vertical, KeyboardTracker.hiddenPadding)

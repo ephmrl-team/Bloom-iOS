@@ -22,6 +22,7 @@ final class ChatDayPillView: UIView {
     private let model = ChatDayPillModel()
     private let hosting: UIHostingController<ChatDayPillContent>
     private var visibilityTask: Task<Void, Never>?
+    private var cachedWidth: CGFloat = 0
 
     init() {
         hosting = UIHostingController(rootView: ChatDayPillContent(model: model))
@@ -48,8 +49,11 @@ final class ChatDayPillView: UIView {
     /// Returns the width the capsule needs for `title`.
     @discardableResult
     func configure(title: String, animated: Bool = false) -> CGFloat {
+        // Called on every scroll frame with the same title: measuring the text again each time
+        // is wasted work, so the width is cached until the title changes.
+        guard title != model.title else { return cachedWidth }
         let width = Self.width(for: title)
-        guard title != model.title else { return width }
+        cachedWidth = width
         if animated {
             withAnimation(.smooth(duration: 0.32)) {
                 model.title = title
