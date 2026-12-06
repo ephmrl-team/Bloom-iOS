@@ -108,6 +108,7 @@ struct ChatView: View {
                 store?.setPeerTyping(typing)
             }
             .onChange(of: thread.parentID) { _, id in
+                store?.threadRootID = id
                 if id == nil {
                     store?.cancelReply()
                 } else if store?.replyTarget != nil {

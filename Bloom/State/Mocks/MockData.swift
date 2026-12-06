@@ -137,13 +137,32 @@
         }
 
         private static func seededReplies(_ messages: [DecryptedMessageWithReply]) -> [DecryptedMessageWithReply] {
-            let parent = messages[messages.count - 8].message
-            return messages.enumerated().map { index, item in
-                guard index >= messages.count - 3 else { return item }
-                var reply = item
-                reply.replyTo = parent
-                return reply
+            guard messages.count >= 8 else { return messages }
+            var result = messages
+            let parentIndex = messages.count - 8
+            let parent = result[parentIndex].message
+            let firstReplyIndex = messages.count - 3
+            let secondReplyIndex = messages.count - 2
+            let lastReplyIndex = messages.count - 1
+
+            // Two replies to the root and one reply to a reply, all in the same flat thread.
+            for index in [firstReplyIndex, secondReplyIndex] {
+                result[index].replyTo = parent
+                result[index].message.threadRootId = parent.id
             }
+            result[lastReplyIndex].replyTo = result[secondReplyIndex].message
+            result[lastReplyIndex].message.threadRootId = parent.id
+
+            let thread = MessageThreadInfo(
+                rootId: parent.id,
+                replyCount: 3,
+                lastReplyId: result[lastReplyIndex].id
+            )
+            result[parentIndex].message.thread = thread
+            for index in [firstReplyIndex, secondReplyIndex, lastReplyIndex] {
+                result[index].message.thread = thread
+            }
+            return result
         }
 
         private static func encoder() -> JSONEncoder {

@@ -94,9 +94,9 @@ extension MessagesStore {
     }
 
     private func replaceData(with messages: [DecryptedMessageWithReply]) {
-        var renderIDs: [Int: UUID] = [:]
+        var existing: [Int: MessageItem] = [:]
         for item in data where item.id > 0 {
-            renderIDs[item.id] = item.renderID
+            existing[item.id] = item
         }
 
         let typing = typingPlaceholder(for: messages)
@@ -104,10 +104,14 @@ extension MessagesStore {
         let confirmed = messages
             .sorted { $0.id < $1.id }
             .map { message in
-                MessageItem(
+                let previous = existing[message.id]
+                return MessageItem(
                     message,
                     currentUserID: currentUserID,
-                    renderID: renderIDs[message.id] ?? UUID()
+                    renderID: previous?.renderID ?? UUID(),
+                    fallbackReplyToID: previous?.replyToID,
+                    fallbackReplyPreview: previous?.replyPreview,
+                    fallbackThreadRootID: previous?.threadRootID
                 )
             }
         replaceAll(confirmed + pending + (typing.map { [$0] } ?? []))
@@ -157,10 +161,14 @@ extension MessagesStore {
         var addedIncoming = false
         for message in messages.sorted(by: { $0.id < $1.id }) {
             if let index = items.firstIndex(where: { $0.id == message.id }) {
+                let previous = items[index]
                 items[index] = MessageItem(
                     message,
                     currentUserID: currentUserID,
-                    renderID: items[index].renderID
+                    renderID: previous.renderID,
+                    fallbackReplyToID: previous.replyToID,
+                    fallbackReplyPreview: previous.replyPreview,
+                    fallbackThreadRootID: previous.threadRootID
                 )
             } else {
                 items.append(MessageItem(message, currentUserID: currentUserID))

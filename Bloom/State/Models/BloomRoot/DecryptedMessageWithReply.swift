@@ -18,6 +18,14 @@ struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
         message.clientMessageId
     }
 
+    var threadRootId: Int? {
+        message.threadRootId
+    }
+
+    var thread: MessageThreadInfo? {
+        message.thread
+    }
+
     var content: String {
         message.content
     }

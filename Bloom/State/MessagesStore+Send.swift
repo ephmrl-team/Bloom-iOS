@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import DequeModule
 import Foundation
 import OSLog
 
@@ -16,14 +17,19 @@ extension MessagesStore {
         nextPendingID -= 1
         let target = replyTarget
         replyTarget = nil
+        // A reply joins the target's flat thread. Typing in an open thread without a target
+        // answers the thread root, so the message lands in the thread that is already open.
+        let rootID = target?.threadRootID ?? target?.id ?? threadRootID
+        let replyToID = target?.id ?? threadRootID
         let item = MessageItem(
             id: pendingID,
             clientMessageId: UUID().uuidString,
             content: body,
             date: Self.formatted(.now),
             me: true,
-            replyToID: target?.id,
-            replyPreview: target?.content
+            replyToID: replyToID,
+            replyPreview: target?.content,
+            threadRootID: rootID
         )
         markAppearing(item.renderID)
         appendItem(item)
@@ -65,9 +71,25 @@ extension MessagesStore {
 
     private func resolvePending(_ item: MessageItem, message: DecryptedMessageWithReply) {
         guard let index = data.firstIndex(where: { $0.id == item.id }) else { return }
-        guard !data.contains(where: { $0.id == message.id }) else {
+        // The WebSocket echo can land before this HTTP response. It is already in `data`, but it
+        // was built without the pending fallbacks. Merge those in instead of dropping the pending:
+        // otherwise a reply can lose its thread root and vanish from the open thread.
+        if let existingIndex = data.firstIndex(where: { $0.id == message.id }) {
+            let existing = data[existingIndex]
+            replaceItem(
+                at: existingIndex,
+                with: MessageItem(
+                    message,
+                    currentUserID: currentUserID,
+                    renderID: existing.renderID,
+                    fallbackReplyToID: item.replyToID,
+                    fallbackReplyPreview: item.replyPreview,
+                    fallbackThreadRootID: item.threadRootID
+                )
+            )
             clearAppearing(item.renderID)
             removeItem(at: index)
+            noteSeen(message)
             return
         }
         replaceItem(
@@ -77,7 +99,8 @@ extension MessagesStore {
                 currentUserID: currentUserID,
                 renderID: item.renderID,
                 fallbackReplyToID: item.replyToID,
-                fallbackReplyPreview: item.replyPreview
+                fallbackReplyPreview: item.replyPreview,
+                fallbackThreadRootID: item.threadRootID
             )
         )
         noteSeen(message)

@@ -145,7 +145,7 @@ struct BloomManagerTests {
         _ = await manager.loginUser(recoveryKey: "key")
         api.onChatsUpdate?(try Fixtures.chatsJSON([1]))
 
-        manager.logout()
+        await manager.logout()
 
         #expect(manager.currentUser == nil)
         #expect(manager.conversations.isEmpty)

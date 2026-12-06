@@ -24,13 +24,13 @@ extension ChatMessageCell {
     }
 
     @objc func handleQuoteTap() {
-        guard let parentID = item?.replyToID else { return }
-        onOpenThread?(parentID)
+        guard let item, item.replyToID != nil else { return }
+        onOpenThread?(item.threadID)
     }
 
     @objc func handleThreadTap() {
         guard let item, !item.isTyping else { return }
-        onOpenThread?(item.id)
+        onOpenThread?(item.threadID)
     }
 
     /// The typing row is about to leave the feed: fall it back out before the batch collapses the row.

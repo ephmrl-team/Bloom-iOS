@@ -74,16 +74,19 @@
             try failIfNeeded()
 
             var stored = messages(for: chatID)
+            let replyTo = stored.first { $0.message.id == replyToID }?.message
+            let threadRootID = replyTo.map { $0.threadRootId ?? $0.id }
             let message = DecryptedMessageWithReply(
                 message: DecryptedMessage(
                     id: (stored.last?.id ?? 0) + 1,
                     clientMessageId: clientMessageID,
+                    threadRootId: threadRootID,
                     content: content,
                     authorId: MockData.me.id,
                     timestamp: Int64(Date().timeIntervalSince1970 * 1000),
                     createdAt: .now
                 ),
-                replyTo: stored.first { $0.message.id == replyToID }?.message
+                replyTo: replyTo
             )
             stored.append(message)
             messagesByChat[chatID] = stored

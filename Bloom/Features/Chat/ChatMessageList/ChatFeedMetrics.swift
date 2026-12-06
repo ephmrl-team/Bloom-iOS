@@ -46,7 +46,9 @@ struct ChatFeedMetrics {
     ) -> Row {
         var replyCount = 0
         if case let .message(item, _, _) = row, showsReplyChrome {
-            replyCount = counts[item.id] ?? 0
+            let loaded = counts[item.id] ?? 0
+            // The server knows about replies outside the loaded window; only roots show the badge.
+            replyCount = item.threadRootID == nil ? max(loaded, item.threadReplyCount ?? 0) : loaded
         }
         let fingerprint = Self.fingerprint(of: row, afterDay: afterDay, replyCount: replyCount)
         if let cached = cache[row.id], cached.fingerprint == fingerprint {
@@ -63,8 +65,8 @@ struct ChatFeedMetrics {
     private static func replyCounts(in rows: some Sequence<MessageRow>) -> [Int: Int] {
         var counts: [Int: Int] = [:]
         for case let .message(item, _, _) in rows {
-            if let parent = item.replyToID {
-                counts[parent, default: 0] += 1
+            if item.replyToID != nil {
+                counts[item.threadID, default: 0] += 1
             }
         }
         return counts
@@ -129,6 +131,7 @@ struct ChatFeedMetrics {
             hasher.combine(item.isTyping)
             hasher.combine(isGroupStart)
             hasher.combine(item.replyPreview)
+            hasher.combine(item.threadReplyCount)
             hasher.combine(replyCount)
         }
         return hasher.finalize()

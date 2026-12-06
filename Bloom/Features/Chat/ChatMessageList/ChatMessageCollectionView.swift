@@ -46,11 +46,18 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             store?.removeItems { $0.id == item.id }
         }
         controller.onReply = { [weak store, weak thread, weak controller] item in
-            store?.beginReply(item)
-            thread?.open(item.id, sources: Self.sources(of: item.id, store: store, controller: controller))
+            guard let store else { return }
+            store.beginReply(item)
+            // Replying to a reply joins its root thread instead of opening a new one.
+            let rootID = item.threadID
+            guard thread?.parentID == nil else { return }
+            store.threadRootID = rootID
+            thread?.open(rootID, sources: Self.sources(of: rootID, store: store, controller: controller))
         }
         controller.onOpenThread = { [weak store, weak thread, weak controller] id in
-            thread?.open(id, sources: Self.sources(of: id, store: store, controller: controller))
+            let rootID = store?.data.first { $0.id == id }?.threadID ?? id
+            store?.threadRootID = rootID
+            thread?.open(rootID, sources: Self.sources(of: rootID, store: store, controller: controller))
         }
         return controller
     }
@@ -81,7 +88,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller: ChatMessageCollectionController?
     ) -> [Int: CGRect] {
         guard let store else { return [:] }
-        let ids = Set([parentID] + store.data.filter { $0.replyToID == parentID }.map(\.id))
+        let ids = Set([parentID] + store.data.filter { $0.threadID == parentID }.map(\.id))
         return (controller?.visibleBubbleFrames ?? [:]).filter { ids.contains($0.key) }
     }
 }

@@ -16,6 +16,8 @@ struct ChatThreadList: UIViewControllerRepresentable {
     let keyboard: KeyboardTracker
     /// Window frames of the same bubbles in the feed, so the thread's copies fly out of them.
     let sources: [Int: CGRect]
+    /// Reply to a bubble without leaving the thread; the shared composer stays open.
+    let onReply: (MessageItem) -> Void
     let onClose: () -> Void
 
     @Environment(ChatContextMenuModel.self) private var contextMenu
@@ -34,6 +36,10 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
         controller.transferSources = sources
+        controller.onReply = { item in
+            onReply(item)
+            keyboard.focusComposer()
+        }
         context.coordinator.collectionView = controller.collectionView
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
         tap.cancelsTouchesInView = false
@@ -46,6 +52,10 @@ struct ChatThreadList: UIViewControllerRepresentable {
         context.coordinator.onClose = onClose
         controller.contextMenu = contextMenu
         controller.transferSources = sources
+        controller.onReply = { item in
+            onReply(item)
+            keyboard.focusComposer()
+        }
         controller.update(ChatFeedUpdate(
             rows: MessageGrouping.rows(from: items),
             appearing: [],

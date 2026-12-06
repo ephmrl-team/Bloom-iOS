@@ -39,6 +39,8 @@ final class MessagesStore {
     var typingRemovalTask: Task<Void, Never>?
     /// The message the composer is answering; cleared on send or cancel.
     var replyTarget: MessageItem?
+    /// The root of the thread currently open over the feed; nil while the feed is showing.
+    var threadRootID: Int?
     static let typingItemID = Int.min
 
     init(
@@ -86,8 +88,9 @@ final class MessagesStore {
     }
 
     private func resolveOwnEcho(_ message: DecryptedMessageWithReply) -> Bool {
-        guard message.authorId == currentUserID,
-              let clientMessageId = message.clientMessageId,
+        // Match by client id alone: the pending row is ours, and a server echo carrying its
+        // client id is that same send even if the author id is missing or mapped differently.
+        guard let clientMessageId = message.clientMessageId,
               let index = data.firstIndex(where: {
                   $0.clientMessageId == clientMessageId && $0.id < 0
               })
@@ -103,7 +106,8 @@ final class MessagesStore {
                 currentUserID: currentUserID,
                 renderID: renderID,
                 fallbackReplyToID: pending.replyToID,
-                fallbackReplyPreview: pending.replyPreview
+                fallbackReplyPreview: pending.replyPreview,
+                fallbackThreadRootID: pending.threadRootID
             )
         )
         noteSeen(message)
@@ -164,12 +168,12 @@ final class MessagesStore {
             return
         }
         data.append(item)
-        MessageGrouping.append(item, to: &rows)
+        rebuildRows()
     }
 
     func prependItems(_ items: [MessageItem]) {
         data.prepend(contentsOf: items)
-        MessageGrouping.prepend(items, to: &rows)
+        rebuildRows()
     }
 
     func removeItem(at index: Int) {
@@ -198,7 +202,37 @@ final class MessagesStore {
     }
 
     func rebuildRows() {
+        resolveThreadRoots()
         rows = MessageGrouping.rows(from: data)
+    }
+
+    /// The server stores threads flat, but older rows may not carry `thread_root_id`.
+    /// Walk their `reply_to` chain to the loaded root so replying joins the real thread.
+    private func resolveThreadRoots() {
+        guard data.contains(where: { $0.id > 0 && $0.threadRootID == nil && $0.replyToID != nil }) else { return }
+        var byID: [Int: MessageItem] = [:]
+        for item in data where item.id > 0 { byID[item.id] = item }
+        var roots: [Int: Int] = [:]
+        func root(for id: Int, path: inout Set<Int>) -> Int? {
+            if let cached = roots[id] { return cached }
+            guard let item = byID[id] else { return nil }
+            if let root = item.threadRootID { roots[id] = root; return root }
+            guard let parentID = item.replyToID, parentID != id, path.insert(id).inserted
+            else { roots[id] = id; return id }
+            guard let root = root(for: parentID, path: &path) else { return nil }
+            roots[id] = root
+            return root
+        }
+        var items = Array(data)
+        var changed = false
+        for index in items.indices where items[index].id > 0 {
+            var path = Set<Int>()
+            guard let root = root(for: items[index].id, path: &path), root != items[index].id,
+                  items[index].threadRootID != root else { continue }
+            items[index] = items[index].withThreadRootID(root)
+            changed = true
+        }
+        if changed { data = Deque(items) }
     }
 
     nonisolated static func formatted(_ date: Date) -> String {

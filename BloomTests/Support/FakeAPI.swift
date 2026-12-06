@@ -37,7 +37,7 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStartCount = 0
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
-    private(set) var sentMessages: [(chatID: Int, content: String)] = []
+    private(set) var sentMessages: [(chatID: Int, content: String, replyToID: Int)] = []
     private(set) var seenMessages: [(chatID: Int, messageIDs: [Int])] = []
     private(set) var loginKeys: [String] = []
     private(set) var searchQueries: [String] = []
@@ -77,8 +77,13 @@ final class FakeAPI: BloomAPI {
         seenMessages.append((chatID, messageIDs))
     }
 
-    func sendMessage(chatID: Int, content: String, clientMessageID: String) async throws -> DecryptedMessageWithReply {
-        sentMessages.append((chatID, content))
+    func sendMessage(
+        chatID: Int,
+        content: String,
+        clientMessageID: String,
+        replyToID: Int
+    ) async throws -> DecryptedMessageWithReply {
+        sentMessages.append((chatID, content, replyToID))
         guard let sendResult else { throw StubError() }
         return try sendResult.get()
     }
@@ -116,6 +121,10 @@ final class FakeAPI: BloomAPI {
         savedKey = nil
         restoreData = nil
     }
+
+    func registerPushToken(token _: String, environment _: String) async throws {}
+    func unregisterPushToken(token _: String) async throws {}
+    func freeMemory() {}
 
     func startSync() { syncStartCount += 1 }
     func stopSync() { syncStopCount += 1 }

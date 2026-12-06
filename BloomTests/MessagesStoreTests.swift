@@ -127,6 +127,84 @@ struct MessagesStoreTests {
         #expect(store.loadFailed == false)
     }
 
+    @Test("Keeps a reply in its thread when the echo arrives before the send response")
+    func mergesEchoBeforeSendResponse() async {
+        let api = FakeAPI()
+        let echo = DecryptedMessageWithReply(
+            message: DecryptedMessage(
+                id: 42,
+                chatId: 1,
+                content: "hi",
+                authorId: "user_me",
+                timestamp: 1_700_000_042,
+                createdAt: Date(timeIntervalSince1970: 1_700_000_042)
+            )
+        )
+        api.sendResult = .success(echo)
+        let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
+        let target = MessageItem(id: 7, content: "parent", date: "", me: false)
+        store.replaceAll([target])
+        store.beginReply(target)
+
+        store.send("hi")
+        store.receive(echo)
+
+        let merged = await Self.eventually { store.data.map(\.id) == [7, 42] }
+        #expect(merged)
+        #expect(store.data.last?.threadRootID == 7)
+        #expect(store.data.last?.replyToID == 7)
+        #expect(store.data.last?.replyPreview == "parent")
+        #expect(api.sentMessages.first?.replyToID == 7)
+    }
+
+    @Test("Keeps local reply metadata when a load response omits it")
+    func loadKeepsLocalReplyMetadata() async {
+        let api = FakeAPI()
+        api.messagesResult = .success([
+            DecryptedMessageWithReply(
+                message: DecryptedMessage(
+                    id: 42,
+                    chatId: 1,
+                    content: "hi",
+                    authorId: "user_me",
+                    timestamp: 1_700_000_042,
+                    createdAt: Date(timeIntervalSince1970: 1_700_000_042)
+                )
+            )
+        ])
+        let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
+        store.replaceAll([
+            MessageItem(
+                id: 42,
+                content: "hi",
+                date: "",
+                me: true,
+                replyToID: 7,
+                replyPreview: "parent",
+                threadRootID: 7
+            )
+        ])
+
+        await store.load()
+
+        #expect(store.data.count == 1)
+        #expect(store.data.first?.threadRootID == 7)
+        #expect(store.data.first?.replyToID == 7)
+        #expect(store.data.first?.replyPreview == "parent")
+    }
+
+    @Test("Infers a missing thread root from the reply chain")
+    func infersThreadRootFromReplyChain() {
+        let store = MessagesStore()
+        let root = MessageItem(id: 7, content: "root", date: "", me: false)
+        let reply = MessageItem(id: 8, content: "reply", date: "", me: false, replyToID: 7)
+
+        store.replaceAll([root, reply])
+
+        #expect(store.data.last?.threadRootID == 7)
+        #expect(store.data.last?.threadID == 7)
+    }
+
     @Test("Keeps the grouped rows in sync with the messages")
     func rebuildsRows() async throws {
         let api = FakeAPI()

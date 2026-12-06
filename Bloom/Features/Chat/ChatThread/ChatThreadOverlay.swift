@@ -27,6 +27,7 @@ struct ChatThreadOverlay: View {
                     composerHeight: composerHeight,
                     keyboard: keyboard,
                     sources: thread.sources,
+                    onReply: { store.beginReply($0) },
                     onClose: { thread.close() }
                 )
                 .ignoresSafeArea()
@@ -39,7 +40,8 @@ struct ChatThreadOverlay: View {
 
     private func items(parentID: Int) -> [MessageItem] {
         let parent = store.data.first { $0.id == parentID }
-        let replies = store.data.filter { $0.replyToID == parentID && !$0.isTyping }
+        // The server stores threads flat: every reply points at the root, even a reply to a reply.
+        let replies = store.data.filter { $0.threadID == parentID && $0.id != parentID && !$0.isTyping }
         return (parent.map { [$0] } ?? []) + replies
     }
 }
