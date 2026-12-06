@@ -65,7 +65,6 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
-        controller.ignoresKeyboard = thread.parentID != nil
         controller.update(ChatFeedUpdate(
             rows: store.rows,
             appearing: store.appearingMessageIDs,
