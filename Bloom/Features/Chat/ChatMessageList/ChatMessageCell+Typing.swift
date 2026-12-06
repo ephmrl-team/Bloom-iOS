@@ -28,7 +28,7 @@ extension ChatMessageCell {
         showsStatus = false
         // Prepared before the cell is in the hierarchy: an animator started in `willDisplay`
         // does not run yet and snaps straight to the final frame.
-        if let renderID, state.appearing.contains(renderID), !isAppearing {
+        if let renderID, state.appearing.contains(renderID), !isAppearing, window == nil {
             isAppearing = true
             typingBubble.alpha = 0
             typingBubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
@@ -59,7 +59,9 @@ extension ChatMessageCell {
         }
         if previous.wasTyping {
             morphFromTyping(from: previous.frame)
-        } else if !isTypingMorphing, let renderID, state.appearing.contains(renderID) {
+        } else if !isTypingMorphing, let renderID, state.appearing.contains(renderID), window == nil {
+            // A visible cell is already revealing (or has finished); preparing it again would
+            // leave it transparent with no `willDisplay` to start the animation.
             prepareAppearance()
         }
         applyStatus(item: item, metrics: metrics, state: state)
