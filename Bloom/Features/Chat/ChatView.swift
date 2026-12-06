@@ -11,6 +11,7 @@ struct ChatView: View {
 
     @Environment(BloomManager.self) private var bloomManager
     @Environment(NetworkMonitor.self) private var networkMonitor
+    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var store: MessagesStore?
@@ -163,7 +164,8 @@ struct ChatView: View {
             idealWidth: toolbarIdealWidth,
             profileZoom: profileZoom,
             threadOpen: threadOpen,
-            onThreadClose: { thread.close() }
+            onThreadClose: { thread.close() },
+            onExport: { router.presentModal(.chatExport) }
         )
     }
 

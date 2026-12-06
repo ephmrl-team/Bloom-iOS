@@ -13,6 +13,7 @@ struct ChatViewToolbar: ToolbarContent {
     let profileZoom: Namespace.ID
     let threadOpen: Bool
     let onThreadClose: () -> Void
+    let onExport: () -> Void
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
@@ -36,7 +37,11 @@ struct ChatViewToolbar: ToolbarContent {
                     .accessibilityLabel("Close")
                     .accessibilityIdentifier("chatOptionsButton")
                 } else {
-                    Button {} label: {
+                    Menu {
+                        Button(action: onExport) {
+                            Label("Export chat", image: "chat.bubble.badge.arrow")
+                        }
+                    } label: {
                         Image(systemName: "ellipsis")
                             .font(.headline)
                     }

@@ -20,6 +20,7 @@ enum Route: Hashable, Identifiable {
 enum ModalRoute: Hashable, Identifiable {
     case newMessage
     case mnemonicQuiz(String)
+    case chatExport
 
     var id: Self {
         self
