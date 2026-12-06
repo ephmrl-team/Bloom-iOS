@@ -76,13 +76,13 @@ extension ChatMessageCell {
     private func statusGeometry(metrics: ChatBubbleMetrics) -> ChatStatusGeometry {
         // An emoji bubble has no corner of its own: its time pill sits in the bottom-right. Put the
         // receipt beside it at the bottom instead of above it, where a tall emoji leaves it mid-height.
-        // A thread badge sits under the bubble's corner: the receipt hangs off the badge instead.
-        let threadDrop = metrics.threadSize.map { $0.height + ChatBubbleLayout.threadGap } ?? 0
+        // The receipt hangs off the bubble's corner, never the reply badge: the badge grows the row and
+        // the bubble rises, so an extra offset here would pin the pill in place while the bubble moves.
         let corner = metrics.emoji
             ? CGPoint(x: bubbleFrame.minX + metrics.timeFrame.minX - 2, y: bubbleFrame.maxY - 2)
             : CGPoint(
                 x: bubbleFrame.maxX + ChatBubbleLayout.statusPillOffset,
-                y: bubbleFrame.maxY + threadDrop + ChatBubbleLayout.statusPillOffset
+                y: bubbleFrame.maxY + ChatBubbleLayout.statusPillOffset
             )
         guard metrics.emoji else { return ChatStatusGeometry(corner: corner, badgeHeight: nil, morphOffset: .zero) }
         let badgeHeight = metrics.timeFrame.height
