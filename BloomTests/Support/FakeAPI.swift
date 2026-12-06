@@ -8,6 +8,12 @@ import Foundation
 
 struct StubError: Error {}
 
+struct SentMessage {
+    let chatID: Int
+    let content: String
+    let replyToID: Int
+}
+
 @MainActor
 final class FakeAPI: BloomAPI {
     var onChatsUpdate: (@MainActor (Data) -> Void)?
@@ -38,7 +44,7 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStartCount = 0
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
-    private(set) var sentMessages: [(chatID: Int, content: String, replyToID: Int)] = []
+    private(set) var sentMessages: [SentMessage] = []
     private(set) var threadRequests: [(chatID: Int, messageID: Int, beforeID: Int, afterID: Int, count: Int)] = []
     private(set) var seenMessages: [(chatID: Int, messageIDs: [Int])] = []
     private(set) var loginKeys: [String] = []
@@ -97,7 +103,7 @@ final class FakeAPI: BloomAPI {
         clientMessageID: String,
         replyToID: Int
     ) async throws -> DecryptedMessageWithReply {
-        sentMessages.append((chatID, content, replyToID))
+        sentMessages.append(SentMessage(chatID: chatID, content: content, replyToID: replyToID))
         guard let sendResult else { throw StubError() }
         return try sendResult.get()
     }

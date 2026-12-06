@@ -202,7 +202,7 @@ final class MessagesStore {
     private func resolveThreadRoots() {
         guard data.contains(where: { $0.id > 0 && $0.replyToID != nil }) else { return }
         var byID: [Int: MessageItem] = [:]
-        for item in data where item.id > 0 { byID[item.id] = item }
+        data.lazy.filter { $0.id > 0 }.forEach { byID[$0.id] = $0 }
         var roots: [Int: Int] = [:]
         func root(for id: Int, path: inout Set<Int>) -> Int? {
             if let cached = roots[id] { return cached }

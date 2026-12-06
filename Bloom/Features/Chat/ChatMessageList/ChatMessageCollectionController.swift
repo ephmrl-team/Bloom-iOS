@@ -49,7 +49,7 @@ final class ChatMessageCollectionController: UIViewController {
     var topInset: CGFloat = 0
     private var composerHeight: CGFloat = 0
     /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
-    private var bottomInset: CGFloat {
+    var bottomInset: CGFloat {
         let keyboardHeight = keyboard?.visibleHeight ?? 0
         return composerHeight
             + Theme.spacing.md
@@ -58,6 +58,9 @@ final class ChatMessageCollectionController: UIViewController {
     }
 
     var hasPositioned = false
+    /// The feed follows the composer and the keyboard while the reader stays on the newest
+    /// message. Tracked from the drag, because the offset lags mid-animation during a resize.
+    var isPinnedToBottom = true
     /// Insert animations in flight; re-laying out during one snaps the shift.
     var insertDepth = 0
     var needsRelayout = false
@@ -78,9 +81,6 @@ final class ChatMessageCollectionController: UIViewController {
     var hidesReplyChrome = false {
         didSet { feed.showsReplyChrome = !hidesReplyChrome }
     }
-
-    /// A thread is open on top: its own list owns the keyboard, so the feed underneath stays put.
-    var ignoresKeyboard = false
 
     weak var keyboard: KeyboardTracker? {
         didSet {
@@ -182,6 +182,7 @@ final class ChatMessageCollectionController: UIViewController {
         //     actions.delete = { [weak self] in self?.onDelete?(item) }
         // }
         contextMenu?.present(item: item, anchor: rect, actions: actions)
+        contextMenu?.anchorProvider = { [weak self] item in self?.visibleBubbleFrames[item.id] }
     }
 
     func loadOlderIfNeeded() {
@@ -212,37 +213,5 @@ final class ChatMessageCollectionController: UIViewController {
         collectionView.visibleCells
             .compactMap { $0 as? ChatMessageCell }
             .first { $0.renderID == renderID }
-    }
-}
-
-private extension ChatMessageCollectionController {
-    /// Keeps the last message on the composer's edge: the keyboard moves the inset and the offset
-    /// together, and the menu hands the keyboard's room to the content instead.
-    /// `animated` is true only for a keyboard frame; a growing composer is tracked per frame.
-    func applyInsets(animated: Bool) {
-        guard !ignoresKeyboard else { return }
-        let hold = keyboard?.frozenPadding(viewportBottom: viewportBottom - bottomInset) ?? 0
-        let inset = UIEdgeInsets(top: bottomInset + hold, left: 0, bottom: topInset, right: 0)
-        guard collectionView.contentInset != inset else { return }
-        let oldTop = collectionView.contentInset.top
-        let atBottom = !hasPositioned || collectionView.contentOffset.y <= -oldTop + 4
-        collectionView.contentInset = inset
-        collectionView.scrollIndicatorInsets = inset
-        guard hasPositioned, atBottom else { return }
-        let target = CGPoint(x: 0, y: -inset.top)
-        if animated, let keyboard {
-            // Same duration and curve as the keyboard, so the last message stays on its edge.
-            keyboard.animateWithKeyboard { [weak self] in
-                self?.collectionView.contentOffset = target
-            }
-        } else if collectionView.isTracking || collectionView.isDecelerating {
-            collectionView.contentOffset = target
-        } else {
-            // A growing composer changes the inset in one layout pass; move the last message with
-            // the same 0.2 s the composer's height animates over instead of jumping.
-            UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
-                self.collectionView.contentOffset = target
-            }
-        }
     }
 }

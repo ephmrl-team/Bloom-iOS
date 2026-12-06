@@ -64,10 +64,8 @@ struct ChatFeedMetrics {
 
     private static func replyCounts(in rows: some Sequence<MessageRow>) -> [Int: Int] {
         var counts: [Int: Int] = [:]
-        for case let .message(item, _, _) in rows {
-            if item.replyToID != nil {
-                counts[item.threadID, default: 0] += 1
-            }
+        for case let .message(item, _, _) in rows where item.replyToID != nil {
+            counts[item.threadID, default: 0] += 1
         }
         return counts
     }
