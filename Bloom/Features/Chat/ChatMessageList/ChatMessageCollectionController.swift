@@ -197,8 +197,12 @@ final class ChatMessageCollectionController: UIViewController {
     }
 
     /// Returns to the newest message; the feed is inverted, so the bottom is the top inset.
+    /// A tap can land while the feed is still moving: stop the glide or deceleration first,
+    /// otherwise it keeps writing the offset and fights the new animated scroll.
     func scrollToBottom() {
         isPinnedToBottom = true
+        flight.cancel()
+        collectionView.setContentOffset(collectionView.contentOffset, animated: false)
         collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.contentInset.top), animated: true)
     }
 
