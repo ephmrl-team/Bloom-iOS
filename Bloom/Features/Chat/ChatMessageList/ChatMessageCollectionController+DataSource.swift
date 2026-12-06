@@ -147,8 +147,14 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         }
         updateStickyDay()
         if collectionView.isDragging || collectionView.isDecelerating {
+            isPinnedToBottom = scrollView.contentOffset.y <= -scrollView.contentInset.top + 4
             showStickyDay()
         }
+    }
+
+    /// The status bar jump leaves the newest message; the composer must not drag it back.
+    func scrollViewDidScrollToTop(_ scrollView: UIScrollView) {
+        isPinnedToBottom = false
     }
 
     /// Older pages sit above, so an upward fling is the only one that can meet a batch insert

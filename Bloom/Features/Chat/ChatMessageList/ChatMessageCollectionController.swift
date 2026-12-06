@@ -58,6 +58,9 @@ final class ChatMessageCollectionController: UIViewController {
     }
 
     var hasPositioned = false
+    /// The feed follows the composer and the keyboard while the reader stays on the newest
+    /// message. Tracked from the drag, because the offset lags mid-animation during a resize.
+    var isPinnedToBottom = true
     /// Insert animations in flight; re-laying out during one snaps the shift.
     var insertDepth = 0
     var needsRelayout = false
