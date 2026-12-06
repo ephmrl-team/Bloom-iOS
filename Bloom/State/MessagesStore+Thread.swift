@@ -9,11 +9,7 @@ extension MessagesStore {
 
         do {
             let messages = try await backend.loadThreadMessages(
-                chatID: chatID,
-                messageID: messageID,
-                beforeID: 0,
-                afterID: 0,
-                count: count
+                ThreadPage(chatID: chatID, messageID: messageID, count: count)
             )
             guard !messages.isEmpty else { return }
             mergeData(with: messages)

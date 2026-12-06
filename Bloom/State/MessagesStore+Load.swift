@@ -108,7 +108,8 @@ extension MessagesStore {
                     return previous.merging(message, currentUserID: currentUserID)
                 }
                 if let clientID = message.clientMessageId,
-                   let index = pending.firstIndex(where: { $0.clientMessageId == clientID }) {
+                   let index = pending.firstIndex(where: { $0.clientMessageId == clientID })
+                {
                     return pending.remove(at: index).merging(message, currentUserID: currentUserID)
                 }
                 return MessageItem(message, currentUserID: currentUserID)

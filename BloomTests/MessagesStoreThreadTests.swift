@@ -10,8 +10,10 @@ import Testing
 @Suite("Messages store threads")
 struct MessagesStoreThreadTests {
     private static func eventually(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<200 {
-            if condition() { return true }
+        for _ in 0 ..< 200 {
+            if condition() {
+                return true
+            }
             await Task.yield()
         }
         return condition()

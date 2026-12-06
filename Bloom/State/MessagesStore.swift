@@ -74,14 +74,18 @@ final class MessagesStore {
 
     func receive(_ message: DecryptedMessageWithReply) {
         guard message.chatId == chatID else { return }
-        if resolveOwnEcho(message) { return }
+        if resolveOwnEcho(message) {
+            return
+        }
         if let index = data.firstIndex(where: { $0.id == message.id }) {
             replaceItem(at: index, with: data[index].merging(message, currentUserID: currentUserID))
             noteSeen(message)
             markIncomingAsSeen()
             return
         }
-        if morphTyping(into: message) { return }
+        if morphTyping(into: message) {
+            return
+        }
         appendItem(MessageItem(message, currentUserID: currentUserID))
         noteSeen(message)
         markIncomingAsSeen()
@@ -193,46 +197,9 @@ final class MessagesStore {
     }
 
     func rebuildRows() {
-        resolveThreadRoots()
+        if let resolved = resolvedThreadRoots(data) {
+            data = resolved
+        }
         rows = MessageGrouping.rows(from: data)
-    }
-
-    /// The server stores threads flat, but older rows may not carry `thread_root_id`.
-    /// Walk their `reply_to` chain to the loaded root so replying joins the real thread.
-    private func resolveThreadRoots() {
-        guard data.contains(where: { $0.id > 0 && $0.replyToID != nil }) else { return }
-        var byID: [Int: MessageItem] = [:]
-        data.lazy.filter { $0.id > 0 }.forEach { byID[$0.id] = $0 }
-        var roots: [Int: Int] = [:]
-        func root(for id: Int, path: inout Set<Int>) -> Int? {
-            if let cached = roots[id] { return cached }
-            guard let item = byID[id] else { return nil }
-            guard let parentID = item.replyToID, parentID != id, path.insert(id).inserted
-            else { let root = item.threadRootID ?? id; roots[id] = root; return root }
-            // A loaded parent's chain wins over an immediate-parent guess: replies
-            // to replies must stay in the one flat thread.
-            if byID[parentID] != nil {
-                guard let root = root(for: parentID, path: &path) else { return nil }
-                roots[id] = root
-                return root
-            }
-            let root = item.threadRootID ?? parentID
-            roots[id] = root
-            return root
-        }
-        var items = Array(data)
-        var changed = false
-        for index in items.indices {
-            let item = items[index]
-            guard item.id > 0, let parentID = item.replyToID, parentID != item.id else { continue }
-            // A server root is authoritative unless it points at a loaded reply.
-            if let rootID = item.threadRootID, byID[rootID]?.threadRootID == nil { continue }
-            var path = Set<Int>()
-            guard let root = root(for: item.id, path: &path), root != item.id else { continue }
-            items[index] = item.withThreadRootID(root)
-            byID[item.id] = items[index]
-            changed = true
-        }
-        if changed { data = Deque(items) }
     }
 }

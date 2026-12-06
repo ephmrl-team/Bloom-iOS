@@ -11,7 +11,7 @@ struct MnemonicPhraseTests {
     /// BIP39 test vector: 128 bits of zero entropy.
     private let valid = [
         "abandon", "abandon", "abandon", "abandon", "abandon", "abandon",
-        "abandon", "abandon", "abandon", "abandon", "abandon", "about"
+        "abandon", "abandon", "abandon", "abandon", "abandon", "about",
     ]
 
     @Test("Accepts a valid 12-word phrase")

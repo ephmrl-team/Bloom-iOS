@@ -116,7 +116,7 @@ struct BloomManagerTests {
     @Test("Registers and exposes the recovery phrase")
     func registersUser() async throws {
         let api = FakeAPI()
-        api.registerResult = (recoveryPhrase: "a b c", userJSON: try Fixtures.userJSON(Fixtures.user()))
+        api.registerResult = try (recoveryPhrase: "a b c", userJSON: Fixtures.userJSON(Fixtures.user()))
         let manager = BloomManager(backend: api)
 
         let result = await manager.registerUser()
@@ -143,7 +143,7 @@ struct BloomManagerTests {
         api.loginData = try Fixtures.userJSON(Fixtures.user())
         let manager = BloomManager(backend: api)
         _ = await manager.loginUser(recoveryKey: "key")
-        api.onChatsUpdate?(try Fixtures.chatsJSON([1]))
+        try api.onChatsUpdate?(Fixtures.chatsJSON([1]))
 
         await manager.logout()
 

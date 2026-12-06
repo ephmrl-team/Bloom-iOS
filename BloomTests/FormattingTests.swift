@@ -96,7 +96,7 @@ struct FormattingTests {
             ("😀", true, true, 120),
             ("😀🎉", true, false, 80),
             ("😀😀😀😀😀😀", true, false, 32),
-            ("hello", false, false, 32)
+            ("hello", false, false, 32),
         ] {
             let item = MessageItem(id: 1, content: text, date: "", me: false)
             #expect(item.isOnlyEmojis == onlyEmoji)

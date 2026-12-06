@@ -43,7 +43,7 @@ struct MessagesStoreRetryTests {
         )
         store.replaceAll([
             MessageItem(id: 1, content: "older", date: "", me: false),
-            pending
+            pending,
         ])
         store.unsentMessageIDs.insert(-1)
 

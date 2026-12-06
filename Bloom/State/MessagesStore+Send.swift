@@ -19,6 +19,16 @@ extension MessagesStore {
 
         let pendingID = nextPendingID
         nextPendingID -= 1
+        let item = pendingMessage(body, id: pendingID)
+        markAppearing(item.renderID)
+        appendItem(item)
+
+        Task {
+            await deliver(item, backend: backend)
+        }
+    }
+
+    private func pendingMessage(_ body: String, id: Int) -> MessageItem {
         let target = replyTarget
         replyTarget = nil
         // A reply joins the target's flat thread. Typing in an open thread without a target
@@ -30,8 +40,8 @@ extension MessagesStore {
         let preview = targetID == nil
             ? (replyToID == rootID ? rootItem?.content : nil)
             : target?.content
-        let item = MessageItem(
-            id: pendingID,
+        return MessageItem(
+            id: id,
             clientMessageId: UUID().uuidString,
             content: body,
             date: Self.formatted(.now),
@@ -40,12 +50,6 @@ extension MessagesStore {
             replyPreview: preview,
             threadRootID: rootID
         )
-        markAppearing(item.renderID)
-        appendItem(item)
-
-        Task {
-            await deliver(item, backend: backend)
-        }
     }
 
     private func deliver(_ item: MessageItem, backend: any BloomAPI) async {
@@ -62,7 +66,7 @@ extension MessagesStore {
     /// client id (the backend dedupes on it) and keep the row on screen if every attempt fails.
     private func deliverMessage(_ item: MessageItem, backend: any BloomAPI) async {
         let parentID = item.replyToID ?? -1
-        for attempt in 0..<Self.sendAttempts {
+        for attempt in 0 ..< Self.sendAttempts {
             guard data.contains(where: { $0.id == item.id }) else { return }
             do {
                 let message = try await backend.sendMessage(
@@ -145,21 +149,7 @@ extension MessagesStore {
         // was built without the pending fallbacks. Merge those in and keep the bubble the user
         // already sees, so a reply never loses its root or quote when the response lands.
         if let existingIndex {
-            if let pendingIndex, pendingIndex != existingIndex {
-                let existing = data[existingIndex]
-                let merged = item.merging(message, currentUserID: currentUserID, fallback: existing)
-                replaceItem(at: pendingIndex, with: merged)
-                removeItem(at: existingIndex)
-                if existing.renderID != merged.renderID {
-                    clearAppearing(existing.renderID)
-                }
-            } else {
-                let existing = data[existingIndex]
-                replaceItem(
-                    at: existingIndex,
-                    with: existing.merging(message, currentUserID: currentUserID, fallback: item)
-                )
-            }
+            mergeEcho(at: existingIndex, pending: pendingIndex, item: item, message: message)
             noteSeen(message)
             return
         }
@@ -172,6 +162,30 @@ extension MessagesStore {
             with: data[pendingIndex].merging(message, currentUserID: currentUserID)
         )
         noteSeen(message)
+    }
+
+    /// The echo can land before the HTTP response: keep the bubble already on screen and merge
+    /// the pending fallbacks into it instead of replacing it.
+    private func mergeEcho(
+        at existingIndex: Int,
+        pending pendingIndex: Int?,
+        item: MessageItem,
+        message: DecryptedMessageWithReply
+    ) {
+        let existing = data[existingIndex]
+        guard let pendingIndex, pendingIndex != existingIndex else {
+            replaceItem(
+                at: existingIndex,
+                with: existing.merging(message, currentUserID: currentUserID, fallback: item)
+            )
+            return
+        }
+        let merged = item.merging(message, currentUserID: currentUserID, fallback: existing)
+        replaceItem(at: pendingIndex, with: merged)
+        removeItem(at: existingIndex)
+        if existing.renderID != merged.renderID {
+            clearAppearing(existing.renderID)
+        }
     }
 
     /// A sync can return the message a lost send already stored: adopt the pending row instead

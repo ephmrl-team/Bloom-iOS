@@ -121,5 +121,7 @@ extension DecryptedMessageWithReply {
 }
 
 extension JSONDecoder {
-    static var bloomDecoder: JSONDecoder { BloomRootJSON.makeDecoder() }
+    static var bloomDecoder: JSONDecoder {
+        BloomRootJSON.makeDecoder()
+    }
 }

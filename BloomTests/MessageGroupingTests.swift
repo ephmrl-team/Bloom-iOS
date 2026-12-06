@@ -41,14 +41,14 @@ struct MessageGroupingTests {
     }
 
     @Test("Marks the first and last message of a group")
-    func marksGroupEdges() throws {
+    func marksGroupEdges() {
         let rows = MessageGrouping.rows(
             from: [Self.item(1, minutes: 0), Self.item(2, minutes: 1)],
             calendar: Self.calendar
         )
 
-        guard case .message(_, let firstStart, let firstEnd) = rows[1],
-              case .message(_, let secondStart, let secondEnd) = rows[2]
+        guard case let .message(_, firstStart, firstEnd) = rows[1],
+              case let .message(_, secondStart, secondEnd) = rows[2]
         else {
             Issue.record("expected two message rows after the day header")
             return

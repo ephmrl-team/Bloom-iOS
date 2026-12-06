@@ -149,7 +149,16 @@ extension MessageItem {
         let clientID = (incoming.clientMessageId?.isEmpty == false ? incoming.clientMessageId : nil)
             ?? source.clientMessageId
             ?? clientMessageId
-        return MessageItem(
+        return merged(with: incoming, source: source, message: message, clientID: clientID)
+    }
+
+    private func merged(
+        with incoming: MessageItem,
+        source: MessageItem,
+        message: DecryptedMessageWithReply,
+        clientID: String?
+    ) -> MessageItem {
+        MessageItem(
             id: incoming.id,
             clientMessageId: clientID,
             content: incoming.content.isEmpty

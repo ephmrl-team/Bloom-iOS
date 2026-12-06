@@ -16,7 +16,7 @@ struct BloomManagerChatTests {
         let manager = BloomManager(backend: api)
         _ = await manager.loginUser(recoveryKey: "key")
 
-        api.onChatsUpdate?(try Fixtures.chatsJSON([7, 8]))
+        try api.onChatsUpdate?(Fixtures.chatsJSON([7, 8]))
 
         #expect(Set(manager.conversations.map(\.id)) == [7, 8])
         #expect(manager.hasLoadedChats)
@@ -28,7 +28,7 @@ struct BloomManagerChatTests {
         api.loginData = try Fixtures.userJSON(Fixtures.user())
         let manager = BloomManager(backend: api)
         _ = await manager.loginUser(recoveryKey: "key")
-        api.onChatsUpdate?(try Fixtures.chatsJSON([7]))
+        try api.onChatsUpdate?(Fixtures.chatsJSON([7]))
 
         api.onChatsUpdate?(Data("{\"id\":".utf8))
 
@@ -44,7 +44,7 @@ struct BloomManagerChatTests {
         _ = await manager.loginUser(recoveryKey: "key")
         api.onChatsUpdate?(Data("{\"id\":".utf8))
 
-        api.onChatsUpdate?(try Fixtures.chatsJSON([7]))
+        try api.onChatsUpdate?(Fixtures.chatsJSON([7]))
 
         #expect(manager.hasChatListError == false)
     }
@@ -70,7 +70,7 @@ struct BloomManagerChatTests {
         api.loginData = try Fixtures.userJSON(Fixtures.user())
         let manager = BloomManager(backend: api)
         _ = await manager.loginUser(recoveryKey: "key")
-        api.onChatsUpdate?(try Fixtures.chatsJSON([7]))
+        try api.onChatsUpdate?(Fixtures.chatsJSON([7]))
 
         let id = await manager.openChat(with: Fixtures.user("user_1", name: "Ann"))
 
@@ -102,7 +102,7 @@ struct BloomManagerChatTests {
         _ = await manager.loginUser(recoveryKey: "key")
         api.messagesResult = .success([
             Fixtures.message(id: 1, authorId: "user_me"),
-            Fixtures.message(id: 2, authorId: "user_1")
+            Fixtures.message(id: 2, authorId: "user_1"),
         ])
 
         let store = manager.makeMessagesStore(chatID: 5)

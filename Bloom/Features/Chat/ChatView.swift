@@ -25,12 +25,7 @@ struct ChatView: View {
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     private var chat: ChatResponse? {
-        let id = store?.chatID ?? chatId
-        return bloomManager.conversations.first { $0.id == id } ?? store?.chat
-    }
-
-    private var peerIsTyping: Bool {
-        bloomManager.isTyping(chatID: store?.chatID ?? chatId)
+        bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
     }
 
     private var threadOpen: Bool {
@@ -106,7 +101,9 @@ struct ChatView: View {
                 guard let chatID, chatID > 0 else { return }
                 Task { await bloomManager.openChat(id: chatID) }
             }
-            .onChange(of: peerIsTyping) { _, typing in store?.setPeerTyping(typing) }
+            .onChange(of: bloomManager.isTyping(chatID: store?.chatID ?? chatId)) { _, typing in
+                store?.setPeerTyping(typing)
+            }
             .onChange(of: thread.parentID) { _, id in
                 store?.threadRootID = id
                 if id == nil {

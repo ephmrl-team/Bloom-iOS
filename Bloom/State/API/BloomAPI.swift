@@ -22,13 +22,7 @@ protocol BloomAPI: AnyObject {
     func login(recoveryKey: String) async throws -> Data
     func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply]
     func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply]
-    func loadThreadMessages(
-        chatID: Int,
-        messageID: Int,
-        beforeID: Int,
-        afterID: Int,
-        count: Int
-    ) async throws -> [DecryptedMessageWithReply]
+    func loadThreadMessages(_ page: ThreadPage) async throws -> [DecryptedMessageWithReply]
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws
     func sendMessage(
         chatID: Int,

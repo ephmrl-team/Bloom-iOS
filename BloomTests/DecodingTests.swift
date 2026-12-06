@@ -82,7 +82,7 @@ struct DecodingTests {
     func decodesMessages() throws {
         let data = try Fixtures.messagesJSON([
             Fixtures.message(id: 2, content: "second", authorId: "user_1"),
-            Fixtures.message(id: 1, content: "first")
+            Fixtures.message(id: 1, content: "first"),
         ])
         let messages = try decoder.decode([DecryptedMessageWithReply].self, from: data)
 
@@ -93,7 +93,7 @@ struct DecodingTests {
 
     @Test("Decodes base64 me and recipient into users")
     func decodesChatParticipants() throws {
-        let chat = try decoder.decode(ChatResponse.self, from: try Fixtures.chatJSON(id: 3))
+        let chat = try decoder.decode(ChatResponse.self, from: Fixtures.chatJSON(id: 3))
 
         #expect(chat.id == 3)
         #expect(chat.me?.id == "user_me")

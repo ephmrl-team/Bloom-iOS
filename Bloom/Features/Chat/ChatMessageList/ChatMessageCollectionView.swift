@@ -47,36 +47,35 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             guard let store else { return }
             store.beginReply(item)
             guard thread?.parentID == nil else { return }
-            // Replying to a reply joins its root thread instead of opening a new one.
-            let rootID = store.threadRoot(for: item.id)
-            let parentID = store.data.contains(where: { $0.id == rootID }) ? rootID : item.id
-            store.threadRootID = parentID
-            thread?.open(parentID, sources: Self.sources(of: parentID, store: store, controller: controller))
-            Task {
-                await store.loadThread(item.id)
-                let resolved = store.threadRoot(for: item.id)
-                if thread?.parentID != nil, resolved != parentID {
-                    store.threadRootID = resolved
-                    thread?.retarget(to: resolved)
-                }
-            }
+            openThread(item.id, store: store, thread: thread, controller: controller)
         }
         controller.onOpenThread = { [weak store, weak thread, weak controller] id in
             guard let store else { return }
-            let rootID = store.threadRoot(for: id)
-            let parentID = store.data.contains(where: { $0.id == rootID }) ? rootID : id
-            store.threadRootID = parentID
-            thread?.open(parentID, sources: Self.sources(of: parentID, store: store, controller: controller))
-            Task {
-                await store.loadThread(id)
-                let resolved = store.threadRoot(for: id)
-                if thread?.parentID != nil, resolved != parentID {
-                    store.threadRootID = resolved
-                    thread?.retarget(to: resolved)
-                }
-            }
+            openThread(id, store: store, thread: thread, controller: controller)
         }
         return controller
+    }
+
+    /// Replying to a reply joins its root thread instead of opening a new one; the server can
+    /// resolve a deeper root while the list loads, so the open thread follows it.
+    private func openThread(
+        _ id: Int,
+        store: MessagesStore,
+        thread: ChatThreadModel?,
+        controller: ChatMessageCollectionController?
+    ) {
+        let rootID = store.threadRoot(for: id)
+        let parentID = store.data.contains(where: { $0.id == rootID }) ? rootID : id
+        store.threadRootID = parentID
+        thread?.open(parentID, sources: Self.sources(of: parentID, store: store, controller: controller))
+        Task {
+            await store.loadThread(id)
+            let resolved = store.threadRoot(for: id)
+            if thread?.parentID != nil, resolved != parentID {
+                store.threadRootID = resolved
+                thread?.retarget(to: resolved)
+            }
+        }
     }
 
     private func attach(_ controller: ChatMessageCollectionController) {

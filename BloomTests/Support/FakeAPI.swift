@@ -45,18 +45,38 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
     private(set) var sentMessages: [SentMessage] = []
-    private(set) var threadRequests: [(chatID: Int, messageID: Int, beforeID: Int, afterID: Int, count: Int)] = []
+    struct ThreadRequest {
+        let chatID: Int
+        let messageID: Int
+        let beforeID: Int
+        let afterID: Int
+        let count: Int
+
+        init(_ page: ThreadPage) {
+            chatID = page.chatID
+            messageID = page.messageID
+            beforeID = page.beforeID
+            afterID = page.afterID
+            count = page.count
+        }
+    }
+
+    private(set) var threadRequests: [ThreadRequest] = []
     private(set) var seenMessages: [(chatID: Int, messageIDs: [Int])] = []
     private(set) var loginKeys: [String] = []
     private(set) var searchQueries: [String] = []
 
     func initialize() throws {
         initializeCount += 1
-        if let initializeError { throw initializeError }
+        if let initializeError {
+            throw initializeError
+        }
     }
 
     func restoreSession() throws -> Data? {
-        if let restoreError { throw restoreError }
+        if let restoreError {
+            throw restoreError
+        }
         return restoreData
     }
 
@@ -81,14 +101,8 @@ final class FakeAPI: BloomAPI {
         return try syncResult.get()
     }
 
-    func loadThreadMessages(
-        chatID: Int,
-        messageID: Int,
-        beforeID: Int,
-        afterID: Int,
-        count: Int
-    ) async throws -> [DecryptedMessageWithReply] {
-        threadRequests.append((chatID, messageID, beforeID, afterID, count))
+    func loadThreadMessages(_ page: ThreadPage) async throws -> [DecryptedMessageWithReply] {
+        threadRequests.append(ThreadRequest(page))
         guard let threadResult else { throw StubError() }
         return try threadResult.get()
     }
@@ -132,9 +146,13 @@ final class FakeAPI: BloomAPI {
         return try createChatResult.get()
     }
 
-    func savedRecoveryKey() -> String? { savedKey }
+    func savedRecoveryKey() -> String? {
+        savedKey
+    }
 
-    func recoveryPhrase() -> String? { nil }
+    func recoveryPhrase() -> String? {
+        nil
+    }
 
     func clearCredentials() {
         clearedCredentials = true
@@ -146,8 +164,19 @@ final class FakeAPI: BloomAPI {
     func unregisterPushToken(token _: String) async throws {}
     func freeMemory() {}
 
-    func startSync() { syncStartCount += 1 }
-    func stopSync() { syncStopCount += 1 }
-    func startUserUpdates() { userUpdateStartCount += 1 }
-    func stopUserUpdates() { userUpdateStopCount += 1 }
+    func startSync() {
+        syncStartCount += 1
+    }
+
+    func stopSync() {
+        syncStopCount += 1
+    }
+
+    func startUserUpdates() {
+        userUpdateStartCount += 1
+    }
+
+    func stopUserUpdates() {
+        userUpdateStopCount += 1
+    }
 }

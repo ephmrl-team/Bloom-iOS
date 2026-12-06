@@ -62,29 +62,23 @@
             return messages(for: chatID).filter { $0.id > afterID }
         }
 
-        func loadThreadMessages(
-            chatID: Int,
-            messageID: Int,
-            beforeID: Int,
-            afterID: Int,
-            count: Int
-        ) async throws -> [DecryptedMessageWithReply] {
+        func loadThreadMessages(_ page: ThreadPage) async throws -> [DecryptedMessageWithReply] {
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
-            let all = messages(for: chatID)
-            let rootID = all.first { $0.message.id == messageID }?.message.threadRootId ?? messageID
+            let all = messages(for: page.chatID)
+            let rootID = all.first { $0.message.id == page.messageID }?.message.threadRootId ?? page.messageID
             var thread = all.filter {
                 $0.message.id == rootID || $0.message.threadRootId == rootID
             }
-            if beforeID > 0 {
-                thread = thread.filter { $0.message.id < beforeID }
-                return Array(thread.suffix(count))
+            if page.beforeID > 0 {
+                thread = thread.filter { $0.message.id < page.beforeID }
+                return Array(thread.suffix(page.count))
             }
-            if afterID > 0 {
-                thread = thread.filter { $0.message.id > afterID }
+            if page.afterID > 0 {
+                thread = thread.filter { $0.message.id > page.afterID }
             }
-            return Array(thread.prefix(count))
+            return Array(thread.prefix(page.count))
         }
 
         func markMessagesSeen(chatID _: Int, messageIDs _: [Int]) async throws {}

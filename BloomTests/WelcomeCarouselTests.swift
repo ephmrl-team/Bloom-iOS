@@ -21,10 +21,10 @@ struct WelcomeCarouselTests {
 
     @Test("Every slot shows a real page")
     func slotsStayInRange() {
-        for page in 0..<4 {
+        for page in 0 ..< 4 {
             let shifted = WelcomeCarousel(pageCount: 4, currentPage: page)
             let pages = shifted.slots.map(shifted.pageIndex(forSlot:))
-            #expect(pages.allSatisfy { (0..<4).contains($0) })
+            #expect(pages.allSatisfy { (0 ..< 4).contains($0) })
             #expect(pages[WelcomeCarousel.middleSlot] == page)
         }
     }
@@ -65,7 +65,7 @@ struct WelcomeCarouselTests {
         var shifted = WelcomeCarousel(pageCount: 4)
         var visited: [Int] = []
 
-        for _ in 0..<5 {
+        for _ in 0 ..< 5 {
             visited.append(shifted.currentPage)
             shifted.settle(atSlot: shifted.currentSlot + 1)
         }
@@ -82,7 +82,7 @@ struct WelcomeCarouselTests {
 
     @Test("A refill always leaves the same number of cards on both sides")
     func refillLeavesRunway() {
-        for slot in 0..<WelcomeCarousel.windowSize {
+        for slot in 0 ..< WelcomeCarousel.windowSize {
             var shifted = carousel
             shifted.settle(atSlot: slot)
             #expect(shifted.currentSlot >= WelcomeCarousel.edgeSlack + 1)

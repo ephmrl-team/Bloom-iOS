@@ -11,8 +11,10 @@ import Testing
 struct MessagesStoreTests {
     /// `send` starts an unstructured task, so the assertion waits for its result.
     private static func eventually(_ condition: () -> Bool) async -> Bool {
-        for _ in 0..<200 {
-            if condition() { return true }
+        for _ in 0 ..< 200 {
+            if condition() {
+                return true
+            }
             await Task.yield()
         }
         return condition()
@@ -32,12 +34,12 @@ struct MessagesStoreTests {
     }
 
     @Test("Loads messages sorted by id")
-    func loadsMessagesSorted() async throws {
+    func loadsMessagesSorted() async {
         let api = FakeAPI()
         api.messagesResult = .success([
             Fixtures.message(id: 3),
             Fixtures.message(id: 1),
-            Fixtures.message(id: 2)
+            Fixtures.message(id: 2),
         ])
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
@@ -49,11 +51,11 @@ struct MessagesStoreTests {
     }
 
     @Test("Marks own messages")
-    func marksOwnMessages() async throws {
+    func marksOwnMessages() async {
         let api = FakeAPI()
         api.messagesResult = .success([
             Fixtures.message(id: 1, authorId: "user_me"),
-            Fixtures.message(id: 2, authorId: "user_1")
+            Fixtures.message(id: 2, authorId: "user_1"),
         ])
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
@@ -76,7 +78,7 @@ struct MessagesStoreTests {
     }
 
     @Test("Shows the message immediately and replaces it with the server copy")
-    func sendsOptimistically() async throws {
+    func sendsOptimistically() async {
         let api = FakeAPI()
         api.sendResult = .success(Fixtures.message(id: 10, content: "hi"))
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
@@ -120,7 +122,7 @@ struct MessagesStoreTests {
     }
 
     @Test("Records the seen id when the server confirms it")
-    func recordsSeenID() async throws {
+    func recordsSeenID() async {
         let api = FakeAPI()
         api.sendResult = .success(Fixtures.message(id: 11, seen: true))
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
@@ -187,7 +189,7 @@ struct MessagesStoreTests {
                 replyToID: 7,
                 replyPreview: "parent",
                 threadRootID: 7
-            )
+            ),
         ])
 
         await store.load()
@@ -228,18 +230,17 @@ struct MessagesStoreTests {
     }
 
     @Test("Keeps the grouped rows in sync with the messages")
-    func rebuildsRows() async throws {
+    func rebuildsRows() async {
         let api = FakeAPI()
         api.messagesResult = .success([
-            Fixtures.message(id: 1, authorId: "user_1"),
-            Fixtures.message(id: 2, authorId: "user_1")
+            Fixtures.message(id: 1, authorId: "user_1"), Fixtures.message(id: 2, authorId: "user_1"),
         ])
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
 
         await store.load()
 
         let messageIDs = store.rows.compactMap { row -> Int? in
-            if case .message(let item, _, _) = row {
+            if case let .message(item, _, _) = row {
                 return item.id
             }
             return nil
