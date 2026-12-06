@@ -211,28 +211,35 @@ final class MessagesStore {
     private func resolveThreadRoots() {
         guard data.contains(where: { $0.id > 0 && $0.threadRootID == nil && $0.replyToID != nil }) else { return }
         var byID: [Int: MessageItem] = [:]
-        for item in data where item.id > 0 { byID[item.id] = item }
+        data.lazy.filter { $0.id > 0 }.forEach { byID[$0.id] = $0 }
         var roots: [Int: Int] = [:]
-        func root(for id: Int, path: inout Set<Int>) -> Int? {
-            if let cached = roots[id] { return cached }
-            guard let item = byID[id] else { return nil }
-            if let root = item.threadRootID { roots[id] = root; return root }
-            guard let parentID = item.replyToID, parentID != id, path.insert(id).inserted
-            else { roots[id] = id; return id }
-            guard let root = root(for: parentID, path: &path) else { return nil }
+        for index in data.indices where data[index].id > 0 {
+            var path = Set<Int>()
+            guard let root = threadRoot(for: data[index].id, byID: byID, roots: &roots, path: &path),
+                  root != data[index].id, data[index].threadRootID != root else { continue }
+            data[index] = data[index].withThreadRootID(root)
+        }
+    }
+
+    private func threadRoot(
+        for id: Int,
+        byID: [Int: MessageItem],
+        roots: inout [Int: Int],
+        path: inout Set<Int>
+    ) -> Int? {
+        if let cached = roots[id] {
+            return cached
+        }
+        guard let item = byID[id] else { return nil }
+        if let root = item.threadRootID {
             roots[id] = root
             return root
         }
-        var items = Array(data)
-        var changed = false
-        for index in items.indices where items[index].id > 0 {
-            var path = Set<Int>()
-            guard let root = root(for: items[index].id, path: &path), root != items[index].id,
-                  items[index].threadRootID != root else { continue }
-            items[index] = items[index].withThreadRootID(root)
-            changed = true
-        }
-        if changed { data = Deque(items) }
+        guard let parentID = item.replyToID, parentID != id, path.insert(id).inserted
+        else { roots[id] = id; return id }
+        guard let root = threadRoot(for: parentID, byID: byID, roots: &roots, path: &path) else { return nil }
+        roots[id] = root
+        return root
     }
 
     nonisolated static func formatted(_ date: Date) -> String {

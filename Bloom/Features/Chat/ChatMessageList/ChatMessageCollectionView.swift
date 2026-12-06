@@ -39,9 +39,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             guard let store else { return }
             Task { await store.loadOlder() }
         }
-        controller.onDidShow = { [weak store] id in
-            store?.didShowMessage(id)
-        }
+        controller.onDidShow = { [weak store] id in store?.didShowMessage(id) }
         controller.onDelete = { [weak store] item in
             store?.removeItems { $0.id == item.id }
         }

@@ -75,35 +75,30 @@ extension MessagesStore {
         // was built without the pending fallbacks. Merge those in instead of dropping the pending:
         // otherwise a reply can lose its thread root and vanish from the open thread.
         if let existingIndex = data.firstIndex(where: { $0.id == message.id }) {
-            let existing = data[existingIndex]
-            replaceItem(
-                at: existingIndex,
-                with: MessageItem(
-                    message,
-                    currentUserID: currentUserID,
-                    renderID: existing.renderID,
-                    fallbackReplyToID: item.replyToID,
-                    fallbackReplyPreview: item.replyPreview,
-                    fallbackThreadRootID: item.threadRootID
-                )
-            )
+            let merged = mergedMessage(message, renderID: data[existingIndex].renderID, pending: item)
+            replaceItem(at: existingIndex, with: merged)
             clearAppearing(item.renderID)
             removeItem(at: index)
             noteSeen(message)
             return
         }
-        replaceItem(
-            at: index,
-            with: MessageItem(
-                message,
-                currentUserID: currentUserID,
-                renderID: item.renderID,
-                fallbackReplyToID: item.replyToID,
-                fallbackReplyPreview: item.replyPreview,
-                fallbackThreadRootID: item.threadRootID
-            )
-        )
+        replaceItem(at: index, with: mergedMessage(message, renderID: item.renderID, pending: item))
         noteSeen(message)
+    }
+
+    private func mergedMessage(
+        _ message: DecryptedMessageWithReply,
+        renderID: UUID,
+        pending item: MessageItem
+    ) -> MessageItem {
+        MessageItem(
+            message,
+            currentUserID: currentUserID,
+            renderID: renderID,
+            fallbackReplyToID: item.replyToID,
+            fallbackReplyPreview: item.replyPreview,
+            fallbackThreadRootID: item.threadRootID
+        )
     }
 
     /// The server marks a message as read by the other side; the bubble shows the tick.

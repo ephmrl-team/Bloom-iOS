@@ -18,6 +18,19 @@ struct MessagesStoreTests {
         return condition()
     }
 
+    private static func message(id: Int) -> DecryptedMessageWithReply {
+        DecryptedMessageWithReply(
+            message: DecryptedMessage(
+                id: id,
+                chatId: 1,
+                content: "hi",
+                authorId: "user_me",
+                timestamp: 1_700_000_042,
+                createdAt: Date(timeIntervalSince1970: 1_700_000_042)
+            )
+        )
+    }
+
     @Test("Loads messages sorted by id")
     func loadsMessagesSorted() async throws {
         let api = FakeAPI()
@@ -160,18 +173,7 @@ struct MessagesStoreTests {
     @Test("Keeps local reply metadata when a load response omits it")
     func loadKeepsLocalReplyMetadata() async {
         let api = FakeAPI()
-        api.messagesResult = .success([
-            DecryptedMessageWithReply(
-                message: DecryptedMessage(
-                    id: 42,
-                    chatId: 1,
-                    content: "hi",
-                    authorId: "user_me",
-                    timestamp: 1_700_000_042,
-                    createdAt: Date(timeIntervalSince1970: 1_700_000_042)
-                )
-            )
-        ])
+        api.messagesResult = .success([Self.message(id: 42)])
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
         store.replaceAll([
             MessageItem(
