@@ -20,6 +20,10 @@ final class ChatContextMenuModel {
     private(set) var reactions: [Int: String] = [:]
     var configuration = ChatMenuConfiguration()
 
+    /// Where the row's bubble sits now. The return flight aims at the live frame, because the list
+    /// can shift while the menu is open and the lift-time anchor would land on the old spot.
+    @ObservationIgnored var anchorProvider: ((MessageItem) -> CGRect?)?
+
     @ObservationIgnored private var window: UIWindow?
     @ObservationIgnored private var host: UIHostingController<AnyView>?
     @ObservationIgnored private var pendingAction: (() -> Void)?
@@ -38,6 +42,7 @@ final class ChatContextMenuModel {
 
         self.item = item
         self.anchor = anchor
+        anchorProvider = nil
         self.actions = actions
         bounds = scene.effectiveGeometry.coordinateSpace.bounds
         safeArea = scene.keyWindowInsets
@@ -52,7 +57,10 @@ final class ChatContextMenuModel {
     }
 
     func dismiss() {
-        guard item != nil, !isDismissing else { return }
+        guard let item, !isDismissing else { return }
+        if let current = anchorProvider?(item) {
+            anchor = current
+        }
         isDismissing = true
     }
 

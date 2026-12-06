@@ -179,6 +179,7 @@ final class ChatMessageCollectionController: UIViewController {
         //     actions.delete = { [weak self] in self?.onDelete?(item) }
         // }
         contextMenu?.present(item: item, anchor: rect, actions: actions)
+        contextMenu?.anchorProvider = { [weak self] item in self?.visibleBubbleFrames[item.id] }
     }
 
     func loadOlderIfNeeded() {
