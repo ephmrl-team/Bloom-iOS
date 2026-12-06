@@ -103,6 +103,14 @@ extension MessageItem {
         fallbackReplyPreview: String? = nil,
         fallbackThreadRootID: Int? = nil
     ) {
+        let replyToID = Self.validID(message.replyTo?.id) ?? fallbackReplyToID
+        let preview = (message.replyTo?.content.isEmpty == false ? message.replyTo?.content : nil)
+            ?? fallbackReplyPreview
+        let explicitRoot = Self.validID(message.threadRootId)
+            ?? Self.validID(message.replyTo?.threadRootId)
+        let root = explicitRoot
+            ?? fallbackThreadRootID
+            ?? Self.validID(message.replyTo?.id)
         self.init(
             id: message.id,
             clientMessageId: message.clientMessageId,
@@ -112,16 +120,56 @@ extension MessageItem {
             me: message.authorId == currentUserID,
             renderID: renderID,
             seenAt: message.seen,
-            replyToID: message.replyTo?.id ?? fallbackReplyToID,
-            replyPreview: message.replyTo?.content ?? fallbackReplyPreview,
+            replyToID: replyToID,
+            replyPreview: preview,
             // The server's thread_root_id is authoritative. A pending send already knows the
             // root, so keep it before guessing from the quoted message: for a reply to a reply,
             // replyTo.id is not the root and would push the message out of the open thread.
-            threadRootID: message.threadRootId
-                ?? message.replyTo?.threadRootId
-                ?? fallbackThreadRootID
-                ?? message.replyTo?.id,
+            threadRootID: root == message.id ? nil : root,
             threadReplyCount: message.thread?.replyCount
         )
+    }
+
+    /// Merges a server copy into the row already on screen. The server wins where it has a
+    /// value, but an omitted reply, root, client id or seen date never erases what we know.
+    func merging(
+        _ message: DecryptedMessageWithReply,
+        currentUserID: String,
+        fallback: MessageItem? = nil
+    ) -> MessageItem {
+        let source = fallback ?? self
+        let incoming = MessageItem(
+            message,
+            currentUserID: currentUserID,
+            renderID: renderID,
+            fallbackReplyToID: source.replyToID,
+            fallbackReplyPreview: source.replyPreview,
+            fallbackThreadRootID: source.threadRootID
+        )
+        let clientID = (incoming.clientMessageId?.isEmpty == false ? incoming.clientMessageId : nil)
+            ?? source.clientMessageId
+            ?? clientMessageId
+        return MessageItem(
+            id: incoming.id,
+            clientMessageId: clientID,
+            content: incoming.content.isEmpty
+                ? (content.isEmpty ? source.content : content)
+                : incoming.content,
+            date: incoming.date,
+            sentAt: incoming.sentAt,
+            me: message.authorId.isEmpty ? me : incoming.me,
+            renderID: renderID,
+            seenAt: incoming.seenAt ?? seenAt ?? source.seenAt,
+            isTyping: incoming.isTyping,
+            replyToID: incoming.replyToID ?? source.replyToID ?? replyToID,
+            replyPreview: incoming.replyPreview ?? source.replyPreview ?? replyPreview,
+            threadRootID: incoming.threadRootID ?? source.threadRootID ?? threadRootID,
+            threadReplyCount: incoming.threadReplyCount ?? source.threadReplyCount ?? threadReplyCount
+        )
+    }
+
+    private static func validID(_ id: Int?) -> Int? {
+        guard let id, id > 0 else { return nil }
+        return id
     }
 }

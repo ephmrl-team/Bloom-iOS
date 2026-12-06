@@ -56,8 +56,8 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 
 ## Git
 
-- **Never run `git commit` or `git push` without an explicit instruction from the maintainer in the current
-  task.** Leave the work uncommitted; never `git push --force`, rewrite history or discard work you did not create.
+- **Run `git commit` or `git push` only when the maintainer explicitly asks in the current task.** Never
+  `git push --force`, rewrite history or discard work you did not create.
 
 ## Autonomous pipeline — run it yourself on every task
 

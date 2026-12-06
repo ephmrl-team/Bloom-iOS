@@ -100,19 +100,18 @@ extension MessagesStore {
         }
 
         let typing = typingPlaceholder(for: messages)
-        let pending = data.filter { $0.id < 0 && !$0.isTyping }
+        var pending = data.filter { $0.id < 0 && !$0.isTyping }
         let confirmed = messages
             .sorted { $0.id < $1.id }
-            .map { message in
-                let previous = existing[message.id]
-                return MessageItem(
-                    message,
-                    currentUserID: currentUserID,
-                    renderID: previous?.renderID ?? UUID(),
-                    fallbackReplyToID: previous?.replyToID,
-                    fallbackReplyPreview: previous?.replyPreview,
-                    fallbackThreadRootID: previous?.threadRootID
-                )
+            .map { message -> MessageItem in
+                if let previous = existing[message.id] {
+                    return previous.merging(message, currentUserID: currentUserID)
+                }
+                if let clientID = message.clientMessageId,
+                   let index = pending.firstIndex(where: { $0.clientMessageId == clientID }) {
+                    return pending.remove(at: index).merging(message, currentUserID: currentUserID)
+                }
+                return MessageItem(message, currentUserID: currentUserID)
             }
         replaceAll(confirmed + pending + (typing.map { [$0] } ?? []))
     }
@@ -138,7 +137,7 @@ extension MessagesStore {
         typingRenderID = nil
     }
 
-    private func mergeData(with messages: [DecryptedMessageWithReply]) {
+    func mergeData(with messages: [DecryptedMessageWithReply]) {
         guard !messages.isEmpty else { return }
 
         var items = Array(data)
@@ -161,16 +160,8 @@ extension MessagesStore {
         var addedIncoming = false
         for message in messages.sorted(by: { $0.id < $1.id }) {
             if let index = items.firstIndex(where: { $0.id == message.id }) {
-                let previous = items[index]
-                items[index] = MessageItem(
-                    message,
-                    currentUserID: currentUserID,
-                    renderID: previous.renderID,
-                    fallbackReplyToID: previous.replyToID,
-                    fallbackReplyPreview: previous.replyPreview,
-                    fallbackThreadRootID: previous.threadRootID
-                )
-            } else {
+                items[index] = items[index].merging(message, currentUserID: currentUserID)
+            } else if !adoptPending(for: message, in: &items) {
                 items.append(MessageItem(message, currentUserID: currentUserID))
                 if let typing, message.authorId != currentUserID, message.date >= typing.sentAt {
                     addedIncoming = true

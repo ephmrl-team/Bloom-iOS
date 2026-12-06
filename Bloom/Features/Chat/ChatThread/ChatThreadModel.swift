@@ -24,6 +24,13 @@ final class ChatThreadModel {
         withAnimation(.smooth(duration: 0.5)) { parentID = id }
     }
 
+    /// Moves an already-open thread to the root the SDK resolved.
+    func retarget(to id: Int) {
+        guard parentID != nil, parentID != id else { return }
+        sources = [:]
+        parentID = id
+    }
+
     /// Closing is one step: the thread list goes away now, the feed rows fly home from where they were.
     func close() {
         guard parentID != nil else { return }

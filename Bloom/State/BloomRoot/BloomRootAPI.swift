@@ -231,7 +231,7 @@ final class BloomRootAPI: BloomAPI {
         }
     }
 
-    private static func isNotFound(_ error: Error) -> Bool {
+    static func isNotFound(_ error: Error) -> Bool {
         let description = String(describing: error).lowercased()
         return description.contains("404") || description.contains("not found")
     }

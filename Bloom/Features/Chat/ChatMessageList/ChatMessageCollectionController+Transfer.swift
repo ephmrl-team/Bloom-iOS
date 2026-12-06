@@ -68,7 +68,7 @@ extension ChatMessageCollectionController {
     }
 
     func animateEntrance(for cell: ChatMessageCell, item: MessageItem) {
-        guard animatesEntrance, enteredMessages.insert(item.id).inserted else { return }
+        guard animatesEntrance, enteredMessages.insert(item.renderID).inserted else { return }
         let source = transferSources[item.id]
         // Parked invisible for the first frame: a bubble still waiting for its flight must never
         // show up at its destination.

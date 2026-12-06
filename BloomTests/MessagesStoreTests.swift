@@ -79,8 +79,8 @@ struct MessagesStoreTests {
         #expect(api.sentMessages.first?.content == "hi")
     }
 
-    @Test("Removes the pending message when sending fails")
-    func rollsBackFailedSend() async {
+    @Test("Keeps the pending message and retries when sending fails")
+    func keepsFailedSendVisible() async {
         let api = FakeAPI()
         api.sendResult = .failure(StubError())
         let store = MessagesStore(chatID: 1, backend: api, currentUserID: "user_me")
@@ -88,8 +88,11 @@ struct MessagesStoreTests {
         store.send("hi")
         #expect(store.data.count == 1)
 
-        let rolledBack = await Self.eventually { store.data.isEmpty }
-        #expect(rolledBack)
+        try? await Task.sleep(for: .seconds(2))
+        #expect(store.data.count == 1)
+        #expect(store.data.first?.id == -1)
+        #expect(store.unsentMessageIDs == [-1])
+        #expect(api.sentMessages.count == 3)
     }
 
     @Test("Ignores empty messages")
@@ -201,6 +204,23 @@ struct MessagesStoreTests {
 
         store.replaceAll([root, reply])
 
+        #expect(store.data.last?.threadRootID == 7)
+        #expect(store.data.last?.threadID == 7)
+    }
+
+    @Test("Corrects an immediate-parent guess for a reply to a reply")
+    func correctsImmediateParentThreadRoot() {
+        let store = MessagesStore()
+        let root = MessageItem(id: 7, content: "root", date: "", me: false)
+        let reply = MessageItem(id: 8, content: "reply", date: "", me: false, replyToID: 7)
+        let nested = MessageItem(id: 9, content: "nested", date: "", me: false, replyToID: 8, threadRootID: 8)
+        let pending = MessageItem(id: -1, content: "pending", date: "", me: true, replyToID: 8, threadRootID: 8)
+        let orphan = MessageItem(id: 10, content: "orphan", date: "", me: false, threadRootID: 7)
+        let child = MessageItem(id: 11, content: "child", date: "", me: false, replyToID: 10)
+
+        store.replaceAll([root, reply, nested, pending, orphan, child])
+
+        #expect(store.data.first { $0.id == 9 }?.threadRootID == 7)
         #expect(store.data.last?.threadRootID == 7)
         #expect(store.data.last?.threadID == 7)
     }

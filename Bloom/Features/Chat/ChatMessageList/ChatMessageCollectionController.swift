@@ -25,7 +25,7 @@ final class ChatMessageCollectionController: UIViewController {
     var lifted: UUID?
     /// Window frames of the bubbles already on screen when a thread opens; they fly from there.
     var transferSources: [Int: CGRect] = [:]
-    var enteredMessages: Set<Int> = []
+    var enteredMessages: Set<UUID> = []
     /// Bubbles whose twin is flying into the thread: the row behind stays empty.
     var hiddenMessages: Set<Int> = []
     var returnSources: [Int: CGRect] = [:]

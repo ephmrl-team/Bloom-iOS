@@ -25,6 +25,7 @@ final class FakeAPI: BloomAPI {
     var loginData: Data?
     var messagesResult: Result<[DecryptedMessageWithReply], Error>?
     var syncResult: Result<[DecryptedMessageWithReply], Error>?
+    var threadResult: Result<[DecryptedMessageWithReply], Error>?
     var sendResult: Result<DecryptedMessageWithReply, Error>?
     var searchResult: Result<[User], Error>?
     var userResult: Result<User, Error>?
@@ -38,6 +39,7 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
     private(set) var sentMessages: [(chatID: Int, content: String, replyToID: Int)] = []
+    private(set) var threadRequests: [(chatID: Int, messageID: Int, beforeID: Int, afterID: Int, count: Int)] = []
     private(set) var seenMessages: [(chatID: Int, messageIDs: [Int])] = []
     private(set) var loginKeys: [String] = []
     private(set) var searchQueries: [String] = []
@@ -71,6 +73,18 @@ final class FakeAPI: BloomAPI {
     func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply] {
         guard let syncResult else { throw StubError() }
         return try syncResult.get()
+    }
+
+    func loadThreadMessages(
+        chatID: Int,
+        messageID: Int,
+        beforeID: Int,
+        afterID: Int,
+        count: Int
+    ) async throws -> [DecryptedMessageWithReply] {
+        threadRequests.append((chatID, messageID, beforeID, afterID, count))
+        guard let threadResult else { throw StubError() }
+        return try threadResult.get()
     }
 
     func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {

@@ -71,7 +71,11 @@ extension MessageItem {
             me: me,
             renderID: renderID,
             seenAt: seenAt,
-            isTyping: isTyping
+            isTyping: isTyping,
+            replyToID: replyToID,
+            replyPreview: replyPreview,
+            threadRootID: threadRootID,
+            threadReplyCount: threadReplyCount
         )
     }
 }

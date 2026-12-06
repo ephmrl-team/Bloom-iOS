@@ -126,6 +126,7 @@ struct ChatView: View {
                     Task {
                         await bloomManager.openChat(id: store.chatID)
                         await store.sync()
+                        await store.retryUnsentMessages()
                     }
                 case .inactive, .background:
                     Task { await bloomManager.closeChat(id: store.chatID) }
@@ -141,6 +142,7 @@ struct ChatView: View {
                     if store.hasMore {
                         await store.loadOlder()
                     }
+                    await store.retryUnsentMessages()
                 }
             }
             .task {

@@ -29,7 +29,6 @@ final class MessagesStore {
     var pendingRecipient: User?
     let onChatCreated: (@MainActor (Int, ChatResponse) -> Void)?
     let onMessageSent: (@MainActor (Int, DecryptedMessageWithReply) -> Void)?
-    /// Pending rows count down from -1, so no scan of `data` is needed per send.
     var nextPendingID = -1
     var pendingSeenIDs: Set<Int> = []
     var sentSeenIDs: Set<Int> = []
@@ -37,8 +36,9 @@ final class MessagesStore {
     var peerIsTyping = false
     var typingRenderID: UUID?
     var typingRemovalTask: Task<Void, Never>?
-    /// The message the composer is answering; cleared on send or cancel.
     var replyTarget: MessageItem?
+    /// Pending rows whose send has not confirmed; retried when the connection returns.
+    var unsentMessageIDs: Set<Int> = []
     /// The root of the thread currently open over the feed; nil while the feed is showing.
     var threadRootID: Int?
     static let typingItemID = Int.min
@@ -74,14 +74,14 @@ final class MessagesStore {
 
     func receive(_ message: DecryptedMessageWithReply) {
         guard message.chatId == chatID else { return }
-        if resolveOwnEcho(message) {
+        if resolveOwnEcho(message) { return }
+        if let index = data.firstIndex(where: { $0.id == message.id }) {
+            replaceItem(at: index, with: data[index].merging(message, currentUserID: currentUserID))
+            noteSeen(message)
+            markIncomingAsSeen()
             return
         }
-        guard !data.contains(where: { $0.id == message.id }) else { return }
-        if morphTyping(into: message) {
-            return
-        }
-
+        if morphTyping(into: message) { return }
         appendItem(MessageItem(message, currentUserID: currentUserID))
         noteSeen(message)
         markIncomingAsSeen()
@@ -90,26 +90,16 @@ final class MessagesStore {
     private func resolveOwnEcho(_ message: DecryptedMessageWithReply) -> Bool {
         // Match by client id alone: the pending row is ours, and a server echo carrying its
         // client id is that same send even if the author id is missing or mapped differently.
-        guard let clientMessageId = message.clientMessageId,
+        guard let clientMessageId = message.clientMessageId, !clientMessageId.isEmpty,
               let index = data.firstIndex(where: {
                   $0.clientMessageId == clientMessageId && $0.id < 0
               })
         else { return false }
         // Keep the pending bubble's identity: replacing it in place keeps the cell that is
         // already playing the send reveal, and the appearing flag must survive the echo.
-        let renderID = data[index].renderID
         let pending = data[index]
-        replaceItem(
-            at: index,
-            with: MessageItem(
-                message,
-                currentUserID: currentUserID,
-                renderID: renderID,
-                fallbackReplyToID: pending.replyToID,
-                fallbackReplyPreview: pending.replyPreview,
-                fallbackThreadRootID: pending.threadRootID
-            )
-        )
+        replaceItem(at: index, with: pending.merging(message, currentUserID: currentUserID))
+        unsentMessageIDs.remove(pending.id)
         noteSeen(message)
         markIncomingAsSeen()
         return true
@@ -191,6 +181,7 @@ final class MessagesStore {
         data[index] = item
         // shortcut: pending→confirmed keeps the day and author, so its group edges do not move.
         guard old.me == item.me,
+              old.replyToID == item.replyToID, old.threadRootID == item.threadRootID,
               Calendar.current.isDate(old.sentAt, inSameDayAs: item.sentAt),
               let rowIndex = rows.firstIndex(where: { $0.id == .message(old.renderID) }),
               case let .message(_, isGroupStart, isGroupEnd) = rows[rowIndex]
@@ -209,33 +200,39 @@ final class MessagesStore {
     /// The server stores threads flat, but older rows may not carry `thread_root_id`.
     /// Walk their `reply_to` chain to the loaded root so replying joins the real thread.
     private func resolveThreadRoots() {
-        guard data.contains(where: { $0.id > 0 && $0.threadRootID == nil && $0.replyToID != nil }) else { return }
+        guard data.contains(where: { $0.id > 0 && $0.replyToID != nil }) else { return }
         var byID: [Int: MessageItem] = [:]
         for item in data where item.id > 0 { byID[item.id] = item }
         var roots: [Int: Int] = [:]
         func root(for id: Int, path: inout Set<Int>) -> Int? {
             if let cached = roots[id] { return cached }
             guard let item = byID[id] else { return nil }
-            if let root = item.threadRootID { roots[id] = root; return root }
             guard let parentID = item.replyToID, parentID != id, path.insert(id).inserted
-            else { roots[id] = id; return id }
-            guard let root = root(for: parentID, path: &path) else { return nil }
+            else { let root = item.threadRootID ?? id; roots[id] = root; return root }
+            // A loaded parent's chain wins over an immediate-parent guess: replies
+            // to replies must stay in the one flat thread.
+            if byID[parentID] != nil {
+                guard let root = root(for: parentID, path: &path) else { return nil }
+                roots[id] = root
+                return root
+            }
+            let root = item.threadRootID ?? parentID
             roots[id] = root
             return root
         }
         var items = Array(data)
         var changed = false
-        for index in items.indices where items[index].id > 0 {
+        for index in items.indices {
+            let item = items[index]
+            guard item.id > 0, let parentID = item.replyToID, parentID != item.id else { continue }
+            // A server root is authoritative unless it points at a loaded reply.
+            if let rootID = item.threadRootID, byID[rootID]?.threadRootID == nil { continue }
             var path = Set<Int>()
-            guard let root = root(for: items[index].id, path: &path), root != items[index].id,
-                  items[index].threadRootID != root else { continue }
-            items[index] = items[index].withThreadRootID(root)
+            guard let root = root(for: item.id, path: &path), root != item.id else { continue }
+            items[index] = item.withThreadRootID(root)
+            byID[item.id] = items[index]
             changed = true
         }
         if changed { data = Deque(items) }
-    }
-
-    nonisolated static func formatted(_ date: Date) -> String {
-        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }
