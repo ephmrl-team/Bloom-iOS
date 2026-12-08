@@ -51,7 +51,7 @@ struct ChatListRowAccessory: View {
         } else if unreadCount > 0 {
             Text("\(unreadCount)")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.colors.white)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, Layout.badgeInset)

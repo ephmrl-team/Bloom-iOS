@@ -72,7 +72,7 @@ struct ChatPreviewView: View {
                 VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                     Text(name)
                         .font(.system(.headline, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.colors.text)
                         .lineLimit(1)
 
                     ChatPresenceText(

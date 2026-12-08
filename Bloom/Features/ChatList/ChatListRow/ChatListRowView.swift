@@ -64,14 +64,14 @@ struct ChatsListRowView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.spacing.xs) {
                     Text(recipientName)
                         .font(.system(.headline, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.colors.text)
                         .lineLimit(1)
 
                     Spacer(minLength: Theme.spacing.xs)
 
                     Text(timeText)
                         .font(.system(.footnote, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.colors.secondaryText)
                 }
 
                 HStack(alignment: .top, spacing: Theme.spacing.xs) {
@@ -89,7 +89,7 @@ struct ChatsListRowView: View {
                         }
                     }
                     .font(.system(.subheadline, design: .rounded, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.colors.secondaryText)
                     .multilineTextAlignment(.leading)
                     .animation(.smooth(duration: 0.2), value: isTyping)
 
@@ -134,6 +134,6 @@ struct ChatsListRowView: View {
                 isTyping: isTyping
             )
         }
-        .tint(.primary)
+        .tint(Theme.colors.text)
     }
 }

@@ -68,7 +68,7 @@ struct ChatSearchResultsView: View {
     private func header(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .font(.system(.subheadline, design: .rounded, weight: .semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.colors.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.spacing.lg)
             .padding(.top, Theme.spacing.lg)
@@ -139,7 +139,7 @@ private struct ChatSearchItemView: View {
 
                 Text(name)
                     .font(.system(.caption, design: .rounded, weight: .medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.colors.text)
                     .lineLimit(1)
             }
             .frame(width: SearchResultsLayout.itemWidth)

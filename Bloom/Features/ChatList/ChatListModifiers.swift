@@ -31,7 +31,7 @@ struct TopVariableBlurModifier: ViewModifier {
         content
             .overlay(alignment: .top) {
                 GeometryReader { geometry in
-                    VariableBlurView(height: geometry.safeAreaInsets.top, color: Color(.systemBackground))
+                    VariableBlurView(height: geometry.safeAreaInsets.top, color: Theme.colors.background)
                 }
             }
     }
@@ -47,9 +47,9 @@ struct BottomSafeAreaGradientModifier: ViewModifier {
                     ZStack(alignment: .bottom) {
                         LinearGradient(
                             colors: [
-                                Color(.systemBackground).opacity(0.8),
-                                Color(.systemBackground).opacity(0.45),
-                                Color(.systemBackground).opacity(0),
+                                Theme.colors.background.opacity(0.8),
+                                Theme.colors.background.opacity(0.45),
+                                Theme.colors.background.opacity(0),
                             ],
                             startPoint: .bottom,
                             endPoint: .top

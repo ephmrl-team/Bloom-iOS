@@ -21,7 +21,7 @@ struct ChatListToolbar: ToolbarContent {
                     .scaledToFit()
                     .frame(width: 28, height: 28)
             }
-            .tint(.primary)
+            .tint(Theme.colors.text)
             .accessibilityLabel("New message")
             .accessibilityIdentifier("newMessageButton")
         }

@@ -121,7 +121,7 @@ struct ChatSearchField: UIViewControllerRepresentable {
             field.adjustsFontForContentSizeCategory = true
             field.attributedPlaceholder = NSAttributedString(
                 string: String(localized: "Search across app"),
-                attributes: [.font: roundedFont, .foregroundColor: UIColor.secondaryLabel]
+                attributes: [.font: roundedFont, .foregroundColor: UIColor(Theme.colors.secondaryText)]
             )
         }
     }
