@@ -34,6 +34,7 @@ extension BloomManager {
 
     func activateMessagesStore(_ store: MessagesStore) {
         activeMessagesStore = store
+        lastMessagesStore = store
     }
 
     func deactivateMessagesStore(_ store: MessagesStore) {

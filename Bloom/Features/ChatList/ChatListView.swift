@@ -55,6 +55,10 @@ struct ChatListView: View {
                 try? await Task.sleep(for: .milliseconds(800))
                 router.push(.chat(id: 1000))
             }
+            // DEBUG probe: open a mock profile so the merge into the cutout can be screenshotted.
+            if ProcessInfo.processInfo.arguments.contains("-OpenMockProfile") {
+                router.push(.profile(id: "user_1"))
+            }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
             bottomInset = $0

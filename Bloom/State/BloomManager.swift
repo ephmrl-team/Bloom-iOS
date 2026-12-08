@@ -29,6 +29,8 @@ final class BloomManager {
     @ObservationIgnored let backend: any BloomAPI
     @ObservationIgnored var typingExpiryTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored weak var activeMessagesStore: MessagesStore?
+    /// Kept after the chat closes so the profile can estimate the export size.
+    @ObservationIgnored weak var lastMessagesStore: MessagesStore?
     @ObservationIgnored var pushTokenObserver: NSObjectProtocol?
     var nextPendingChatID = -1
     var pendingChats: [Int: ChatResponse] = [:]
