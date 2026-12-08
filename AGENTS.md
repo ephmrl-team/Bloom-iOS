@@ -31,10 +31,10 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
   early `guard` exits, no commented-out code.
 - No `print(`, no `NSLog(`: use `os.Logger` (`Extensions/Logger+Bloom.swift`). No `!`, `try!`, `as!`,
   `fatalError` outside tests and previews.
-- Icons come from `Bloom/Assets.xcassets` as `Image("<name>").renderingMode(.template)`. Do not invent
-  SF Symbol names; add an SVG imageset when the catalog has no suitable icon.
+- Icons come only from `Bloom/Assets.xcassets` as `Image("<name>").renderingMode(.template)`; never draw or
+  generate one yourself. No SF Symbols outside the back chevron; ask the maintainer when an icon is missing.
 - Colors, spacing, radii, borders and toolbar title metrics come from `Theme` (`Bloom/Core/Theme.swift`).
-  No literal colors or magic spacing in views — add a token when one is missing.
+  No literal colors or magic spacing in views — add a token when one is missing. Buttons: 44×44, icon 28×28.
 - Only the chat list title is 18 pt bold rounded with a leading 23 pt catalog icon and a 6 pt gap
   (`Theme.chatListTitle`). Every other toolbar title is 17 pt semibold rounded (`Theme.toolbarTitle`).
 - User-facing strings go into `Bloom/Localizable.xcstrings` (en + ru). No hardcoded literals in new code.

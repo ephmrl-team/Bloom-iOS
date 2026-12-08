@@ -29,6 +29,11 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   (`Theme.chatListTitle`, reference `ChatListTitle`). Every other `.principal` title is 17 pt semibold rounded
   (`Theme.toolbarTitle`, reference `ToolbarTitle`).
 - Toolbar buttons carry an `accessibilityLabel`; icons are catalog images with `.renderingMode(.template)`.
+  Never draw or generate an icon (no hand-made SVGs, no SF Symbols outside the back chevron); ask instead.
+
+## Buttons
+
+- A button is 44×44 pt by default (except the ones a screen sizes explicitly); the icon inside is 28×28 pt.
 - Do not add a background to the toolbar yourself. When content must scroll under it, use `topVariableBlur()`
   and, for glass content inside the bar, `.sharedBackgroundVisibility(.hidden)`.
 
