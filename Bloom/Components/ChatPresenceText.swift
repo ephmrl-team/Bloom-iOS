@@ -4,6 +4,8 @@ struct ChatPresenceText: View {
     let isOnline: Bool
     let isTyping: Bool
     let lastSeenAt: Date?
+    var fontSize: CGFloat = 15
+    var color: Color?
 
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,10 +25,10 @@ struct ChatPresenceText: View {
 
             ZStack(alignment: .leading) {
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .medium))
+                    .font(.system(size: fontSize, weight: .medium, design: .rounded))
                     // The monochrome accent is the text color, so "Online" keeps full contrast
                     // above the secondary instead of blending into it.
-                    .foregroundStyle(isOnlineIdle ? accent.color : .secondary)
+                    .foregroundStyle(color ?? (isOnlineIdle ? accent.color : Theme.colors.secondaryText))
                     .lineLimit(1)
                     .id(title)
                     .transition(swap)
@@ -60,6 +62,15 @@ struct ChatPresenceText: View {
         if lastSeenAt > date.addingTimeInterval(-60) {
             return String(localized: "Last seen recently")
         }
-        return String(localized: "Last seen \(lastSeenAt.formatted(.relative(presentation: .named)))")
+        return String(localized: "Last seen \(shortAgo(for: date.timeIntervalSince(lastSeenAt))) ago")
+    }
+
+    /// "8 min", "2 hr": the status line stays short in every language.
+    private func shortAgo(for interval: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.minute, .hour, .day]
+        formatter.maximumUnitCount = 1
+        formatter.unitsStyle = .abbreviated
+        return formatter.string(from: interval) ?? ""
     }
 }

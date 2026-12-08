@@ -28,7 +28,7 @@ struct SpoilerParticlesView: View {
                 Rectangle()
                     // A constant fill: the shader only contributes an alpha mask, and a dynamic
                     // color handed to a shader stops resolving in dark mode.
-                    .fill(Color.white)
+                    .fill(Theme.colors.white)
                     .colorEffect(
                         ShaderLibrary.spoilerParticles(
                             // Seconds since the view appeared: a 32-bit float keeps sub-pixel precision.

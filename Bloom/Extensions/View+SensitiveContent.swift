@@ -27,7 +27,7 @@ private struct HiddenSensitiveContentModifier: ViewModifier {
         content.overlay {
             if isHidden {
                 ZStack {
-                    Color(.systemBackground)
+                    Theme.colors.background
 
                     Image(systemName: "lock.fill")
                         .font(.title)

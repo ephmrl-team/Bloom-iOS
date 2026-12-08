@@ -43,6 +43,8 @@ enum Theme {
     enum toolbarTitle {
         static let fontSize: CGFloat = 17
         static let fontWeight: Font.Weight = .semibold
+        /// Half of the 44 pt navigation bar: the line the toolbar items sit on.
+        static let barCenter: CGFloat = 22
     }
 
     /// The chat list is the only screen with an 18 pt bold title and a leading icon.
@@ -52,11 +54,37 @@ enum Theme {
         static let spacing: CGFloat = 6
     }
 
+    /// The profile header: the avatar and how far it slides under the navigation bar.
+    enum profileHeader {
+        static let avatarSize: CGFloat = 120
+        /// The avatar slides this far under the navigation bar at rest.
+        static let avatarOverlap: CGFloat = 30
+        static let actionSize: CGFloat = 52
+        static let actionIconSize: CGFloat = 32
+        /// The collapsed cutout, 1:1 with the React Native app: 95 pt wide, a plain rectangle,
+        /// 32 pt tall on the island phones and 34 pt on the notch ones.
+        static let islandWidth: CGFloat = 95
+        static let islandHeight: CGFloat = 32
+        /// The notch is wider than the island and a little lower.
+        static let notchWidth: CGFloat = 95
+        static let notchHeight: CGFloat = 30
+        /// How far the avatar melts into the cutout: the smooth-minimum constant of the shader.
+        static let gooeyness: Float = 30
+        /// The name at rest; it scales to `Theme.toolbarTitle.fontSize` as it flies into the toolbar.
+        static let nameFontSize: CGFloat = 26
+    }
+
     enum colors {
         static let background = Color.dynamic(lightHex: "ffffff", darkHex: "000000")
+        /// The incoming bubble fill (`secondarySystemBackground`): #F2F2F7 light, #1C1C1E dark.
+        static let secondaryBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "1c1c1e")
+        /// The profile backdrop: the peer bubble fill (`secondarySystemBackground`) in light, black in dark.
+        static let profileBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "000000")
+        /// The profile cards: white in light, the peer bubble fill in dark.
+        static let profileCard = Color.dynamic(lightHex: "ffffff", darkHex: "1c1c1e")
         static let text = Color.dynamic(lightHex: "000000", darkHex: "ffffff")
         static let grayBackground = Color.dynamic(lightHex: "f1f1f4", darkHex: "000000ff")
-        static let secondaryText = Color.dynamic(lightHex: "0000006b", darkHex: "ffffff6b")
+        static let secondaryText = Color.dynamic(lightHex: "00000080", darkHex: "ffffff80")
         static let switcher = Color.dynamic(lightHex: "d7d7db", darkHex: "595959")
         static let pressable = Color.dynamic(lightHex: "d7d6dc", darkHex: "333333")
         static let sectionForeground = Color.dynamic(lightHex: "ffffff", darkHex: "1b1b1d")
