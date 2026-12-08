@@ -23,13 +23,13 @@ struct NewMessageRowView: View {
                 VStack(alignment: .center, spacing: Theme.spacing.xs) {
                     Text(user.displayName ?? user.username)
                         .font(.system(.headline, design: .rounded, weight: .semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.colors.text)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     Text("@\(user.username)")
                         .font(.system(.subheadline, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.colors.secondaryText)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

@@ -34,7 +34,7 @@ struct NewMessageView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 14, height: 14)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Theme.colors.text)
                         }
                         .controlSize(.regular)
                         .accessibilityLabel("Close")
