@@ -39,7 +39,7 @@ struct SettingsProfileCard: View {
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
-                    Color.primary.opacity(SettingsLayout.profileBorderOpacity),
+                    Theme.colors.text.opacity(SettingsLayout.profileBorderOpacity),
                     lineWidth: SettingsLayout.profileBorderWidth
                 )
             }

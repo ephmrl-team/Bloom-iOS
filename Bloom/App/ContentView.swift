@@ -50,11 +50,11 @@ struct ContentView: View {
             }
             .presentationDetents([.medium])
             .presentationDragIndicator(.hidden)
-            .presentationBackground(Color(.systemBackground))
+            .presentationBackground(Theme.colors.background)
         case .chatExport:
             ChatExportView()
                 .presentationDragIndicator(.hidden)
-                .presentationBackground(Color(.secondarySystemBackground))
+                .presentationBackground(Theme.colors.secondaryBackground)
         }
     }
 }

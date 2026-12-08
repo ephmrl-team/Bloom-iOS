@@ -39,7 +39,7 @@ struct AccentGooeyView: View {
             let elapsed = max(context.date.timeIntervalSince(start), 0)
 
             Rectangle()
-                .fill(.white)
+                .fill(Theme.colors.white)
                 .frame(width: width, height: SettingsLayout.appearanceSwatchCellSize)
                 .colorEffect(
                     ShaderLibrary.accentGooey(

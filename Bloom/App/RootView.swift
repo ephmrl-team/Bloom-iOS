@@ -40,10 +40,13 @@ struct RootView: View {
         .accentColor(accent.color)
         .tint(accent.color)
         .onAppear {
+            let arguments = ProcessInfo.processInfo.arguments
             #if DEBUG
-                DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
+                if arguments.contains("-DebugOverlay") {
+                    DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
+                }
             #endif
-            if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
+            if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile") {
                 appState.authenticate()
             }
             WindowAppearance.apply(
