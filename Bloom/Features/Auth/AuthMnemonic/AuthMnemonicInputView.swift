@@ -54,7 +54,7 @@ private struct MnemonicField: View {
                 .keyboardType(.asciiCapable)
                 .accessibilityLabel("Word \(index + 1)")
                 .accessibilityIdentifier("mnemonicWord\(index + 1)")
-                .foregroundStyle(.primary)
+                .foregroundStyle(Theme.colors.text)
                 .font(.system(.headline, design: .rounded, weight: .medium))
                 .submitLabel(index < totalCount - 1 ? .next : .done)
                 .onSubmit {
@@ -69,17 +69,17 @@ private struct MnemonicField: View {
 
             Text("\(index + 1)")
                 .font(.system(.title3, design: .rounded, weight: .semibold))
-                .foregroundStyle(isNumberHighlighted ? Color.primary : Color.secondary)
+                .foregroundStyle(isNumberHighlighted ? Theme.colors.text : Theme.colors.secondaryText)
         }
         .padding(.horizontal, 16)
         .frame(height: 48)
         .background(
             RoundedRectangle(cornerRadius: 18)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Theme.colors.secondaryBackground)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18)
-                .stroke(isFocused ? Color.primary.opacity(0.35) : Color.clear, lineWidth: 2)
+                .stroke(isFocused ? Theme.colors.text.opacity(0.35) : Color.clear, lineWidth: 2)
         )
         .contentShape(RoundedRectangle(cornerRadius: 18))
         .onTapGesture {

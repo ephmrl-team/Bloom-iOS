@@ -120,7 +120,7 @@ private struct MnemonicChallengeRow: View {
                     } label: {
                         Text(option)
                             .font(.system(.headline, design: .rounded, weight: .medium))
-                            .foregroundStyle(pick == option ? Color.white : Color.primary)
+                            .foregroundStyle(pick == option ? Theme.colors.white : Theme.colors.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
@@ -139,8 +139,8 @@ private struct MnemonicChallengeRow: View {
     }
 
     private func background(for option: String) -> Color {
-        guard pick == option else { return Color(.secondarySystemBackground) }
-        return option == challenge.answer ? Theme.colors.green : Color(.systemRed)
+        guard pick == option else { return Theme.colors.secondaryBackground }
+        return option == challenge.answer ? Theme.colors.green : Theme.colors.accentRed
     }
 }
 

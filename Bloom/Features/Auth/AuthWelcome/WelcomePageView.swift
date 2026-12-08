@@ -61,7 +61,7 @@ struct WelcomePageView<Icon: View>: View {
 
                 Text(subtitle)
                     .font(.system(size: 17, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.colors.secondaryText)
                     .multilineTextAlignment(.center)
             }
             .frame(width: textWidth)

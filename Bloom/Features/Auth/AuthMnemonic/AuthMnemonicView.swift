@@ -31,7 +31,7 @@ struct AuthMnemonicView: View {
 
                         Text("You need to enter 12 words of mnemonic phrase to log in")
                             .font(.system(.headline, design: .rounded, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.colors.secondaryText)
                             .multilineTextAlignment(.center)
                     }
                     .padding(.top, 24)

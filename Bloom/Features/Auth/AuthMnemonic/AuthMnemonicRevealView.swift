@@ -25,7 +25,7 @@ struct AuthMnemonicRevealView: View {
 
                     Text("Save your seed phrase to recover your account if needed.")
                         .font(.system(.headline, design: .rounded, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.colors.secondaryText)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.top, Theme.spacing.xxl)
@@ -53,7 +53,7 @@ struct AuthMnemonicRevealView: View {
             }
             .presentationDetents([.medium])
             .presentationDragIndicator(.hidden)
-            .presentationBackground(Color(.systemBackground))
+            .presentationBackground(Theme.colors.background)
         }
     }
 }
@@ -84,7 +84,7 @@ private struct MnemonicWordsGrid: View {
                 .frame(height: 48)
                 .background(
                     RoundedRectangle(cornerRadius: 18)
-                        .fill(Color(.secondarySystemBackground))
+                        .fill(Theme.colors.secondaryBackground)
                 )
             }
         }
