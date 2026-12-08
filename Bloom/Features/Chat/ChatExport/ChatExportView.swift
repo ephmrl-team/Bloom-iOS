@@ -39,6 +39,10 @@ struct ChatExportView: View {
         store?.data.filter { !$0.isTyping }.count ?? 0
     }
 
+    private var estimatedBytes: Int {
+        store.map { ChatExport.estimatedBytes($0.data) } ?? 0
+    }
+
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 0) {
@@ -71,9 +75,9 @@ struct ChatExportView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 28, height: 28)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Theme.colors.text)
                     }
-                    .tint(.primary)
+                    .tint(Theme.colors.text)
                     .accessibilityLabel("Close")
                     .accessibilityIdentifier("chatExportCloseButton")
                 }
@@ -98,7 +102,9 @@ struct ChatExportView: View {
             Text(title)
                 .font(.headline)
                 .lineLimit(1)
-            Text("Messages: \(messageCount)")
+            (Text("Messages: \(messageCount)")
+                + Text(" · ")
+                + Text(verbatim: ChatExport.sizeText(estimatedBytes)))
                 .font(.subheadline)
                 .foregroundStyle(Theme.colors.secondaryText)
         }

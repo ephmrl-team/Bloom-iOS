@@ -33,7 +33,7 @@ struct ChatViewToolbar: ToolbarContent {
                             .scaledToFit()
                             .frame(width: 28, height: 28)
                     }
-                    .tint(.primary)
+                    .tint(Theme.colors.text)
                     .accessibilityLabel("Close")
                     .accessibilityIdentifier("chatOptionsButton")
                 } else {
@@ -42,10 +42,13 @@ struct ChatViewToolbar: ToolbarContent {
                             Label("Export chat", image: "chat.bubble.badge.arrow")
                         }
                     } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.headline)
+                        Image("dots.row")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 28, height: 28)
                     }
-                    .tint(.primary)
+                    .tint(Theme.colors.text)
                     .accessibilityLabel("Chat options")
                     .accessibilityIdentifier("chatOptionsButton")
                 }
@@ -97,7 +100,7 @@ struct ChatViewToolbarUser: View {
             VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                 Text(name)
                     .font(.system(.headline, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.colors.text)
                     .lineLimit(1)
 
                 ChatPresenceText(

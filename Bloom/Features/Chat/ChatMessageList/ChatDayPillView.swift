@@ -124,7 +124,7 @@ private struct ChatDayPillContent: View {
             .id(model.title)
             .transition(.asymmetric(insertion: .dayBlur, removal: .identity))
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.colors.secondaryText)
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, ChatDayPillView.horizontalPadding)

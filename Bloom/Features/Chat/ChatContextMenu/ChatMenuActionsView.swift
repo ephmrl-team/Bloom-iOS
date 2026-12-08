@@ -44,7 +44,7 @@ struct ChatMenuActionsView: View {
 
     private var highlight: some View {
         Capsule()
-            .fill(Color.primary.opacity(0.1))
+            .fill(Theme.colors.text.opacity(0.1))
             .frame(height: configuration.rowHeight)
             .padding(.horizontal, configuration.rowInset)
             .offset(y: top(of: hoveredIndex))

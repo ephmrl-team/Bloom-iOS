@@ -17,7 +17,7 @@ struct ChatFooterTextView: View {
             text: $text,
             prompt: Text("Type a message...")
                 .font(.system(.headline, design: .rounded, weight: .medium))
-                .foregroundStyle(.primary),
+                .foregroundStyle(Theme.colors.secondaryText),
             axis: .vertical
         )
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -27,7 +27,7 @@ struct ChatFooterTextView: View {
         .padding(.leading, Theme.spacing.lg)
         .padding(.trailing, Theme.spacing.md)
         .padding(.vertical, Theme.spacing.sm)
-        .foregroundStyle(.primary)
+        .foregroundStyle(Theme.colors.text)
         .textFieldStyle(.plain)
         .tint(Theme.colors.primary)
         .accessibilityLabel("Message")

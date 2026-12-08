@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import SwiftUI
 import UIKit
 
 /// The incoming bubble shown while the peer is typing.
@@ -11,7 +12,7 @@ final class ChatTypingBubbleView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .secondarySystemBackground
+        backgroundColor = UIColor(Theme.colors.secondaryBackground)
         layer.cornerRadius = ChatBubbleLayout.cornerRadius
         layer.cornerCurve = .continuous
         isUserInteractionEnabled = false

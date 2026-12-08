@@ -29,7 +29,7 @@ struct ChatBubbleContent: View {
     }
 
     private var backgroundColor: Color {
-        item.me ? accent.color : Color(.secondarySystemBackground)
+        item.me ? accent.color : Theme.colors.secondaryBackground
     }
 
     var body: some View {

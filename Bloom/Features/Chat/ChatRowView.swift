@@ -68,7 +68,7 @@ struct ChatRowView: View, Equatable {
     private var readReceipt: some View {
         Text("Read")
             .font(.system(.subheadline, design: .rounded, weight: .regular))
-            .foregroundColor(.secondary)
+            .foregroundColor(Theme.colors.secondaryText)
             .padding(.top, isSeen ? Theme.spacing.sm : 0)
             .frame(height: isSeen ? nil : 0, alignment: .top)
             .opacity(isSeen ? 1 : 0)

@@ -95,7 +95,7 @@ final class ChatBubbleView: UIView {
     private func applyBackground(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: Bool) {
         let glassIncoming = glass && !item.me
         background.isHidden = metrics.emoji || glassIncoming
-        background.backgroundColor = item.me ? UIColor(accent.color) : .secondarySystemBackground
+        background.backgroundColor = item.me ? UIColor(accent.color) : UIColor(Theme.colors.secondaryBackground)
         background.layer.cornerRadius = ChatBubbleLayout.cornerRadius
         glassBackground.isHidden = !glassIncoming || metrics.emoji
     }
