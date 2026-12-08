@@ -46,7 +46,9 @@ struct RootView: View {
                     DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
                 }
             #endif
-            if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile") {
+            if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
+                || arguments.contains("-OpenMockFingerprint")
+            {
                 appState.authenticate()
             }
             WindowAppearance.apply(

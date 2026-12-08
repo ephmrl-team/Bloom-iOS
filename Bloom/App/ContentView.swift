@@ -55,6 +55,10 @@ struct ContentView: View {
             ChatExportView()
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Theme.colors.secondaryBackground)
+        case let .fingerprint(userID):
+            FingerprintVerifyView(userID: userID)
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Theme.colors.background)
         }
     }
 }

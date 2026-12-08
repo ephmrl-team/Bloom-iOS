@@ -57,7 +57,8 @@ enum Fixtures {
         id: Int,
         me: User = Fixtures.user(),
         recipient: User? = Fixtures.user("user_1", name: "Ann"),
-        lastMessage: DecryptedMessageWithReply? = nil
+        lastMessage: DecryptedMessageWithReply? = nil,
+        chatFingerprint: String? = nil
     ) throws -> Data {
         var object: [String: Any] = ["id": id, "type": "direct"]
         object["created_at"] = "2023-11-14T22:13:20Z"
@@ -69,6 +70,9 @@ enum Fixtures {
             object["last_message"] = try JSONSerialization.jsonObject(
                 with: JSONEncoder.bloomEncoder.encode(lastMessage)
             )
+        }
+        if let chatFingerprint {
+            object["chat_fingerprint"] = chatFingerprint
         }
         return try JSONSerialization.data(withJSONObject: object)
     }

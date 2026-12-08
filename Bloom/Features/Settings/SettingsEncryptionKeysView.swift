@@ -24,6 +24,13 @@ struct SettingsEncryptionKeysView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, SettingsLayout.captionInset)
                         .padding(.top, SettingsLayout.captionSpacing)
+                    Text("These keys identify your device. They are public and safe to share.")
+                        .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.colors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, SettingsLayout.captionInset)
+                        .padding(.top, SettingsLayout.captionSpacing)
                     keyList
                         .padding(.top, SettingsLayout.sectionSpacing)
                 }
@@ -45,9 +52,9 @@ struct SettingsEncryptionKeysView: View {
     private var rows: [KeyRow] {
         guard let user = bloomManager.currentUser else { return [] }
         let rows = [
-            KeyRow(id: "ml-kem", title: "ML-KEM-768 Fingerprint", key: user.mlKem768PublicKey),
-            KeyRow(id: "x448", title: "X448 Fingerprint", key: user.x448PublicKey),
-            KeyRow(id: "ed448", title: "Ed448 Fingerprint", key: user.ed448PublicKey),
+            KeyRow(id: "ml-kem", title: "ML-KEM-768 Key", key: user.mlKem768PublicKey),
+            KeyRow(id: "x448", title: "X448 Key", key: user.x448PublicKey),
+            KeyRow(id: "ed448", title: "Ed448 Key", key: user.ed448PublicKey),
         ]
         return rows.filter { !$0.key.isEmpty }
     }

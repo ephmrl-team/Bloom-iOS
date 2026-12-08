@@ -8,6 +8,7 @@ import SwiftUI
 /// The emoji fingerprint card: the emoji row pops in from left to right, the footer copies the row.
 struct EncryptionFingerprintCard: View {
     let emojis: [String]
+    var caption: LocalizedStringKey = "Emoji fingerprint of all your encryption keys"
     let onCopy: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -20,7 +21,7 @@ struct EncryptionFingerprintCard: View {
         VStack(spacing: 0) {
             VStack(spacing: Theme.spacing.xl) {
                 emojiRow
-                Text("Emoji fingerprint of all your encryption keys")
+                Text(caption)
                     .font(.system(size: SettingsLayout.fingerprintCaptionFontSize, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.colors.secondaryText)
                     .multilineTextAlignment(.center)

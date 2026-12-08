@@ -98,6 +98,15 @@ struct DecodingTests {
         #expect(chat.id == 3)
         #expect(chat.me?.id == "user_me")
         #expect(chat.recipient?.username == "ann")
+        #expect(chat.chatFingerprint == nil)
+    }
+
+    @Test("Decodes a chat fingerprint")
+    func decodesChatFingerprint() throws {
+        let data = try Fixtures.chatJSON(id: 3, chatFingerprint: "abc123")
+        let chat = try decoder.decode(ChatResponse.self, from: data)
+
+        #expect(chat.chatFingerprint == "abc123")
     }
 
     @Test("Rejects a chat with a participant payload that is not base64")

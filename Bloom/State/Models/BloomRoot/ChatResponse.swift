@@ -8,6 +8,7 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
     var lastReadMessage: DecryptedMessageWithReply?
     var lastReadMessageId: Int?
     var unreadCount: Int
+    var chatFingerprint: String?
 
     var id: Int {
         rawChat.id
@@ -48,6 +49,7 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         case lastReadMessage = "last_read_message"
         case lastReadMessageId = "last_read_message_id"
         case unreadCount = "unread_count"
+        case chatFingerprint = "chat_fingerprint"
     }
 
     init(
@@ -57,7 +59,8 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         lastMessage: DecryptedMessageWithReply? = nil,
         lastReadMessage: DecryptedMessageWithReply? = nil,
         lastReadMessageId: Int? = nil,
-        unreadCount: Int = 0
+        unreadCount: Int = 0,
+        chatFingerprint: String? = nil
     ) {
         self.rawChat = rawChat
         self.me = me
@@ -66,6 +69,7 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         self.lastReadMessage = lastReadMessage
         self.lastReadMessageId = lastReadMessageId
         self.unreadCount = unreadCount
+        self.chatFingerprint = chatFingerprint
     }
 
     init(from decoder: Decoder) throws {
@@ -83,6 +87,7 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         )
         lastReadMessageId = try container.decodeIfPresent(Int.self, forKey: .lastReadMessageId)
         unreadCount = try container.decodeIfPresent(Int.self, forKey: .unreadCount) ?? 0
+        chatFingerprint = try container.decodeIfPresent(String.self, forKey: .chatFingerprint)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -94,6 +99,7 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         try container.encodeIfPresent(lastReadMessage, forKey: .lastReadMessage)
         try container.encodeIfPresent(lastReadMessageId, forKey: .lastReadMessageId)
         try container.encode(unreadCount, forKey: .unreadCount)
+        try container.encodeIfPresent(chatFingerprint, forKey: .chatFingerprint)
     }
 
     private static func decodeUser(

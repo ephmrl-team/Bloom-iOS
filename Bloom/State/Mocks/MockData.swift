@@ -4,6 +4,7 @@
 //
 
 #if DEBUG
+    import CryptoKit
     import Foundation
 
     enum MockScenario: String {
@@ -179,11 +180,16 @@
                 username: username,
                 displayName: displayName,
                 description: nil,
-                mlKem768PublicKey: "7b1f4c9a2e8d6305f1a7c4b9e2d58a0c6f3b7d1e4a9c2f8b5d0e7a3c6b9f2d4e",
-                x448PublicKey: "d4f8a2c6e0b3d7f1a5c9e2b6d0f4a8c1e5b9d3f7a0c4e8b2d6f1a5c9e3b7d0f4",
-                ed448PublicKey: "1a5e9d3c7b2f6a0e4d8c1b5f9a3e7d2c6b0f4a8e1d5c9b3f7a2e6d0c4b8f1a5e",
+                mlKem768PublicKey: mockKey(id, "ml-kem"),
+                x448PublicKey: mockKey(id, "x448"),
+                ed448PublicKey: mockKey(id, "ed448"),
                 date: Date(timeIntervalSince1970: 1_700_000_000)
             )
+        }
+
+        private static func mockKey(_ id: String, _ purpose: String) -> String {
+            let digest = SHA256.hash(data: Data("\(id)|\(purpose)".utf8))
+            return digest.map { String(format: "%02x", $0) }.joined()
         }
 
         private static func makeChat(index: Int) -> MockChat {
@@ -210,34 +216,4 @@
         }
     }
 
-    struct MockChat: Encodable {
-        let id: Int
-        let title: String?
-        let type: String
-        let createdAt: Date
-        let me: User
-        let recipient: User
-        let lastMessage: DecryptedMessageWithReply?
-
-        enum CodingKeys: String, CodingKey {
-            case id
-            case title
-            case type
-            case createdAt = "created_at"
-            case me
-            case recipient
-            case lastMessage = "last_message"
-        }
-
-        func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(id, forKey: .id)
-            try container.encodeIfPresent(title, forKey: .title)
-            try container.encode(type, forKey: .type)
-            try container.encode(createdAt, forKey: .createdAt)
-            try container.encode(MockData.encoded(me), forKey: .me)
-            try container.encode(MockData.encoded(recipient), forKey: .recipient)
-            try container.encodeIfPresent(lastMessage, forKey: .lastMessage)
-        }
-    }
 #endif

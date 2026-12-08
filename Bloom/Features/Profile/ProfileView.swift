@@ -198,7 +198,12 @@ struct ProfileView: View {
                         }
                     )
                     ProfileDetailsView(user: user)
-                    ProfileLinksView(user: user, exportBytes: exportBytes)
+                    ProfileLinksView(
+                        user: user,
+                        chat: chat,
+                        me: bloomManager.currentUser,
+                        exportBytes: exportBytes
+                    )
                     if !isMe {
                         ProfileBlockView()
                     }

@@ -43,36 +43,96 @@ struct ProfileDetailsView: View {
     }
 }
 
-/// The key fingerprint and the chat export entry. Both are decoration until they get a destination.
+/// The key fingerprint and the chat export entry. The fingerprint opens the verification screen.
 struct ProfileLinksView: View {
     let user: User
+    let chat: ChatResponse?
+    let me: User?
     /// Rough export size of the chat these messages belong to, nil while it is unknown.
     let exportBytes: Int?
 
+    @Environment(Router.self) private var router
+    @State private var trust = FingerprintTrustStore.shared
+
+    private var keys: [String] {
+        EmojiFingerprint.chatInputs(chat: chat, me: me, peer: user)
+    }
+
     private var emojis: [String] {
-        EmojiFingerprint.emojis(for: [user.mlKem768PublicKey, user.x448PublicKey, user.ed448PublicKey])
+        EmojiFingerprint.emojis(for: keys)
+    }
+
+    private var isMe: Bool {
+        user.id == me?.id
+    }
+
+    private var status: FingerprintTrustStore.Status {
+        trust.status(for: user.id, currentHex: EmojiFingerprint.hex(for: keys))
     }
 
     var body: some View {
         VStack(spacing: 0) {
+            fingerprintRow
+            divider
+            exportRow
+        }
+        .profileCard()
+    }
+
+    private var fingerprintRow: some View {
+        Button {
+            router.presentModal(.fingerprint(userID: user.id))
+        } label: {
             row("Fingerprint", chevronGap: Theme.spacing.sm) {
-                HStack(spacing: Theme.spacing.sm) {
-                    ForEach(emojis, id: \.self) { emoji in
-                        Text(emoji)
-                            .font(.system(size: 18))
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(spacing: Theme.spacing.sm) {
+                        ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
+                            Text(emoji)
+                                .font(.system(size: 18))
+                        }
+                    }
+                    if !isMe {
+                        Text(statusTitle)
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .foregroundStyle(statusColor)
                     }
                 }
             }
-            divider
-            row("Export chat", chevronGap: Theme.spacing.xs) {
-                if let exportBytes {
-                    Text(verbatim: ChatExport.sizeText(exportBytes))
-                        .font(.system(size: 17, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.colors.secondaryText)
-                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the encryption fingerprint")
+    }
+
+    private var exportRow: some View {
+        row("Export chat", chevronGap: Theme.spacing.xs) {
+            if let exportBytes {
+                Text(verbatim: ChatExport.sizeText(exportBytes))
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.colors.secondaryText)
             }
         }
-        .profileCard()
+    }
+
+    private var statusTitle: LocalizedStringKey {
+        switch status {
+        case .unverified:
+            return "Unverified"
+        case .verified:
+            return "Verified"
+        case .changed:
+            return "Keys changed"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status {
+        case .unverified:
+            return Theme.colors.secondaryText
+        case .verified:
+            return Theme.colors.accentGreen
+        case .changed:
+            return Theme.colors.accentRed
+        }
     }
 
     private func row(
@@ -91,6 +151,7 @@ struct ProfileLinksView: View {
         .padding(.vertical, Theme.spacing.md)
         .padding(.horizontal, Theme.spacing.lg)
         .frame(minHeight: 52)
+        .contentShape(Rectangle())
     }
 }
 

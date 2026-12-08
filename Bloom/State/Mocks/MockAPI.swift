@@ -159,7 +159,8 @@
                 ),
                 me: chat.me,
                 recipient: chat.recipient,
-                lastMessage: chat.lastMessage
+                lastMessage: chat.lastMessage,
+                chatFingerprint: chat.chatFingerprint
             )
         }
 
