@@ -40,8 +40,10 @@ struct MainTabView: View {
                         case let .chat(id):
                             ChatView(chatId: id, profileZoom: profileZoom)
                         case let .profile(id):
-                            ProfileView(userID: id)
+                            ProfileView(userID: id, fingerprintDestination: .chat)
                                 .navigationTransition(.zoom(sourceID: id, in: profileZoom))
+                        case let .fingerprint(userID):
+                            FingerprintVerifyView(userID: userID)
                         }
                     }
             }

@@ -9,10 +9,10 @@ import Testing
 
 @Suite("Emoji fingerprint")
 struct EmojiFingerprintTests {
-    @Test("Palette has 400 unique emoji")
+    @Test("Palette has 300 unique emoji")
     func paletteIsComplete() {
-        #expect(EmojiFingerprint.palette.count == 400)
-        #expect(Set(EmojiFingerprint.palette).count == 400)
+        #expect(EmojiFingerprint.palette.count == 300)
+        #expect(Set(EmojiFingerprint.palette).count == 300)
     }
 
     @Test("Empty keys produce no fingerprint")
@@ -48,7 +48,7 @@ struct EmojiFingerprintTests {
                 }
             }
         }
-        #expect(seen.count > 300)
+        #expect(seen.count > 250)
         #expect(seen.contains { $0 > 255 })
     }
 

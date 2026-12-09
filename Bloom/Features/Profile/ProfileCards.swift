@@ -50,8 +50,8 @@ struct ProfileLinksView: View {
     let me: User?
     /// Rough export size of the chat these messages belong to, nil while it is unknown.
     let exportBytes: Int?
+    let destination: FingerprintDestination
 
-    @Environment(Router.self) private var router
     @State private var trust = FingerprintTrustStore.shared
 
     private var keys: [String] {
@@ -72,35 +72,79 @@ struct ProfileLinksView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            fingerprintRow
+            fingerprintLink
             divider
             exportRow
         }
         .profileCard()
     }
 
-    private var fingerprintRow: some View {
-        Button {
-            router.presentModal(.fingerprint(userID: user.id))
-        } label: {
-            row("Fingerprint", chevronGap: Theme.spacing.sm) {
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: Theme.spacing.sm) {
-                        ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
-                            Text(emoji)
-                                .font(.system(size: 18))
-                        }
-                    }
-                    if !isMe {
-                        Text(statusTitle)
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundStyle(statusColor)
-                    }
+    private var fingerprintLink: some View {
+        Group {
+            switch destination {
+            case .chat:
+                NavigationLink(value: Route.fingerprint(userID: user.id)) {
+                    fingerprintLabel
+                }
+            case .settings:
+                NavigationLink(value: SettingsRoute.fingerprint(id: user.id)) {
+                    fingerprintLabel
                 }
             }
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens the encryption fingerprint")
+    }
+
+    private var fingerprintLabel: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: Theme.spacing.xs) {
+                Text("Fingerprint")
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                statusMark
+            }
+            Spacer(minLength: Theme.spacing.md)
+            emojiRow
+                .padding(.trailing, Theme.spacing.sm)
+            chevron(color: Theme.colors.secondaryText)
+        }
+        .padding(.vertical, Theme.spacing.md)
+        .padding(.horizontal, Theme.spacing.lg)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+    }
+
+    private var emojiRow: some View {
+        HStack(spacing: Theme.spacing.sm) {
+            ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
+                Text(emoji)
+                    .font(.system(size: 18))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusMark: some View {
+        if !isMe {
+            switch status {
+            case .unverified:
+                EmptyView()
+            case .verified:
+                statusIcon("checkmark", color: Theme.colors.primary)
+            case .changed:
+                statusIcon("shield", color: Theme.colors.orange)
+                    .accessibilityLabel("Keys changed")
+            }
+        }
+    }
+
+    private func statusIcon(_ name: String, color: Color) -> some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 14, height: 14)
+            .foregroundStyle(color)
     }
 
     private var exportRow: some View {
@@ -110,28 +154,6 @@ struct ProfileLinksView: View {
                     .font(.system(size: 17, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.colors.secondaryText)
             }
-        }
-    }
-
-    private var statusTitle: LocalizedStringKey {
-        switch status {
-        case .unverified:
-            return "Unverified"
-        case .verified:
-            return "Verified"
-        case .changed:
-            return "Keys changed"
-        }
-    }
-
-    private var statusColor: Color {
-        switch status {
-        case .unverified:
-            return Theme.colors.secondaryText
-        case .verified:
-            return Theme.colors.accentGreen
-        case .changed:
-            return Theme.colors.accentRed
         }
     }
 

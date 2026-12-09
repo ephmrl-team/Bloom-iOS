@@ -136,7 +136,9 @@ struct SettingsView: View {
     private func destination(for route: SettingsRoute) -> some View {
         switch route {
         case let .profile(id):
-            ProfileView(userID: id)
+            ProfileView(userID: id, fingerprintDestination: .settings)
+        case let .fingerprint(id):
+            FingerprintVerifyView(userID: id)
         case .recoveryPhrase:
             SettingsRecoveryPhraseView()
         case .encryptionKeys:

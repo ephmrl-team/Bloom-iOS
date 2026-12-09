@@ -59,10 +59,10 @@ struct ChatListView: View {
             if ProcessInfo.processInfo.arguments.contains("-OpenMockProfile") {
                 router.push(.profile(id: "user_1"))
             }
-            // DEBUG probe: open the fingerprint sheet so it can be screenshotted.
+            // DEBUG probe: open the fingerprint screen so it can be screenshotted.
             if ProcessInfo.processInfo.arguments.contains("-OpenMockFingerprint") {
                 try? await Task.sleep(for: .milliseconds(800))
-                router.presentModal(.fingerprint(userID: "user_1"))
+                router.push(.fingerprint(userID: "user_1"))
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {

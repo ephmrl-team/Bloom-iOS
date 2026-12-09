@@ -8,6 +8,7 @@ import UIKit
 
 struct ProfileView: View {
     let userID: String
+    let fingerprintDestination: FingerprintDestination
 
     @Environment(BloomManager.self) private var bloomManager
     @State private var user: User?
@@ -199,10 +200,8 @@ struct ProfileView: View {
                     )
                     ProfileDetailsView(user: user)
                     ProfileLinksView(
-                        user: user,
-                        chat: chat,
-                        me: bloomManager.currentUser,
-                        exportBytes: exportBytes
+                        user: user, chat: chat, me: bloomManager.currentUser,
+                        exportBytes: exportBytes, destination: fingerprintDestination
                     )
                     if !isMe {
                         ProfileBlockView()

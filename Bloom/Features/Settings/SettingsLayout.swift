@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Metrics used only by the Settings tab; everything shared lives in `Theme`.
 enum SettingsLayout {
-    static let sectionSpacing: CGFloat = 32
+    static let sectionSpacing: CGFloat = 24
 
     static let rowVerticalInset: CGFloat = 12
     static let rowHorizontalInset: CGFloat = 16
