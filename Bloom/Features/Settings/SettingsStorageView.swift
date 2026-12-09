@@ -43,6 +43,7 @@ struct SettingsStorageView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(SettingsLayout.sectionSpacing)
         .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
         .background(Theme.colors.background)
         .scrollEdgeEffectHidden(true, for: .all)
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)

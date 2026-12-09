@@ -17,7 +17,7 @@ enum SettingsLayout {
     static let chevronSize: CGFloat = 18
     static let separatorLeading: CGFloat = badgeSize + rowIconSpacing
 
-    static let topContentMargin: CGFloat = 0
+    static let topContentMargin: CGFloat = 24
 
     static let badgeSize: CGFloat = 30
     static let badgeRadius: CGFloat = 10
@@ -82,7 +82,8 @@ enum SettingsLayout {
     static let copyIconSize: CGFloat = 24
     static let fingerprintEmojiSpacing: CGFloat = 24
     static let fingerprintCaptionFontSize: CGFloat = 16
-    static let aboutLogoSize: CGFloat = 64
+    static let aboutLogoSize: CGFloat = 54
+    static let aboutLogoRadius: CGFloat = 16
     static let aboutTitleFontSize: CGFloat = 20
     static let storageBarHeight: CGFloat = 10
     static let storageLegendDotSize: CGFloat = 8

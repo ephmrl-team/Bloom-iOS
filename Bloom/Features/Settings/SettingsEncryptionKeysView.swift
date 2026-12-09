@@ -104,7 +104,7 @@ struct SettingsEncryptionKeysView: View {
         .frame(height: SettingsLayout.keyRowHeight)
         .background(
             Theme.colors.foreground,
-            in: RoundedRectangle(cornerRadius: Theme.radius.lg, style: .continuous)
+            in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
         )
     }
 

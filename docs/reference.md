@@ -80,6 +80,28 @@ SwiftUI specifics: no sorting, filtering or formatting in `body`; stable `Identi
 compositor-only properties (opacity, offset, scale) rather than layout sizes; use `Canvas`/`drawingGroup` for
 heavy drawing; decode and downsample images off the main thread.
 
+## Settings design
+
+Every Settings screen follows the same structure. Use these existing tokens; do not invent a new card,
+radius, font or inset for one screen.
+
+- Screen chrome: `Theme.colors.background`, `.scrollIndicators(.hidden)`,
+  `.scrollEdgeEffectHidden(true, for: .all)`, `.contentMargins(.bottom, SettingsLayout.bottomContentMargin,
+  for: .scrollContent)`, `.toolbarTitle(...)`, `.topVariableBlur()`.
+- ScrollView screens: content gets `.padding(.horizontal, Theme.spacing.lg)` (16) and
+  `.padding(.vertical, Theme.spacing.xxl)` (24). List screens use
+  `SettingsLayout.topContentMargin` (24) above the first card and the same bottom margin.
+- Cards: `Theme.colors.foreground`, `RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)`
+  (28), inner padding `Theme.spacing.lg` (16). The same radius applies to key fields and footer buttons.
+- Spacing: `SettingsLayout.sectionSpacing` (24) between sections; `SettingsLayout.captionSpacing` (10)
+  between a block and its caption; 6 pt between stacked metadata lines.
+- Type: section headers 17 semibold rounded secondary; rows 17 rounded; values and metadata 16 rounded
+  (medium for secondary metadata); captions 15 medium rounded secondary; card titles 20 bold rounded;
+  action buttons 18 semibold; keys 16 monospaced.
+- Rows: `SettingsRowView` with `.settingsRowStyle()` (12/16 insets, 30 pt icon badge, 16 pt icon gap).
+- Primary actions: full width, `SettingsLayout.actionButtonHeight` (52), `Theme.colors.foreground` background,
+  `Theme.radius.xl`. Key rows use `SettingsLayout.keyRowHeight` (52) and a 24 pt copy icon.
+
 ## UIKit and Objective-C policy
 
 Default to Swift and SwiftUI. Use UIKit (in Swift, via `UIViewRepresentable`) when SwiftUI cannot meet the

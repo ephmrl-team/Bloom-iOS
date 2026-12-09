@@ -29,6 +29,7 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(SettingsLayout.sectionSpacing)
         .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
         .background(Theme.colors.background)
         .scrollEdgeEffectHidden(true, for: .all)
         .contentMargins(.top, SettingsLayout.topContentMargin, for: .scrollContent)
