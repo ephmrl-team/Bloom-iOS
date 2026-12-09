@@ -10,17 +10,7 @@ import SwiftUI
 struct ProfileSkeleton: View {
     let isMe: Bool
 
-    private static var cardStyle: SkeletonStyle {
-        var style = SkeletonStyle()
-        style.radius = Theme.radius.xl
-        return style
-    }
-
-    private static var textStyle: SkeletonStyle {
-        var style = SkeletonStyle()
-        style.radius = 6
-        return style
-    }
+    private static let style = SkeletonStyle.bloom(radius: Theme.radius.full)
 
     var body: some View {
         ScrollView {
@@ -33,10 +23,8 @@ struct ProfileSkeleton: View {
                 }
             }
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.top, -Theme.profileHeader.avatarOverlap)
             .padding(.bottom, Theme.spacing.xxxl)
         }
-        .scrollClipDisabled()
         .scrollIndicators(.hidden)
         .scrollEdgeEffectHidden(true, for: .all)
         .accessibilityHidden(true)
@@ -49,7 +37,7 @@ struct ProfileSkeleton: View {
                 SkeletonBar(
                     width: Theme.profileHeader.avatarSize,
                     height: Theme.profileHeader.avatarSize,
-                    style: Self.cardStyle,
+                    style: Self.style,
                     isCircular: true
                 )
 
@@ -57,9 +45,9 @@ struct ProfileSkeleton: View {
                     SkeletonBar(
                         width: 150,
                         height: Theme.profileHeader.nameFontSize,
-                        style: Self.textStyle
+                        style: Self.style
                     )
-                    SkeletonBar(width: 190, height: 16, style: Self.textStyle)
+                    SkeletonBar(width: 190, height: 16, style: Self.style)
                 }
             }
 
@@ -77,10 +65,10 @@ struct ProfileSkeleton: View {
                     SkeletonBar(
                         width: Theme.profileHeader.actionSize,
                         height: Theme.profileHeader.actionSize,
-                        style: Self.cardStyle,
+                        style: Self.style,
                         isCircular: true
                     )
-                    SkeletonBar(width: 44, height: 14, style: Self.textStyle)
+                    SkeletonBar(width: 44, height: 14, style: Self.style)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -94,13 +82,13 @@ struct ProfileSkeleton: View {
             detailRow
         }
         .frame(maxWidth: .infinity)
-        .background(Theme.colors.profileCard, in: cardShape)
+        .background(Color(uiColor: Self.style.base), in: sectionShape)
     }
 
     private var detailRow: some View {
         VStack(alignment: .leading, spacing: Theme.spacing.micro) {
-            SkeletonBar(width: 70, height: 14, style: Self.textStyle)
-            SkeletonBar(height: 17, style: Self.textStyle)
+            SkeletonBar(width: 70, height: 14, style: Self.style)
+            SkeletonBar(height: 17, style: Self.style)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Theme.spacing.md)
@@ -114,14 +102,14 @@ struct ProfileSkeleton: View {
             linkRow
         }
         .frame(maxWidth: .infinity)
-        .background(Theme.colors.profileCard, in: cardShape)
+        .background(Color(uiColor: Self.style.base), in: sectionShape)
     }
 
     private var linkRow: some View {
         HStack(spacing: 0) {
-            SkeletonBar(width: 100, height: 17, style: Self.textStyle)
+            SkeletonBar(width: 100, height: 17, style: Self.style)
             Spacer(minLength: Theme.spacing.md)
-            SkeletonBar(width: 80, height: 17, style: Self.textStyle)
+            SkeletonBar(width: 80, height: 17, style: Self.style)
         }
         .padding(.vertical, Theme.spacing.md)
         .padding(.horizontal, Theme.spacing.lg)
@@ -130,13 +118,13 @@ struct ProfileSkeleton: View {
 
     private var blockCard: some View {
         HStack(spacing: 0) {
-            SkeletonBar(width: 100, height: 17, style: Self.textStyle)
+            SkeletonBar(width: 100, height: 17, style: Self.style)
             Spacer(minLength: Theme.spacing.md)
         }
         .padding(.vertical, Theme.spacing.md)
         .padding(.horizontal, Theme.spacing.lg)
         .frame(minHeight: 52)
-        .background(Theme.colors.profileCard, in: cardShape)
+        .background(Color(uiColor: Self.style.base), in: sectionShape)
     }
 
     private var divider: some View {
@@ -145,7 +133,7 @@ struct ProfileSkeleton: View {
             .frame(height: 1)
     }
 
-    private var cardShape: RoundedRectangle {
+    private var sectionShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
     }
 }

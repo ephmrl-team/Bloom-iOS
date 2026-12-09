@@ -27,10 +27,6 @@ struct ProfileView: View {
         userID == bloomManager.currentUser?.id
     }
 
-    private var isTyping: Bool {
-        bloomManager.isTyping(chatID: chat?.id ?? 0)
-    }
-
     private var avatarName: String {
         user?.displayName ?? user?.username ?? ""
     }
@@ -68,6 +64,14 @@ struct ProfileView: View {
     /// phones, half the height on notch ones.
     private var islandCenterY: CGFloat {
         hasIsland ? islandHeight / 2 + statusBarInset / 4 : islandHeight / 2
+    }
+
+    /// The gooey cutout is a little narrower and taller than the hardware island so the melt reads cleanly.
+    private var gooeyIslandSize: CGSize {
+        guard hasIsland else {
+            return CGSize(width: cutoutWidth, height: islandHeight + 9)
+        }
+        return CGSize(width: cutoutWidth - 10, height: islandHeight + 7.5)
     }
 
     /// The avatar slot's centre while the screen is at the top. It is captured once at rest: the slot
@@ -123,10 +127,6 @@ struct ProfileView: View {
         max(avatarRestMidY - avatarTravel * mergeProgress, islandCenterY)
     }
 
-    private var imageBlur: CGFloat {
-        12 * mergeProgress
-    }
-
     var body: some View {
         ZStack {
             ProfileBackgroundView(id: userID, name: avatarName)
@@ -145,9 +145,9 @@ struct ProfileView: View {
                     avatarSize: Theme.profileHeader.avatarSize,
                     avatarID: userID,
                     avatarName: avatarName,
-                    imageBlur: imageBlur,
+                    imageBlur: 12 * mergeProgress,
                     islandCenterY: islandCenterY,
-                    islandSize: CGSize(width: cutoutWidth, height: islandHeight + 9),
+                    islandSize: gooeyIslandSize,
                     mergeProgress: mergeProgress
                 )
             }
@@ -185,7 +185,7 @@ struct ProfileView: View {
                     ProfileHeaderView(
                         user: user,
                         chat: chat,
-                        isTyping: isTyping,
+                        isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
                         isMe: isMe,
                         nameOpacity: mergeProgress > 0 ? 0 : 1,
                         subtitleOpacity: Double(1 - mergeProgress),
