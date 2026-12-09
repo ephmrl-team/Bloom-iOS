@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import SkulletX
 import SwiftUI
 import UIKit
 
@@ -133,6 +134,7 @@ struct ProfileView: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .skulletReveal(isLoading: user == nil && !loadFailed) { ProfileSkeleton(isMe: isMe) }
         }
         .overlay {
             if restMidY != nil, mergeProgress < 1 {
@@ -232,7 +234,7 @@ struct ProfileView: View {
                 }
             }
         } else {
-            ProgressView()
+            Color.clear
         }
     }
 
