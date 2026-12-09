@@ -106,7 +106,7 @@ struct SettingsView: View {
                 .settingsRowStyle()
 
             SettingsRowLink(route: .about) {
-                SettingsRowView(title: "About", icon: "logo", tint: .gray) {
+                SettingsRowView(title: "About", icon: "GiantLogo", tint: .gray, fullColorIcon: true) {
                     SettingsChevron()
                 }
             }
