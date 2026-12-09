@@ -142,6 +142,10 @@
             return user
         }
 
+        func freshUser(id: String) async throws -> User {
+            try await user(id: id)
+        }
+
         func createChat(with user: User) async throws -> ChatResponse {
             try await Task.sleep(for: latency)
             try failIfNeeded()

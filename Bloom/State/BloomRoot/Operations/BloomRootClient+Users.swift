@@ -23,6 +23,13 @@ extension BloomRootClient {
         return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
     }
 
+    func getOrFetchUser(id: String) async throws -> User {
+        let data = try await run { client in
+            try client.getOrFetchUser(nil, userID: id)
+        }
+        return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+    }
+
     func editUser(_ request: EditRequest) async throws -> EditUserResponse {
         let data = try await run { client in
             let sdkRequest = ClientEditRequest()

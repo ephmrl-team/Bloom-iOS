@@ -167,6 +167,15 @@ final class BloomManager {
         }
     }
 
+    func freshUser(id: String) async -> User? {
+        do {
+            return try await backend.freshUser(id: id)
+        } catch {
+            Logger.bloom.error("fresh user load failed: \(error, privacy: .public)")
+            return nil
+        }
+    }
+
     func openChat(with user: User) async -> Int? {
         if let existing = conversations.first(where: { $0.recipient?.id == user.id }) {
             return existing.id

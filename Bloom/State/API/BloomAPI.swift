@@ -36,6 +36,7 @@ protocol BloomAPI: AnyObject {
     func stopTyping(chatID: Int) async throws
     func searchUsers(query: String) async throws -> [User]
     func user(id: String) async throws -> User
+    func freshUser(id: String) async throws -> User
     func createChat(with user: User) async throws -> ChatResponse
     func savedRecoveryKey() -> String?
     func recoveryPhrase() -> String?

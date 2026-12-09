@@ -212,7 +212,7 @@ struct FingerprintVerifyView: View {
             user = me
             return
         }
-        let loaded = await bloomManager.user(id: userID)
+        let loaded = await bloomManager.freshUser(id: userID)
         user = loaded
         loadFailed = loaded == nil
     }

@@ -141,6 +141,10 @@ final class FakeAPI: BloomAPI {
         return try userResult.get()
     }
 
+    func freshUser(id: String) async throws -> User {
+        try await user(id: id)
+    }
+
     func createChat(with user: User) async throws -> ChatResponse {
         guard let createChatResult else { throw StubError() }
         return try createChatResult.get()

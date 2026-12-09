@@ -123,10 +123,6 @@ final class BloomRootAPI: BloomAPI {
         try await client.searchUsers(query: query)
     }
 
-    func user(id: String) async throws -> User {
-        try await client.getUser(id: id)
-    }
-
     func createChat(with user: User) async throws -> ChatResponse {
         try await client.createChat(CreateChatRequest(userId: user.id))
     }
