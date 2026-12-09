@@ -28,6 +28,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let composerHeight: CGFloat
     let scroll: ChatScrollModel
 
+    @Environment(Router.self) private var router
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
@@ -43,6 +44,9 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.onDelete = { [weak store] item in
             store?.removeItems { $0.id == item.id }
         }
+        controller.onForward = { [weak router] item in
+            forward(item, router: router)
+        }
         controller.onReply = { [weak store, weak thread, weak controller] item in
             guard let store else { return }
             store.beginReply(item)
@@ -54,6 +58,13 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             openThread(id, store: store, thread: thread, controller: controller)
         }
         return controller
+    }
+
+    private func forward(_ item: MessageItem, router: Router?) {
+        // The forward sheet takes over: the composer must not restore its keyboard behind it.
+        keyboard.resetContextMenuLock()
+        keyboard.dismiss()
+        router?.presentModal(.forward(messageID: item.id))
     }
 
     /// Replying to a reply joins its root thread instead of opening a new one; the server can

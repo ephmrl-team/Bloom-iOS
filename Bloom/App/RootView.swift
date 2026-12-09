@@ -47,7 +47,7 @@ struct RootView: View {
                 }
             #endif
             if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
-                || arguments.contains("-OpenMockFingerprint")
+                || arguments.contains("-OpenMockFingerprint") || arguments.contains("-OpenMockForward")
             {
                 appState.authenticate()
             }

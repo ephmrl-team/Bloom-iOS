@@ -1223,6 +1223,38 @@
         }
       }
     },
+    "No one to forward to" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one to forward to"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некому переслать"
+          }
+        }
+      }
+    },
+    "Start a chat first, then forward messages to it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a chat first, then forward messages to it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала начните чат, затем пересылайте в него сообщения."
+          }
+        }
+      }
+    },
     "Free space" : {
       "localizations" : {
         "en" : {

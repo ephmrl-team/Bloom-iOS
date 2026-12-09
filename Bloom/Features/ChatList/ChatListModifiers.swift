@@ -32,13 +32,15 @@ struct VariableBlurView: View {
 }
 
 struct TopVariableBlurModifier: ViewModifier {
+    var color: Color = Theme.colors.background
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
                 GeometryReader { geometry in
                     VariableBlurView(
                         height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
-                        color: Theme.colors.background
+                        color: color
                     )
                 }
             }
@@ -78,8 +80,8 @@ struct BottomSafeAreaGradientModifier: ViewModifier {
 }
 
 extension View {
-    func topVariableBlur() -> some View {
-        modifier(TopVariableBlurModifier())
+    func topVariableBlur(color: Color = Theme.colors.background) -> some View {
+        modifier(TopVariableBlurModifier(color: color))
     }
 
     func bottomSafeAreaGradient(height: CGFloat? = nil) -> some View {

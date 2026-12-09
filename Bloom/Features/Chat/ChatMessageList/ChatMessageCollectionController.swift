@@ -73,6 +73,7 @@ final class ChatMessageCollectionController: UIViewController {
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?
     var onDelete: ((MessageItem) -> Void)?
+    var onForward: ((MessageItem) -> Void)?
     var onReply: ((MessageItem) -> Void)?
     var onOpenThread: ((Int) -> Void)?
     /// Distance from the newest message, in points, on every scroll frame.
@@ -177,6 +178,9 @@ final class ChatMessageCollectionController: UIViewController {
         actions.copy = { UIPasteboard.general.string = item.content }
         if let onReply {
             actions.reply = { onReply(item) }
+        }
+        if let onForward {
+            actions.forward = { onForward(item) }
         }
         // Delete is paused for now.
         // if item.me {

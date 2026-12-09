@@ -57,6 +57,8 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   every screen whose header or footer floats over scrolling content: chat list, chat, new message, mnemonic
   screens, settings. Do not replace it with an opaque fill and do not add a native `scrollEdgeEffectStyle` on
   top of it.
+- In a bottom sheet with a toolbar, call `topVariableBlur(color:)` with the sheet's background color
+  (export and forward sheets use `Theme.colors.secondaryBackground`), never the default screen background.
 - Bottom chrome (composer) belongs in `safeAreaInset(edge: .bottom)`; the scroll view keeps
   `.defaultScrollAnchor(.bottom)` and hides the keyboard on `.onScrollPhaseChange` through
   `KeyboardTracker.dismiss()`. `.scrollDismissesKeyboard` is not used on the chat: its modes drop the

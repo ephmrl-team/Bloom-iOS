@@ -58,6 +58,13 @@
                 username: "sam",
                 displayName: "Sam"
             ),
+            makeUser(id: "user_6", username: "katya", displayName: "Katya Sokolova"),
+            makeUser(id: "user_7", username: "ivan", displayName: "Ivan"),
+            makeUser(id: "user_8", username: "lena", displayName: "Lena Morozova"),
+            makeUser(id: "user_9", username: "pavel", displayName: "Pavel Orlov"),
+            makeUser(id: "user_10", username: "sofia", displayName: "Sofia"),
+            makeUser(id: "user_11", username: "timur", displayName: "Timur Aliyev"),
+            makeUser(id: "user_12", username: "vera", displayName: "Vera Kim"),
         ]
 
         static func encodedChats() throws -> Data {

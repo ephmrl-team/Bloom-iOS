@@ -28,6 +28,7 @@ enum ModalRoute: Hashable, Identifiable {
     case newMessage
     case mnemonicQuiz(String)
     case chatExport
+    case forward(messageID: Int)
 
     var id: Self {
         self
