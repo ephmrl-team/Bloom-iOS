@@ -13,16 +13,45 @@ struct SettingsStorageView: View {
     var body: some View {
         List {
             Section {
-                StorageBar(
+                StorageCapsule(
                     documents: usage?.documents ?? 0,
                     temporary: usage?.temporary ?? 0
                 )
+                .listRowInsets(EdgeInsets(
+                    top: 0,
+                    leading: Theme.spacing.lg,
+                    bottom: 0,
+                    trailing: Theme.spacing.lg
+                ))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
             Section {
-                storageRow(title: "Documents", value: usage?.formattedDocuments ?? StorageUsage.format(0))
-                storageRow(title: "Temporary files", value: usage?.formattedTemporary ?? StorageUsage.format(0))
-                storageRow(title: "Total", value: usage?.formattedTotal ?? StorageUsage.format(0))
+                storageRow(
+                    title: "Documents",
+                    value: usage?.formattedDocuments ?? StorageUsage.format(0),
+                    detail: usage?.formattedDocumentsCount,
+                    dot: Theme.colors.primary
+                )
+                storageRow(
+                    title: "Temporary files",
+                    value: usage?.formattedTemporary ?? StorageUsage.format(0),
+                    detail: usage?.formattedTemporaryCount,
+                    dot: Theme.colors.orange
+                )
+                storageRow(
+                    title: "Total",
+                    value: usage?.formattedTotal ?? StorageUsage.format(0),
+                    detail: usage?.formattedFileCount
+                )
+            }
+
+            if let usage, usage.deviceCapacity > 0 {
+                Section {
+                    storageRow(title: "Free space", value: StorageUsage.format(usage.deviceAvailable))
+                    storageRow(title: "Device capacity", value: StorageUsage.format(usage.deviceCapacity))
+                }
             }
 
             Section {
@@ -64,11 +93,26 @@ struct SettingsStorageView: View {
         }
     }
 
-    private func storageRow(title: LocalizedStringKey, value: String) -> some View {
+    private func storageRow(
+        title: LocalizedStringKey,
+        value: String,
+        detail: String? = nil,
+        dot: Color? = nil
+    ) -> some View {
         HStack(spacing: Theme.spacing.md) {
-            Text(title)
-                .font(.system(size: SettingsLayout.rowFontSize, weight: .regular, design: .rounded))
-                .foregroundStyle(Theme.colors.text)
+            VStack(alignment: .leading, spacing: Theme.spacing.xxs) {
+                rowTitle(title, dot: dot)
+
+                if let detail {
+                    Text(detail)
+                        .font(.system(
+                            size: SettingsLayout.captionFontSize,
+                            weight: .regular,
+                            design: .rounded
+                        ))
+                        .foregroundStyle(Theme.colors.secondaryText)
+                }
+            }
 
             Spacer(minLength: Theme.spacing.sm)
 
@@ -77,6 +121,23 @@ struct SettingsStorageView: View {
                 .foregroundStyle(Theme.colors.secondaryText)
         }
         .settingsRowStyle()
+    }
+
+    private func rowTitle(_ title: LocalizedStringKey, dot: Color?) -> some View {
+        HStack(spacing: Theme.spacing.sm) {
+            if let dot {
+                Circle()
+                    .fill(dot)
+                    .frame(
+                        width: SettingsLayout.storageLegendDotSize,
+                        height: SettingsLayout.storageLegendDotSize
+                    )
+            }
+
+            Text(title)
+                .font(.system(size: SettingsLayout.rowFontSize, weight: .regular, design: .rounded))
+                .foregroundStyle(Theme.colors.text)
+        }
     }
 
     private func reload() async {

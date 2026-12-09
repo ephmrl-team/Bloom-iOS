@@ -85,9 +85,14 @@ enum SettingsLayout {
     static let aboutLogoSize: CGFloat = 54
     static let aboutLogoRadius: CGFloat = 16
     static let aboutTitleFontSize: CGFloat = 20
-    static let storageBarHeight: CGFloat = 10
+    static let storageTubeHeight: CGFloat = 64
+    static let storageTubeInset: CGFloat = 8
+    static let storageTubeGap: CGFloat = 4
+    static let storageTubeTotalFontSize: CGFloat = 30
+    static let storageTubeCaptionFontSize: CGFloat = 15
+    static let storageTubeFillDuration: Double = 0.9
+    static let storageTubeHighlightOpacity: Double = 0.22
     static let storageLegendDotSize: CGFloat = 8
-    static let storageTrackOpacity: Double = 0.15
 
     /// Clears the floating tab bar so the logout row can scroll fully above it.
     static let bottomContentMargin: CGFloat = 96

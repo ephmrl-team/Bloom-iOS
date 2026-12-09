@@ -16,8 +16,17 @@ struct MainTabView: View {
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var selection: Tab = .chats
+    @State private var selection: Tab = Self.opensStorageProbe ? .settings : .chats
     @Namespace private var profileZoom
+
+    /// DEBUG probe: opens Storage directly so it can be screenshotted on the device.
+    private static var opensStorageProbe: Bool {
+        #if DEBUG
+            ProcessInfo.processInfo.arguments.contains("-OpenMockStorage")
+        #else
+            false
+        #endif
+    }
 
     var body: some View {
         @Bindable var router = router
@@ -55,7 +64,11 @@ struct MainTabView: View {
             .tag(Tab.chats)
 
             NavigationStack {
-                SettingsView()
+                if Self.opensStorageProbe {
+                    SettingsStorageView()
+                } else {
+                    SettingsView()
+                }
             }
             .tabItem {
                 tabIcon("gear", label: "Settings")
