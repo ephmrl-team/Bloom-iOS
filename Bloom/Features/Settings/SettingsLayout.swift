@@ -81,7 +81,7 @@ enum SettingsLayout {
     static let keyRowInset: CGFloat = 18
     static let copyIconSize: CGFloat = 24
     static let fingerprintEmojiSpacing: CGFloat = 24
-    static let fingerprintCaptionFontSize: CGFloat = 16
+    static let fingerprintCaptionFontSize: CGFloat = 15
     static let aboutLogoSize: CGFloat = 54
     static let aboutLogoRadius: CGFloat = 16
     static let aboutTitleFontSize: CGFloat = 20

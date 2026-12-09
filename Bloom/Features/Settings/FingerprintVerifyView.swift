@@ -74,8 +74,7 @@ struct FingerprintVerifyView: View {
                 }
             }
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.top, Theme.spacing.md)
-            .padding(.bottom, Theme.spacing.xxl)
+            .padding(.vertical, Theme.spacing.xxl)
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: status)
         }
         .scrollIndicators(.hidden)
@@ -168,7 +167,7 @@ struct FingerprintVerifyView: View {
     private var verifyButton: some View {
         Button(action: toggleTrust) {
             Text(status == .verified ? LocalizedStringKey("Reset") : LocalizedStringKey("Verify"))
-                .font(.system(size: Theme.toolbarTitle.fontSize, weight: .semibold, design: .rounded))
+                .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
                 .foregroundStyle(status == .verified ? Theme.colors.text : accent.contentColor)
         }
         .buttonStyle(.glassProminent)

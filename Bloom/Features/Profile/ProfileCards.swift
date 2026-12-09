@@ -118,7 +118,7 @@ struct ProfileLinksView: View {
         HStack(spacing: Theme.spacing.sm) {
             ForEach(Array(emojis.enumerated()), id: \.offset) { _, emoji in
                 Text(emoji)
-                    .font(.system(size: 18))
+                    .font(.system(size: 16))
             }
         }
     }
@@ -143,7 +143,7 @@ struct ProfileLinksView: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .frame(width: 14, height: 14)
+            .frame(width: 18, height: 18)
             .foregroundStyle(color)
     }
 
