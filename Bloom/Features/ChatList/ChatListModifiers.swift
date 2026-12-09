@@ -10,15 +10,20 @@ import BlurUIKit
 import SwiftUI
 
 struct VariableBlurView: View {
+    /// Final radius after the profile's 1.5x boost, written out to keep the call site simple.
+    static let maximumBlurRadius: CGFloat = 4.875
+    /// The blur reaches 12 pt past the safe area so its edge is not visible under the toolbar.
+    static let overlap: CGFloat = 12
+
     let height: CGFloat
     let color: Color?
+    var dimming = true
 
     var body: some View {
         VariableBlur(direction: .down)
-            .maximumBlurRadius(3.25)
+            .maximumBlurRadius(Self.maximumBlurRadius)
             .dimmingClearExtension(.relative(fraction: 0.3))
-            // Half stronger than the library default (0.5 / 0.25); dark surfaces need a bit more.
-            .dimmingAlpha(.interfaceStyle(lightModeAlpha: 0.75, darkModeAlpha: 0.85))
+            .dimmingAlpha(dimming ? .interfaceStyle(lightModeAlpha: 0.9, darkModeAlpha: 0.9) : nil)
             .passesTouchesThrough(true)
             .dimmingTintColor(color)
             .frame(height: height)
@@ -31,7 +36,10 @@ struct TopVariableBlurModifier: ViewModifier {
         content
             .overlay(alignment: .top) {
                 GeometryReader { geometry in
-                    VariableBlurView(height: geometry.safeAreaInsets.top, color: Theme.colors.background)
+                    VariableBlurView(
+                        height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
+                        color: Theme.colors.background
+                    )
                 }
             }
     }

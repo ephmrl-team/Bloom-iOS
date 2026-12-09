@@ -136,6 +136,7 @@ struct ProfileView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .skulletReveal(isLoading: user == nil && !loadFailed) { ProfileSkeleton(isMe: isMe) }
         }
+        .profileToolbarBlur(isVisible: mergeProgress >= 1)
         .overlay {
             if restMidY != nil, mergeProgress < 1 {
                 ProfileFloatingAvatarView(
