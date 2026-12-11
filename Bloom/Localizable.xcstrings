@@ -1607,6 +1607,22 @@
         }
       }
     },
+    "Unmute" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unmute"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить звук"
+          }
+        }
+      }
+    },
     "New message" : {
       "localizations" : {
         "en" : {

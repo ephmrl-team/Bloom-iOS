@@ -192,7 +192,7 @@ final class BloomManager {
             handshake: nil,
             title: nil,
             type: "direct",
-            createdAt: .now
+            createdAt: .now, isMuted: nil
         )
         let chat = ChatResponse(rawChat: rawChat, me: currentUser, recipient: user)
         pendingChats[tempID] = chat

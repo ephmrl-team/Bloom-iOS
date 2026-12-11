@@ -24,6 +24,7 @@
         private var recoveryKey: String?
         private var syncTask: Task<Void, Never>?
         private var messagesByChat: [Int: [DecryptedMessageWithReply]] = [:]
+        private var mutedChatIDs: Set<Int> = []
 
         func initialize() throws {}
 
@@ -159,13 +160,28 @@
                     handshake: nil,
                     title: chat.title,
                     type: chat.type,
-                    createdAt: chat.createdAt
+                    createdAt: chat.createdAt,
+                    isMuted: nil
                 ),
                 me: chat.me,
                 recipient: chat.recipient,
                 lastMessage: chat.lastMessage,
                 chatFingerprint: chat.chatFingerprint
             )
+        }
+
+        func setChatMuted(chatID: Int, isMuted: Bool) async throws {
+            try await Task.sleep(for: latency)
+            try failIfNeeded()
+
+            if isMuted {
+                mutedChatIDs.insert(chatID)
+            } else {
+                mutedChatIDs.remove(chatID)
+            }
+
+            guard let data = try? MockData.encodedChats(mutedChatIDs: mutedChatIDs) else { return }
+            onChatsUpdate?(data)
         }
 
         func savedRecoveryKey() -> String? {
@@ -189,7 +205,8 @@
             onConnectionUpdate?(isConnected)
             syncTask = Task { @MainActor in
                 try? await Task.sleep(for: latency)
-                guard !Task.isCancelled, let data = try? MockData.encodedChats() else { return }
+                guard !Task.isCancelled, let data = try? MockData.encodedChats(mutedChatIDs: mutedChatIDs)
+                else { return }
                 onChatsUpdate?(data)
             }
         }

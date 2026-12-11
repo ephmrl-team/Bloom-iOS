@@ -15,6 +15,7 @@
         let me: User
         let recipient: User
         let lastMessage: DecryptedMessageWithReply?
+        let isMuted: Bool
 
         var chatFingerprint: String {
             let digest = SHA256.hash(data: Data("\(id)|\(me.id)|\(recipient.id)".utf8))
@@ -29,6 +30,7 @@
             case me
             case recipient
             case lastMessage = "last_message"
+            case isMuted = "is_muted"
             case chatFingerprint = "chat_fingerprint"
         }
 
@@ -41,6 +43,7 @@
             try container.encode(MockData.encoded(me), forKey: .me)
             try container.encode(MockData.encoded(recipient), forKey: .recipient)
             try container.encodeIfPresent(lastMessage, forKey: .lastMessage)
+            try container.encode(isMuted, forKey: .isMuted)
             try container.encode(chatFingerprint, forKey: .chatFingerprint)
         }
     }

@@ -45,6 +45,10 @@ struct ChatsListRowView: View {
         return last.seen == nil ? .sent : .read
     }
 
+    private var muteTitle: LocalizedStringKey {
+        chat.isMuted ? "Unmute" : "Mute"
+    }
+
     var body: some View {
         let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
         let isTyping = bloomManager.isTyping(chatID: chat.id)
@@ -116,8 +120,10 @@ struct ChatsListRowView: View {
                 Label("Pin", systemImage: "pin.fill")
             }
 
-            Button {} label: {
-                Label("Mute", systemImage: "bell.slash.fill")
+            Button {
+                Task { await bloomManager.setChatMuted(chatID: chat.id, isMuted: !chat.isMuted) }
+            } label: {
+                Label(muteTitle, systemImage: "bell.slash.fill")
             }
 
             Divider()

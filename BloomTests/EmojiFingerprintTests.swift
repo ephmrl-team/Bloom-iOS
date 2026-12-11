@@ -125,7 +125,8 @@ struct EmojiFingerprintTests {
                 type: "direct",
                 createdAt: Date(timeIntervalSince1970: 0),
                 online: nil,
-                lastSeenAt: nil
+                lastSeenAt: nil,
+                isMuted: nil
             ),
             chatFingerprint: fingerprint
         )

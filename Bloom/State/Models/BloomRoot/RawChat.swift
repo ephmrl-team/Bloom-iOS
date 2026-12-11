@@ -11,6 +11,8 @@ struct RawChat: Codable, Hashable, Sendable {
     // swiftlint:disable:next discouraged_optional_boolean
     var online: Bool?
     var lastSeenAt: Date?
+    // swiftlint:disable:next discouraged_optional_boolean
+    var isMuted: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -21,5 +23,6 @@ struct RawChat: Codable, Hashable, Sendable {
         case createdAt = "created_at"
         case online
         case lastSeenAt = "last_seen_at"
+        case isMuted = "is_muted"
     }
 }

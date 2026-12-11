@@ -38,6 +38,7 @@ protocol BloomAPI: AnyObject {
     func user(id: String) async throws -> User
     func freshUser(id: String) async throws -> User
     func createChat(with user: User) async throws -> ChatResponse
+    func setChatMuted(chatID: Int, isMuted: Bool) async throws
     func savedRecoveryKey() -> String?
     func recoveryPhrase() -> String?
     func clearCredentials()

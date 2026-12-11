@@ -29,6 +29,15 @@ extension BloomRootClient {
         return try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
     }
 
+    func setChatMuted(chatID: Int, isMuted: Bool) async throws {
+        _ = try await run { client in
+            if isMuted {
+                return try client.muteChat(nil, chatID: chatID)
+            }
+            return try client.unmuteChat(nil, chatID: chatID)
+        }
+    }
+
     func startChatsSync() {
         client.startChatsSync()
     }

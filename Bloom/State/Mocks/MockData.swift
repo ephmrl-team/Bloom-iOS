@@ -67,15 +67,19 @@
             makeUser(id: "user_12", username: "vera", displayName: "Vera Kim"),
         ]
 
-        static func encodedChats() throws -> Data {
+        static func encodedChats(mutedChatIDs: Set<Int> = []) throws -> Data {
             let chats: [MockChat]
             switch MockScenario.current {
             case .empty:
                 chats = []
             case .normal, .error:
-                chats = (0 ..< people.count).map { makeChat(index: $0) }
+                chats = (0 ..< people.count).map {
+                    makeChat(index: $0, isMuted: mutedChatIDs.contains($0 + 1))
+                }
             case .large:
-                chats = (0 ..< 40).map { makeChat(index: $0) }
+                chats = (0 ..< 40).map {
+                    makeChat(index: $0, isMuted: mutedChatIDs.contains($0 + 1))
+                }
             }
             let data = try encoder().encode(chats)
             assert(
@@ -105,7 +109,8 @@
                 createdAt: .now,
                 me: me,
                 recipient: user,
-                lastMessage: nil
+                lastMessage: nil,
+                isMuted: false
             )
         }
 
@@ -199,7 +204,7 @@
             return digest.map { String(format: "%02x", $0) }.joined()
         }
 
-        private static func makeChat(index: Int) -> MockChat {
+        private static func makeChat(index: Int, isMuted: Bool = false) -> MockChat {
             let recipient = people[index % people.count]
             let date = Date().addingTimeInterval(-TimeInterval(index + 1) * 60)
             let lastMessage = DecryptedMessageWithReply(
@@ -218,7 +223,8 @@
                 createdAt: date,
                 me: me,
                 recipient: recipient,
-                lastMessage: lastMessage
+                lastMessage: lastMessage,
+                isMuted: isMuted
             )
         }
     }

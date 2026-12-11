@@ -19,8 +19,18 @@ struct ProfileHeaderView: View {
     /// Reports the name's global midY so the flying copy starts exactly where the header name sits.
     let onNameMidY: (CGFloat) -> Void
 
+    @Environment(BloomManager.self) private var bloomManager
+
     private var name: String {
         user.displayName ?? user.username
+    }
+
+    private var muteTitle: LocalizedStringKey {
+        chat?.isMuted == true ? "Unmute" : "Mute"
+    }
+
+    private var canMute: Bool {
+        chat != nil
     }
 
     var body: some View {
@@ -78,13 +88,21 @@ struct ProfileHeaderView: View {
     private var actions: some View {
         HStack(spacing: 0) {
             action(image: Image("waveform"), title: "Call")
-            action(image: Image("bell"), title: "Mute")
+            action(image: Image("bell"), title: muteTitle, isAccessible: canMute)
+                .contentShape(.rect)
+                .onTapGesture(perform: toggleMute)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text(muteTitle))
             action(image: Image("magnifyingglass"), title: "Search")
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func action(image: Image, title: LocalizedStringKey) -> some View {
+    private func action(
+        image: Image,
+        title: LocalizedStringKey,
+        isAccessible: Bool = false
+    ) -> some View {
         VStack(spacing: Theme.spacing.micro) {
             image
                 .renderingMode(.template)
@@ -102,6 +120,11 @@ struct ProfileHeaderView: View {
                 .font(.system(size: 14, weight: .medium, design: .rounded))
         }
         .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
+        .accessibilityHidden(!isAccessible)
+    }
+
+    private func toggleMute() {
+        guard let chat else { return }
+        Task { await bloomManager.setChatMuted(chatID: chat.id, isMuted: !chat.isMuted) }
     }
 }

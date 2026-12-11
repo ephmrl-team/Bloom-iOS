@@ -150,6 +150,8 @@ final class FakeAPI: BloomAPI {
         return try createChatResult.get()
     }
 
+    func setChatMuted(chatID: Int, isMuted: Bool) async throws {}
+
     func savedRecoveryKey() -> String? {
         savedKey
     }
