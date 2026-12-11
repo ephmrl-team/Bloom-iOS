@@ -46,6 +46,14 @@ struct ChatResponse: Codable, Identifiable, Hashable, Sendable {
         rawChat.isMuted ?? false
     }
 
+    var isPinned: Bool {
+        rawChat.isPinned ?? false
+    }
+
+    var pinnedAt: Date? {
+        rawChat.pinnedAt
+    }
+
     enum CodingKeys: String, CodingKey {
         case me
         case recipient

@@ -30,6 +30,8 @@ struct ChatListView: View {
     }
 
     var body: some View {
+        @Bindable var bloomManager = bloomManager
+
         // The search field host must live outside `content`: swapping its branches would tear the
         // representable down, and dismantling it removes the search controller mid-typing.
         ZStack {
@@ -75,6 +77,11 @@ struct ChatListView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
             bottomInset = $0
+        }
+        .alert("Pin limit", isPresented: $bloomManager.isPinLimitReached) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You can pin up to 10 chats.")
         }
     }
 

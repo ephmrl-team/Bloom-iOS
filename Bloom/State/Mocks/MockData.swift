@@ -67,18 +67,30 @@
             makeUser(id: "user_12", username: "vera", displayName: "Vera Kim"),
         ]
 
-        static func encodedChats(mutedChatIDs: Set<Int> = []) throws -> Data {
+        static func encodedChats(
+            mutedChatIDs: Set<Int> = [], pinnedChatIDs: Set<Int> = [], pinnedAt: [Int: Date] = [:]
+        ) throws -> Data {
             let chats: [MockChat]
             switch MockScenario.current {
             case .empty:
                 chats = []
             case .normal, .error:
                 chats = (0 ..< people.count).map {
-                    makeChat(index: $0, isMuted: mutedChatIDs.contains($0 + 1))
+                    makeChat(
+                        index: $0,
+                        isMuted: mutedChatIDs.contains($0 + 1),
+                        isPinned: pinnedChatIDs.contains($0 + 1),
+                        pinnedAt: pinnedAt[$0 + 1]
+                    )
                 }
             case .large:
                 chats = (0 ..< 40).map {
-                    makeChat(index: $0, isMuted: mutedChatIDs.contains($0 + 1))
+                    makeChat(
+                        index: $0,
+                        isMuted: mutedChatIDs.contains($0 + 1),
+                        isPinned: pinnedChatIDs.contains($0 + 1),
+                        pinnedAt: pinnedAt[$0 + 1]
+                    )
                 }
             }
             let data = try encoder().encode(chats)
@@ -110,7 +122,9 @@
                 me: me,
                 recipient: user,
                 lastMessage: nil,
-                isMuted: false
+                isMuted: false,
+                isPinned: false,
+                pinnedAt: nil
             )
         }
 
@@ -204,7 +218,9 @@
             return digest.map { String(format: "%02x", $0) }.joined()
         }
 
-        private static func makeChat(index: Int, isMuted: Bool = false) -> MockChat {
+        private static func makeChat(
+            index: Int, isMuted: Bool = false, isPinned: Bool = false, pinnedAt: Date? = nil
+        ) -> MockChat {
             let recipient = people[index % people.count]
             let date = Date().addingTimeInterval(-TimeInterval(index + 1) * 60)
             let lastMessage = DecryptedMessageWithReply(
@@ -224,7 +240,9 @@
                 me: me,
                 recipient: recipient,
                 lastMessage: lastMessage,
-                isMuted: isMuted
+                isMuted: isMuted,
+                isPinned: isPinned,
+                pinnedAt: pinnedAt
             )
         }
     }

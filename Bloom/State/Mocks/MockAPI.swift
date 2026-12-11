@@ -24,7 +24,7 @@
         private var recoveryKey: String?
         private var syncTask: Task<Void, Never>?
         private var messagesByChat: [Int: [DecryptedMessageWithReply]] = [:]
-        private var mutedChatIDs: Set<Int> = []
+        private var chatState = MockChatState()
 
         func initialize() throws {}
 
@@ -173,15 +173,16 @@
         func setChatMuted(chatID: Int, isMuted: Bool) async throws {
             try await Task.sleep(for: latency)
             try failIfNeeded()
+            if isMuted { chatState.mutedChatIDs.insert(chatID) } else { chatState.mutedChatIDs.remove(chatID) }
+            if let data = chatState.encodedChats() { onChatsUpdate?(data) }
+        }
 
-            if isMuted {
-                mutedChatIDs.insert(chatID)
-            } else {
-                mutedChatIDs.remove(chatID)
-            }
-
-            guard let data = try? MockData.encodedChats(mutedChatIDs: mutedChatIDs) else { return }
-            onChatsUpdate?(data)
+        func setChatPinned(chatID: Int, isPinned: Bool) async throws {
+            try await Task.sleep(for: latency)
+            try failIfNeeded()
+            if isPinned { chatState.pinnedChatIDs.insert(chatID) } else { chatState.pinnedChatIDs.remove(chatID) }
+            chatState.pinnedAtByChatID[chatID] = isPinned ? .now : nil
+            if let data = chatState.encodedChats() { onChatsUpdate?(data) }
         }
 
         func savedRecoveryKey() -> String? {
@@ -205,8 +206,7 @@
             onConnectionUpdate?(isConnected)
             syncTask = Task { @MainActor in
                 try? await Task.sleep(for: latency)
-                guard !Task.isCancelled, let data = try? MockData.encodedChats(mutedChatIDs: mutedChatIDs)
-                else { return }
+                guard !Task.isCancelled, let data = chatState.encodedChats() else { return }
                 onChatsUpdate?(data)
             }
         }

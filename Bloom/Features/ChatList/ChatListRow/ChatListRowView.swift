@@ -49,6 +49,10 @@ struct ChatsListRowView: View {
         chat.isMuted ? "Unmute" : "Mute"
     }
 
+    private var pinTitle: LocalizedStringKey {
+        chat.isPinned ? "Unpin" : "Pin"
+    }
+
     var body: some View {
         let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
         let isTyping = bloomManager.isTyping(chatID: chat.id)
@@ -116,8 +120,10 @@ struct ChatsListRowView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button {} label: {
-                Label("Pin", systemImage: "pin.fill")
+            Button {
+                Task { await bloomManager.setChatPinned(chatID: chat.id, isPinned: !chat.isPinned) }
+            } label: {
+                Label(pinTitle, systemImage: "pin.fill")
             }
 
             Button {

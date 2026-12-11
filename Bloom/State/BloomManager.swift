@@ -23,6 +23,7 @@ final class BloomManager {
     private(set) var hasRestoredSession = false
     private(set) var hasLoadedChats = false
     var hasChatListError = false
+    var isPinLimitReached = false
     private(set) var isConnected = false
     var typingChatIDs: Set<Int> = []
 
@@ -233,14 +234,7 @@ final class BloomManager {
 
         do {
             let chats = try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
-            conversations = chats.sorted { lhs, rhs in
-                let lhsDate = lhs.lastMessage?.date ?? lhs.createdAt
-                let rhsDate = rhs.lastMessage?.date ?? rhs.createdAt
-                if lhsDate != rhsDate {
-                    return lhsDate > rhsDate
-                }
-                return lhs.id > rhs.id
-            }
+            conversations = ChatOrdering.sorted(chats)
             hasChatListError = false
         } catch {
             hasChatListError = true

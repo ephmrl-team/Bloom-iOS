@@ -38,6 +38,15 @@ extension BloomRootClient {
         }
     }
 
+    func setChatPinned(chatID: Int, isPinned: Bool) async throws {
+        _ = try await run { client in
+            if isPinned {
+                return try client.pinChat(nil, chatID: chatID)
+            }
+            return try client.unpinChat(nil, chatID: chatID)
+        }
+    }
+
     func startChatsSync() {
         client.startChatsSync()
     }

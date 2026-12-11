@@ -131,6 +131,10 @@ final class BloomRootAPI: BloomAPI {
         try await client.setChatMuted(chatID: chatID, isMuted: isMuted)
     }
 
+    func setChatPinned(chatID: Int, isPinned: Bool) async throws {
+        try await client.setChatPinned(chatID: chatID, isPinned: isPinned)
+    }
+
     func savedRecoveryKey() -> String? {
         ICloudKeychain.read()
     }
