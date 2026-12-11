@@ -132,12 +132,12 @@ struct ChatsListRowView: View {
                 Label(muteTitle, systemImage: "bell.slash.fill")
             }
 
-            Divider()
-
-            Button(role: .destructive) {} label: {
-                Label("Delete chat", systemImage: "trash.fill")
-            }
-            .tint(Theme.colors.red)
+            // Divider()
+            //
+            // Button(role: .destructive) {} label: {
+            //     Label("Delete chat", systemImage: "trash.fill")
+            // }
+            // .tint(Theme.colors.red)
         } preview: {
             ChatPreviewView(
                 chat: chat,
