@@ -4,6 +4,11 @@ import OSLog
 
 @MainActor
 final class BloomRootClient {
+    /// The BloomRoot release bundled with this build, as reported by the framework.
+    static var version: String {
+        ClientVersion()
+    }
+
     private(set) var client: ClientBloomClient
     private var isInitialized = false
 

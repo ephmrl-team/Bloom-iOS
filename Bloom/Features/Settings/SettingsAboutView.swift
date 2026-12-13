@@ -7,7 +7,9 @@ import SwiftUI
 
 struct SettingsAboutView: View {
     /// The BloomRoot release bundled with this build.
-    private let bloomRootVersion = "v1.20"
+    private var bloomRootVersion: String {
+        "v\(BloomRootClient.version)"
+    }
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
