@@ -7,13 +7,20 @@ enum BloomRootStorage {
     private static let databaseKeyLength = 32
 
     static func databaseDirectory() throws -> String {
-        guard let directory = FileManager.default.urls(
-            for: .documentDirectory,
+        guard let base = FileManager.default.urls(
+            for: .applicationSupportDirectory,
             in: .userDomainMask
         ).first else {
             throw BloomRootError.missingStorage
         }
-        return directory.path
+        let directory = base.appendingPathComponent("BloomRoot", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // The database is encrypted with a device-only key, so an iCloud backup could never open it.
+        var url = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+        return url.path
     }
 
     static func databaseKey() throws -> Data {
