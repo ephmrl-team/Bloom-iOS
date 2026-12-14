@@ -23,7 +23,29 @@ struct ProfileHeaderView: View {
 
     @State private var isReportPresented = false
     @State private var isBlockDialogPresented = false
+    @State private var isBlocked: Bool
     @State private var reportReason = ""
+
+    init(
+        user: User,
+        chat: ChatResponse?,
+        isTyping: Bool,
+        isMe: Bool,
+        nameOpacity: Double,
+        subtitleOpacity: Double,
+        onAvatarMidY: @escaping (CGFloat) -> Void,
+        onNameMidY: @escaping (CGFloat) -> Void
+    ) {
+        self.user = user
+        self.chat = chat
+        self.isTyping = isTyping
+        self.isMe = isMe
+        self.nameOpacity = nameOpacity
+        self.subtitleOpacity = subtitleOpacity
+        self.onAvatarMidY = onAvatarMidY
+        self.onNameMidY = onNameMidY
+        _isBlocked = State(initialValue: user.isBlocked)
+    }
 
     private var name: String {
         user.displayName ?? user.username
@@ -35,6 +57,14 @@ struct ProfileHeaderView: View {
 
     private var canMute: Bool {
         chat != nil
+    }
+
+    private var blockTitle: LocalizedStringKey {
+        isBlocked ? "Unblock" : "Block"
+    }
+
+    private var blockTint: Color {
+        isBlocked ? Theme.colors.text : Theme.colors.accentRed
     }
 
     var body: some View {
@@ -75,6 +105,9 @@ struct ProfileHeaderView: View {
             Button("Cancel", role: .cancel) { reportReason = "" }
         } message: {
             Text("The report goes to the Bloom team. \(name) is not told about it.")
+        }
+        .onChange(of: user.isBlocked) { _, newValue in
+            isBlocked = newValue
         }
     }
 
@@ -121,11 +154,17 @@ struct ProfileHeaderView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(Text(muteTitle))
 
-            action(image: Image("x.circle"), title: "Block", tint: Theme.colors.accentRed, isAccessible: true)
+            action(image: Image("x.circle"), title: blockTitle, tint: blockTint, isAccessible: true)
                 .contentShape(.rect)
-                .onTapGesture { isBlockDialogPresented = true }
+                .onTapGesture {
+                    if isBlocked {
+                        unblock()
+                    } else {
+                        isBlockDialogPresented = true
+                    }
+                }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text("Block"))
+                .accessibilityLabel(Text(blockTitle))
         }
         .frame(maxWidth: .infinity)
     }
@@ -171,7 +210,19 @@ struct ProfileHeaderView: View {
     }
 
     private func block() {
-        Task { await bloomManager.blockUser(id: user.id) }
+        Task {
+            if await bloomManager.blockUser(id: user.id) {
+                isBlocked = true
+            }
+        }
+    }
+
+    private func unblock() {
+        Task {
+            if await bloomManager.unblockUser(id: user.id) {
+                isBlocked = false
+            }
+        }
     }
 
     private func report() {

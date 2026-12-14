@@ -42,6 +42,8 @@ protocol BloomAPI: AnyObject {
     func setChatMuted(chatID: Int, isMuted: Bool) async throws
     func setChatPinned(chatID: Int, isPinned: Bool) async throws
     func blockUser(id: String) async throws
+    func unblockUser(id: String) async throws
+    func isUserBlocked(id: String) async throws -> Bool
     func reportUser(id: String, reason: String) async throws
     func deleteAccount() async throws
     func savedRecoveryKey() -> String?

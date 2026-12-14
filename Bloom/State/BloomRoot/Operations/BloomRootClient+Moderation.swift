@@ -13,6 +13,19 @@ extension BloomRootClient {
         }
     }
 
+    func unblockUser(userID: String) async throws {
+        _ = try await run { client in
+            try client.unblockUser(nil, userID: userID)
+        }
+    }
+
+    func isUserBlocked(userID: String) async throws -> Bool {
+        let data = try await run { client in
+            try client.isUserBlocked(nil, userID: userID)
+        }
+        return try BloomRootJSON.makeDecoder().decode(UserBlockState.self, from: data).isBlocked
+    }
+
     func reportUser(userID: String, reason: String) async throws {
         _ = try await run { client in
             try client.reportUserReason(nil, userID: userID, reason: reason)

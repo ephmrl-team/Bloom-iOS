@@ -25,6 +25,9 @@
         private var syncTask: Task<Void, Never>?
         private var messagesByChat: [Int: [DecryptedMessageWithReply]] = [:]
         private var chatState = MockChatState()
+        var blockedUserIDs: Set<String> = ProcessInfo.processInfo.arguments.contains("-MockBlockedUser")
+            ? ["user_1"]
+            : []
         var me = MockData.me
 
         func initialize() throws {}
