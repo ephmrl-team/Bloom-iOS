@@ -35,7 +35,9 @@ final class FakeAPI: BloomAPI {
     var sendResult: Result<DecryptedMessageWithReply, Error>?
     var searchResult: Result<[User], Error>?
     var userResult: Result<User, Error>?
+    var editUserResult: Result<User, Error>?
     var createChatResult: Result<ChatResponse, Error>?
+    var deleteAccountError: Error?
     var savedKey: String?
 
     private(set) var initializeCount = 0
@@ -44,6 +46,8 @@ final class FakeAPI: BloomAPI {
     private(set) var userUpdateStartCount = 0
     private(set) var userUpdateStopCount = 0
     private(set) var clearedCredentials = false
+    private(set) var clearedRecoveryKey = false
+    private(set) var deletedAccount = false
     private(set) var sentMessages: [SentMessage] = []
     struct ThreadRequest {
         let chatID: Int
@@ -145,6 +149,11 @@ final class FakeAPI: BloomAPI {
         try await user(id: id)
     }
 
+    func editUser(_ request: EditRequest) async throws -> User {
+        guard let editUserResult else { throw StubError() }
+        return try editUserResult.get()
+    }
+
     func createChat(with user: User) async throws -> ChatResponse {
         guard let createChatResult else { throw StubError() }
         return try createChatResult.get()
@@ -152,6 +161,18 @@ final class FakeAPI: BloomAPI {
 
     func setChatMuted(chatID: Int, isMuted: Bool) async throws {}
     func setChatPinned(chatID: Int, isPinned: Bool) async throws {}
+
+    func blockUser(id _: String) async throws {}
+    func unblockUser(id _: String) async throws {}
+    func isUserBlocked(id _: String) async throws -> Bool { false }
+    func reportUser(id _: String, reason _: String) async throws {}
+
+    func deleteAccount() async throws {
+        if let deleteAccountError {
+            throw deleteAccountError
+        }
+        deletedAccount = true
+    }
 
     func savedRecoveryKey() -> String? {
         savedKey
@@ -165,6 +186,11 @@ final class FakeAPI: BloomAPI {
         clearedCredentials = true
         savedKey = nil
         restoreData = nil
+    }
+
+    func clearRecoveryKey() {
+        clearedRecoveryKey = true
+        savedKey = nil
     }
 
     func registerPushToken(token _: String, environment _: String) async throws {}
