@@ -117,7 +117,12 @@ struct ChatForwardView: View {
                 isSending = false
                 return
             }
-            bloomManager.makeMessagesStore(chatID: chatID).send(content)
+            if let active = bloomManager.activeMessagesStore, active.chatID == chatID {
+                // The target chat is on screen: reuse its store so the message lands in the same list.
+                active.send(content)
+            } else {
+                bloomManager.makeMessagesStore(chatID: chatID).send(content)
+            }
             router.dismissModal()
         }
     }
