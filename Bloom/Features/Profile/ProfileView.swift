@@ -91,27 +91,12 @@ struct ProfileView: View {
 
     private var mergeProgress: CGFloat {
         #if DEBUG
-            if let forced = Self.forcedMergeProgress {
+            if let forced = ProfileMergeProbe.forcedProgress {
                 return forced
             }
         #endif
         return min(max(scrollOffset / avatarTravel, 0), 1)
     }
-
-    #if DEBUG
-        /// DEBUG probe: `-ProfileMerge 0.5` pretends the screen is scrolled half way, so a screenshot
-        /// can show the merge without a real scroll gesture.
-        private static var forcedMergeProgress: CGFloat? {
-            let arguments = ProcessInfo.processInfo.arguments
-            guard let index = arguments.firstIndex(of: "-ProfileMerge"),
-                  arguments.indices.contains(index + 1),
-                  let value = Double(arguments[index + 1])
-            else {
-                return nil
-            }
-            return CGFloat(min(max(value, 0), 1))
-        }
-    #endif
 
     /// The ball shrinks faster than it travels and ends below the cutout's height.
     private var avatarRadius: CGFloat {
@@ -173,8 +158,17 @@ struct ProfileView: View {
     }
 
     private func load() async {
-        user = await bloomManager.user(id: userID)
-        loadFailed = user == nil
+        guard var loaded = await bloomManager.user(id: userID) else {
+            user = nil
+            loadFailed = true
+            return
+        }
+        if !isMe {
+            // The user payload carries no block state; the header reads it from this field.
+            loaded.isBlocked = await bloomManager.isUserBlocked(id: userID)
+        }
+        user = loaded
+        loadFailed = false
     }
 }
 

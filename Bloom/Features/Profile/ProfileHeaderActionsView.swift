@@ -14,30 +14,18 @@ struct ProfileHeaderActionsView: View {
     @State private var activeAlert: ActiveAlert?
     @State private var isBlocked: Bool
 
-    private enum Failure: String {
-        case block
-        case unblock
-        case report
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .block: "Couldn't block user"
-            case .unblock: "Couldn't unblock user"
-            case .report: "Couldn't report user"
-            }
-        }
-    }
-
     private enum ActiveAlert: Identifiable {
         case block
         case report
-        case failure(Failure)
+        case reportSent
+        case failure
 
         var id: String {
             switch self {
             case .block: "block"
             case .report: "report"
-            case let .failure(failure): "failure-\(failure.rawValue)"
+            case .reportSent: "report-sent"
+            case .failure: "failure"
             }
         }
 
@@ -45,7 +33,8 @@ struct ProfileHeaderActionsView: View {
             switch self {
             case .block: "Block user?"
             case .report: "Report user"
-            case let .failure(failure): failure.title
+            case .reportSent: "Report sent"
+            case .failure: "Action failed. Try again."
             }
         }
     }
@@ -184,7 +173,7 @@ struct ProfileHeaderActionsView: View {
             if await bloomManager.blockUser(id: user.id) {
                 isBlocked = true
             } else {
-                activeAlert = .failure(.block)
+                activeAlert = .failure
             }
         }
     }
@@ -194,7 +183,7 @@ struct ProfileHeaderActionsView: View {
             if await bloomManager.unblockUser(id: user.id) {
                 isBlocked = false
             } else {
-                activeAlert = .failure(.unblock)
+                activeAlert = .failure
             }
         }
     }
@@ -202,9 +191,7 @@ struct ProfileHeaderActionsView: View {
     private func report(_ reason: ReportReason) {
         Task {
             let reported = await bloomManager.reportUser(id: user.id, reason: reason.rawValue)
-            if !reported {
-                activeAlert = .failure(.report)
-            }
+            activeAlert = reported ? .reportSent : .failure
         }
     }
 }
@@ -221,7 +208,7 @@ extension ProfileHeaderActionsView {
         case .block:
             Button("Block", role: .destructive) { block() }
             Button("Cancel", role: .cancel) {}
-        case .failure:
+        case .failure, .reportSent:
             Button("OK", role: .cancel) {}
         case nil:
             EmptyView()
@@ -237,7 +224,7 @@ extension ProfileHeaderActionsView {
             Text("You will no longer see messages from this person.")
         case .failure:
             Text("Check your connection and try again.")
-        case nil:
+        case .reportSent, nil:
             EmptyView()
         }
     }
