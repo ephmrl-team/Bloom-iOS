@@ -54,13 +54,12 @@ struct ProfileLinksView: View {
     let onExport: (() -> Void)?
 
     @State private var trust = FingerprintTrustStore.shared
+    @State private var emojis: [String] = []
+    @State private var hex = ""
 
-    private var keys: [String] {
-        EmojiFingerprint.chatInputs(chat: chat, me: me, peer: user)
-    }
-
-    private var emojis: [String] {
-        EmojiFingerprint.emojis(for: keys)
+    /// SHA-256 of the keys is expensive; it is computed once per participant set, never in `body`.
+    private var fingerprintKey: String {
+        "\(user.id)|\(chat?.chatFingerprint ?? "")|\(me?.id ?? "")"
     }
 
     private var isMe: Bool {
@@ -72,7 +71,7 @@ struct ProfileLinksView: View {
     }
 
     private var status: FingerprintTrustStore.Status {
-        trust.status(for: user.id, currentHex: EmojiFingerprint.hex(for: keys))
+        trust.status(for: user.id, currentHex: hex)
     }
 
     var body: some View {
@@ -84,6 +83,11 @@ struct ProfileLinksView: View {
             }
         }
         .profileCard()
+        .task(id: fingerprintKey) {
+            let keys = EmojiFingerprint.chatInputs(chat: chat, me: me, peer: user)
+            emojis = EmojiFingerprint.emojis(for: keys)
+            hex = EmojiFingerprint.hex(for: keys)
+        }
     }
 
     private var fingerprintLink: some View {
