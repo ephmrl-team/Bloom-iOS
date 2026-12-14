@@ -14,13 +14,18 @@ struct ChatExportView: View {
         case failed
     }
 
+    private enum Layout {
+        static let buttonHeight: CGFloat = 52
+    }
+
     @Environment(BloomManager.self) private var bloomManager
     @Environment(Router.self) private var router
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @State private var phase: Phase = .preparing
-    @State private var sheetTop: CGFloat = 0
-    @State private var contentBottom: CGFloat = 0
+    @State private var format: ChatExportFormat = .json
+    @State private var messageCount: Int?
+    @State private var fileSize: Int?
 
     private var accent: AppAccent {
         AppAccent(rawValue: accentRaw) ?? .blue
@@ -35,119 +40,116 @@ struct ChatExportView: View {
         return store.chat?.title ?? store.chat?.recipient?.displayName ?? String(localized: "Chat")
     }
 
-    private var messageCount: Int {
-        store?.data.filter { !$0.isTyping }.count ?? 0
-    }
-
-    private var estimatedBytes: Int {
-        store.map { ChatExport.estimatedBytes($0.data) } ?? 0
-    }
-
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                action
-                    .padding(.horizontal, Theme.spacing.xxl)
-                    .padding(.top, Theme.spacing.xl)
-                    // The system keeps ~14 pt of its own below the measured detent, so this
-                    // leaves the button the same 24 pt gap it has on the sides.
-                    .padding(.bottom, 10)
-            }
-            .fontDesign(.rounded)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
-                contentBottom = bottom
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden(true)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    ToolbarTitle(title: "Export chat")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        router.dismissModal()
-                    } label: {
-                        Image("x.mark")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 28, height: 28)
-                            .foregroundStyle(Theme.colors.text)
+        GeometryReader { _ in
+            NavigationStack {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        content
                     }
-                    .tint(Theme.colors.text)
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("chatExportCloseButton")
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    action
+                        .padding(.horizontal, Theme.spacing.xxxl)
+                        .padding(.top, Theme.spacing.md)
+                        .padding(.bottom, Theme.spacing.xxxl)
                 }
-            }
-            .task { await prepare() }
-        }
-        .background {
-            GeometryReader { _ in
-                Color.clear
-                    .onGeometryChange(for: CGFloat.self) { sheet in
-                        sheet.frame(in: .global).minY
-                    } action: { top in
-                        sheetTop = top
-                    }
+                .fontDesign(.rounded)
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(true)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbar { toolbar }
+                .topVariableBlur(color: Theme.colors.secondaryBackground)
+                .task { await prepare() }
+                .onChange(of: format) { Task { await prepare() } }
             }
         }
-        .presentationDetents([.height(max(contentBottom - sheetTop, 1))])
+        .ignoresSafeArea(.container, edges: .bottom)
+        .presentationDetents([.large])
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.spacing.xs) {
-            Text(title)
-                .font(.headline)
-                .lineLimit(1)
-            (Text("Messages: \(messageCount)")
-                + Text(" · ")
-                + Text(verbatim: ChatExport.sizeText(estimatedBytes)))
-                .font(.subheadline)
-                .foregroundStyle(Theme.colors.secondaryText)
+    private var content: some View {
+        VStack(alignment: .leading, spacing: Theme.spacing.xxxl) {
+            ChatExportIllustration()
+            ChatExportStatsView(
+                format: $format,
+                messageCount: messageCount,
+                fileSize: fileSize,
+                status: status
+            )
         }
-        .padding(.horizontal, Theme.spacing.xxl)
-        .padding(.top, Theme.spacing.md)
+        .padding(Theme.spacing.xxxl)
     }
 
-    @ViewBuilder private var action: some View {
+    private var status: LocalizedStringKey? {
+        switch phase {
+        case .preparing, .ready: nil
+        case .empty: "This chat has no messages yet."
+        case .failed: "Couldn't prepare the file"
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            ToolbarTitle(title: "Export chat history")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                router.dismissModal()
+            } label: {
+                Image("x.mark")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(Theme.colors.text)
+            }
+            .tint(Theme.colors.text)
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("chatExportCloseButton")
+        }
+    }
+
+    @ViewBuilder
+    private var action: some View {
         switch phase {
         case .preparing:
-            ProgressView().frame(maxWidth: .infinity)
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .frame(height: Layout.buttonHeight)
         case let .ready(file):
             ShareLink(item: file) {
-                Text("Export")
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(accent.contentColor)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .contentShape(Capsule())
-                    .glassEffect(
-                        (clearGlass ? Glass.clear : Glass.regular)
-                            .interactive()
-                            .tint(Theme.colors.primary),
-                        in: Capsule()
-                    )
+                exportLabel("Export chat")
             }
             .buttonStyle(.plain)
         case .empty:
-            Text("This chat has no messages yet.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.colors.secondaryText)
+            exportLabel("Export chat")
+                .opacity(0.4)
+                .allowsHitTesting(false)
         case .failed:
-            VStack(alignment: .leading, spacing: Theme.spacing.md) {
-                Text("Couldn't prepare the file")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.colors.secondaryText)
-                Button("Try again") {
-                    phase = .preparing
-                    Task { await prepare() }
-                }
-                .buttonStyle(.borderedProminent)
+            Button {
+                Task { await prepare() }
+            } label: {
+                exportLabel("Try again")
             }
+            .buttonStyle(.plain)
         }
+    }
+
+    private func exportLabel(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.system(size: 18, weight: .semibold, design: .rounded))
+            .foregroundStyle(accent.contentColor)
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.buttonHeight)
+            .contentShape(Capsule())
+            .glassEffect(
+                (clearGlass ? Glass.clear : Glass.regular)
+                    .interactive()
+                    .tint(Theme.colors.primary),
+                in: Capsule()
+            )
     }
 
     private func prepare() async {
@@ -155,26 +157,44 @@ struct ChatExportView: View {
             phase = .failed
             return
         }
-        var loaded = store.data.count
-        while store.hasMore {
-            await store.loadOlder()
-            guard store.data.count != loaded else { break }
-            loaded = store.data.count
+        let selected = format
+        phase = .preparing
+        messageCount = nil
+        fileSize = nil
+        guard let messages = await store.exportMessages() else {
+            phase = .failed
+            return
         }
-        let messages = store.data.filter { !$0.isTyping }
+        await render(messages.filter { !$0.isTyping }, format: selected)
+    }
+
+    private func render(_ messages: [MessageItem], format: ChatExportFormat) async {
         guard !messages.isEmpty else {
             phase = .empty
             return
         }
         let title = title
         do {
-            let file = try await Task.detached(priority: .userInitiated) {
-                try ChatExport.file(title: title, messages: Array(messages))
+            let result = try await Task.detached(priority: .userInitiated) {
+                let file = try ChatExport.file(title: title, format: format, messages: messages)
+                let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                return (file, size)
             }.value
-            phase = .ready(file)
+            guard self.format == format else { return }
+            messageCount = messages.count
+            fileSize = result.1
+            phase = .ready(result.0)
         } catch {
             Logger.bloom.error("chat export failed: \(error.localizedDescription)")
             phase = .failed
         }
     }
 }
+
+#if DEBUG
+    #Preview {
+        ChatExportView()
+            .environment(Router())
+            .environment(BloomManager(backend: MockAPI()))
+    }
+#endif
