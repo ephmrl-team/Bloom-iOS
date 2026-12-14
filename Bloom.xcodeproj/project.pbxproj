@@ -12,6 +12,7 @@
 		B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1000002302CED1C009523BE /* BloomRoot.xcframework */; };
 		DBBEC4D1302CED1C009523BE /* BlurSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D0302CED1C009523BE /* BlurSwiftUI */; };
 		DBBEC4D3302CED1C009523BE /* BlurUIKit in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D2302CED1C009523BE /* BlurUIKit */; };
+		A1000001302F1C0000000001 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = A1000002302F1C0000000002 /* Lottie */; };
 		DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4E4302CF133009523BE /* DequeModule */; };
 /* End PBXBuildFile section */
 
@@ -127,6 +128,7 @@
 				DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */,
 				5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */,
 				5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */,
+				A1000001302F1C0000000001 /* Lottie in Frameworks */,
 				B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -246,6 +248,7 @@
 				DBBEC4E4302CF133009523BE /* DequeModule */,
 				5E9B9A8F302F91DA00C4CD91 /* Bip39 */,
 				5E9B9AA2302F91DA00C4CD91 /* SkulletX */,
+				A1000002302F1C0000000002 /* Lottie */,
 			);
 			productName = Bloom;
 			productReference = DBBEC4723029C65A009523BE /* Bloom.app */;
@@ -281,6 +284,7 @@
 				DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */,
 				5E9B9A8E302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Bip39.swift" */,
 				5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */,
+				A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DBBEC4733029C65A009523BE /* Products */;
@@ -778,6 +782,14 @@
 				minimumVersion = 1.6.0;
 			};
 		};
+		A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.5.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -805,6 +817,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */;
 			productName = DequeModule;
+		};
+		A1000002302F1C0000000002 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */;
+			productName = Lottie;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
