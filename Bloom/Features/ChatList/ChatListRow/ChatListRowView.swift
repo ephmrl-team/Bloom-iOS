@@ -11,6 +11,12 @@ struct ChatsListRowView: View {
     let chat: ChatResponse
     let previewWidth: CGFloat
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Layout {
+        static let muteIconSize: CGFloat = 15
+        static let pinIconSize: CGFloat = 17
+    }
 
     private func formatTime(from timestamp: Int64?) -> String {
         guard let timestamp else { return "" }
@@ -77,9 +83,21 @@ struct ChatsListRowView: View {
 
                     Spacer(minLength: Theme.spacing.xs)
 
-                    Text(timeText)
-                        .font(.system(.footnote, design: .rounded, weight: .medium))
-                        .foregroundStyle(Theme.colors.secondaryText)
+                    HStack(spacing: Theme.spacing.micro) {
+                        if chat.isMuted {
+                            Image("bell.slashed")
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Layout.muteIconSize, height: Layout.muteIconSize)
+                                .foregroundStyle(Theme.colors.secondaryText)
+                                .accessibilityLabel(Text("Muted"))
+                        }
+
+                        Text(timeText)
+                            .font(.system(.footnote, design: .rounded, weight: .medium))
+                            .foregroundStyle(Theme.colors.secondaryText)
+                    }
                 }
 
                 HStack(alignment: .top, spacing: Theme.spacing.xs) {
@@ -104,6 +122,16 @@ struct ChatsListRowView: View {
                     Spacer(minLength: Theme.spacing.xs)
 
                     ChatListRowAccessory(unreadCount: chat.unreadCount, receipt: lastMessageReceipt)
+
+                    if chat.isPinned, chat.unreadCount == 0 {
+                        Image("star")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: Layout.pinIconSize, height: Layout.pinIconSize)
+                            .foregroundStyle(Theme.colors.secondaryText)
+                            .accessibilityLabel(Text("Pinned"))
+                    }
                 }
             }
             .padding(.top, Theme.spacing.md)
@@ -111,6 +139,11 @@ struct ChatsListRowView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Theme.spacing.lg)
+        .background {
+            if chat.isPinned {
+                Theme.colors.secondaryBackground
+            }
+        }
         .contentShape(.rect)
         .background {
             NavigationLink(value: Route.chat(id: chat.id)) {
@@ -123,13 +156,23 @@ struct ChatsListRowView: View {
             Button {
                 Task { await bloomManager.setChatPinned(chatID: chat.id, isPinned: !chat.isPinned) }
             } label: {
-                Label(pinTitle, systemImage: "pin.fill")
+                Label {
+                    Text(pinTitle)
+                } icon: {
+                    Image(chat.isPinned ? "star.slashed" : "star")
+                        .renderingMode(.template)
+                }
             }
 
             Button {
                 Task { await bloomManager.setChatMuted(chatID: chat.id, isMuted: !chat.isMuted) }
             } label: {
-                Label(muteTitle, systemImage: "bell.slash.fill")
+                Label {
+                    Text(muteTitle)
+                } icon: {
+                    Image(chat.isMuted ? "bell.slashed" : "bell")
+                        .renderingMode(.template)
+                }
             }
 
             // Divider()
@@ -147,5 +190,6 @@ struct ChatsListRowView: View {
             )
         }
         .tint(Theme.colors.text)
+        .animation(reduceMotion ? nil : .smooth, value: chat.isPinned)
     }
 }
