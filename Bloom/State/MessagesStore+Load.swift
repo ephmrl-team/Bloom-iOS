@@ -19,16 +19,17 @@ extension MessagesStore {
 
         await loadCached(backend)
         hasMore = data.count >= 20
-
+        if hasMore {
+            Task { await loadOlder(cacheOnly: true) }
+        }
         await loadLatest(backend)
+        await loadNewer(backend)
         isLoading = false
+        restoreSeenState()
+        markIncomingAsSeen()
         if hasMore {
             Task { await loadOlder() }
         }
-
-        await loadNewer(backend)
-        restoreSeenState()
-        markIncomingAsSeen()
     }
 
     /// Context-menu preview: latest page only, never the stale storage copy and never mark seen.
@@ -193,35 +194,4 @@ extension MessagesStore {
         }
     }
 
-    func loadOlder() async {
-        guard let backend, chatID >= 0, !isLoading, !isLoadingOlder, hasMore,
-              let oldestID = data.first?.id, oldestID > 0
-        else {
-            return
-        }
-
-        isLoadingOlder = true
-        defer { isLoadingOlder = false }
-        Logger.bloom.info("load older: chat \(self.chatID, privacy: .public) before \(oldestID, privacy: .public)")
-
-        do {
-            let messages = try await backend.messages(chatID: chatID, beforeID: oldestID, sourceType: "auto")
-            let existing = Set(data.map(\.id))
-            let older = messages
-                .filter { !existing.contains($0.id) }
-                .sorted { $0.id < $1.id }
-            if messages.count < 20 || older.isEmpty {
-                hasMore = false
-            }
-            Logger.bloom.info("older loaded: \(messages.count, privacy: .public) new \(older.count, privacy: .public)")
-            guard !older.isEmpty else { return }
-            // The server can return more than a page; insert the newest 20 and leave the rest in
-            // the local store, so a page never dumps dozens of rows into the list at once.
-            let page = older.suffix(20)
-            prependItems(page.map { MessageItem($0, currentUserID: currentUserID) })
-            markIncomingAsSeen()
-        } catch {
-            Logger.bloom.error("older messages load failed: \(error, privacy: .public)")
-        }
-    }
 }

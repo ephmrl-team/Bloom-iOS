@@ -30,6 +30,7 @@ final class FakeAPI: BloomAPI {
     var registerResult: (recoveryPhrase: String?, userJSON: Data)?
     var loginData: Data?
     var messagesResult: Result<[DecryptedMessageWithReply], Error>?
+    var messagesPages: [Result<[DecryptedMessageWithReply], Error>] = []
     var syncResult: Result<[DecryptedMessageWithReply], Error>?
     var threadResult: Result<[DecryptedMessageWithReply], Error>?
     var sendResult: Result<DecryptedMessageWithReply, Error>?
@@ -49,6 +50,7 @@ final class FakeAPI: BloomAPI {
     private(set) var clearedRecoveryKey = false
     private(set) var deletedAccount = false
     private(set) var sentMessages: [SentMessage] = []
+    private(set) var messageRequests: [(beforeID: Int, sourceType: String)] = []
     struct ThreadRequest {
         let chatID: Int
         let messageID: Int
@@ -96,6 +98,10 @@ final class FakeAPI: BloomAPI {
     }
 
     func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply] {
+        messageRequests.append((beforeID, sourceType))
+        if !messagesPages.isEmpty {
+            return try messagesPages.removeFirst().get()
+        }
         guard let messagesResult else { throw StubError() }
         return try messagesResult.get()
     }
