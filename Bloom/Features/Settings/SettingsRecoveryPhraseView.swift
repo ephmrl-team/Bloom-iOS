@@ -8,6 +8,7 @@ import SwiftUI
 struct SettingsRecoveryPhraseView: View {
     @Environment(BloomManager.self) private var bloomManager
     @Environment(Router.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var words: [String] = []
     @State private var hasLoaded = false
@@ -48,6 +49,11 @@ struct SettingsRecoveryPhraseView: View {
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Recovery phrase")
         .topVariableBlur()
+        .hidesSensitiveContent()
+        .onChange(of: scenePhase) { _, phase in
+            guard phase != .active else { return }
+            isRevealed = false
+        }
         .task {
             words = bloomManager.recoveryPhrase()?.split(separator: " ").map(String.init) ?? []
             hasLoaded = true
