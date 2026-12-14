@@ -67,6 +67,20 @@ final class ChatScreenUITests: XCTestCase {
         XCTAssertTrue(element("chatMessageField", in: app).waitForExistence(timeout: 15))
     }
 
+    func testReportShowsReasonPrompt() {
+        let app = launchChat()
+
+        element("chatProfileButton", in: app).tap()
+        let report = app.buttons["Report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 15))
+        report.tap()
+
+        let alert = app.alerts["Report user"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Spam"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 10))
+    }
+
     /// Long-pressing a bubble must keep its 22 pt shape and put it back exactly where it was; an
     /// emoji-only bubble has no background, so it must lift without a plate or a corner clip.
     func testMessageContextMenuKeepsBubbleShape() {

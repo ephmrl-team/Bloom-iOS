@@ -12,6 +12,7 @@ struct ProfileAccountActionsView: View {
 
     @State private var isLogoutDialogPresented = false
     @State private var isDeleteDialogPresented = false
+    @State private var isDeleteErrorPresented = false
 
     var body: some View {
         VStack(spacing: Theme.spacing.xxl) {
@@ -30,6 +31,11 @@ struct ProfileAccountActionsView: View {
                 } message: {
                     Text("Your account, chats and keys are deleted for good. This cannot be undone.")
                 }
+        }
+        .alert("Couldn't delete account", isPresented: $isDeleteErrorPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check your connection and try again.")
         }
     }
 
@@ -62,6 +68,8 @@ struct ProfileAccountActionsView: View {
         Task {
             if await bloomManager.deleteAccount() {
                 appState.logout()
+            } else {
+                isDeleteErrorPresented = true
             }
         }
     }

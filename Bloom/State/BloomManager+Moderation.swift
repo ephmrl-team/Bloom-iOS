@@ -37,11 +37,14 @@ extension BloomManager {
         }
     }
 
-    func reportUser(id: String, reason: String) async {
+    @discardableResult
+    func reportUser(id: String, reason: String) async -> Bool {
         do {
             try await backend.reportUser(id: id, reason: reason)
+            return true
         } catch {
             Logger.bloom.error("report user failed: \(error, privacy: .public)")
+            return false
         }
     }
 
