@@ -19,10 +19,6 @@ extension MessagesStore {
 
         await loadCached(backend)
         hasMore = data.count >= 20
-        isLoading = data.isEmpty
-        if hasMore {
-            Task { await loadOlder() }
-        }
 
         await loadLatest(backend)
         isLoading = false
