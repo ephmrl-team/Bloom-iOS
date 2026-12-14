@@ -14,6 +14,7 @@ struct AuthWelcomeFooterView: View {
     @Environment(AppState.self) private var appState
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
+    @Namespace private var glassNamespace
 
     @State private var isLoading = false
     @State private var task: Task<Void, Never>?
@@ -31,82 +32,23 @@ struct AuthWelcomeFooterView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Button {
-                #if DEBUG
-                    if AppMode.current == .mock {
-                        if MockScenario.current == .error {
-                            failure = .registration
-                            isFailurePresented = true
-                        } else {
-                            task?.cancel()
-                            task = Task {
-                                // Mock starts without a session, so sign in before entering the app.
-                                _ = await bloomManager.loginUser(recoveryKey: MockData.mnemonic)
-                                appState.authenticate()
-                            }
-                        }
-                        return
-                    }
-                #endif
-
-                task?.cancel()
-                task = Task { await signIn() }
-            } label: {
-                HStack(spacing: 8) {
-                    if isLoading {
-                        ProgressView()
-                            .tint(accent.contentColor)
-                    } else {
-                        Image("cloud")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 25, height: 25)
-                    }
-                    Text("Continue with iCloud")
+        VStack(spacing: Theme.spacing.lg) {
+            GlassEffectContainer(spacing: Theme.spacing.lg) {
+                VStack(spacing: Theme.spacing.lg) {
+                    faceIDButton
+                    mnemonicButton
                 }
-                .font(.system(.headline, design: .rounded, weight: .semibold))
-                .foregroundStyle(accent.contentColor)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
-            .disabled(isLoading)
-            .accessibilityIdentifier("continueButton")
-            .glassEffect(
-                (clearGlass ? Glass.clear : Glass.regular)
-                    .interactive()
-                    .tint(isLoading ? Color.gray.opacity(0.5) : Theme.colors.primary)
-            )
             .opacity(appeared ? 1 : 0)
             .offset(y: appeared ? 0 : 16)
             .blur(radius: appeared ? 0 : 8)
             .animation(.smooth(duration: 0.75).delay(0.24), value: appeared)
 
-            NavigationLink(value: AuthRoute.mnemonic) {
-                Label {
-                    Text("Continue with mnemonic")
-                } icon: {
-                    Image("key")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 24, height: 24)
-                }
-                .font(.system(.headline, design: .rounded, weight: .semibold))
-                .foregroundStyle(.foreground)
-            }
-            .accessibilityIdentifier("mnemonicLoginButton")
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
-            .disabled(isLoading)
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared ? 0 : 16)
-            .blur(radius: appeared ? 0 : 8)
-            .animation(.smooth(duration: 0.65).delay(0.32), value: appeared)
-            .contentShape(Capsule())
+            LegalConsentText()
+                .opacity(appeared ? 1 : 0)
+                .offset(y: appeared ? 0 : 16)
+                .blur(radius: appeared ? 0 : 8)
+                .animation(.smooth(duration: 0.65).delay(0.4), value: appeared)
         }
         .padding(.horizontal, 36)
         .padding(.top, 16)
@@ -120,7 +62,7 @@ struct AuthWelcomeFooterView: View {
         ) {
             if failure == .login {
                 // The saved key is unusable, so offer the route that still works.
-                Button("Continue with mnemonic") {
+                Button("Continue with Mnemonic") {
                     path.append(AuthRoute.mnemonic)
                 }
             }
@@ -132,6 +74,81 @@ struct AuthWelcomeFooterView: View {
                 Text("We couldn't create your account. Check your internet connection and try again.")
             }
         }
+    }
+
+    private var faceIDButton: some View {
+        Button {
+            #if DEBUG
+                if AppMode.current == .mock {
+                    if MockScenario.current == .error {
+                        failure = .registration
+                        isFailurePresented = true
+                    } else {
+                        task?.cancel()
+                        task = Task {
+                            // Mock starts without a session, so sign in before entering the app.
+                            _ = await bloomManager.loginUser(recoveryKey: MockData.mnemonic)
+                            appState.authenticate()
+                        }
+                    }
+                    return
+                }
+            #endif
+
+            task?.cancel()
+            task = Task { await signIn() }
+        } label: {
+            HStack(spacing: Theme.spacing.sm) {
+                if isLoading {
+                    ProgressView()
+                        .tint(accent.contentColor)
+                } else {
+                    FaceIDGlyphView(tint: accent.contentColor)
+                }
+                Text("Continue with Face ID")
+            }
+            .font(.system(.headline, design: .rounded, weight: .semibold))
+            .foregroundStyle(accent.contentColor)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .contentShape(Capsule())
+            .overlay {
+                ShimmerView()
+                    .clipShape(Capsule())
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isLoading)
+        .accessibilityIdentifier("continueButton")
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular)
+                .interactive()
+                .tint(isLoading ? Color.gray.opacity(0.5) : Theme.colors.primary)
+        )
+        .glassEffectID("faceIDButton", in: glassNamespace)
+    }
+
+    private var mnemonicButton: some View {
+        NavigationLink(value: AuthRoute.mnemonic) {
+            HStack(spacing: Theme.spacing.sm) {
+                Image("key")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                Text("Continue with Mnemonic")
+            }
+            .font(.system(.headline, design: .rounded, weight: .semibold))
+            .foregroundStyle(.foreground)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(isLoading)
+        .accessibilityIdentifier("mnemonicLoginButton")
+        .glassEffect((clearGlass ? Glass.clear : Glass.regular).interactive())
+        .glassEffectID("mnemonicButton", in: glassNamespace)
     }
 
     /// Signs in or registers, then reports the outcome unless the screen is gone.
