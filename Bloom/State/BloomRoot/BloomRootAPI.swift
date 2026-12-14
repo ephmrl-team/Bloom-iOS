@@ -11,6 +11,8 @@ final class BloomRootAPI: BloomAPI {
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
     let client: BloomRootClient
+    /// False until the first chat payload arrives, so a late connection can refill a skeleton screen.
+    private var hasReceivedChats = false
     private var chatsObserver: BloomRootChatsObserver?
     private var userObserver: BloomRootUserObserver?
     private var connectionObserver: BloomRootConnectionListener?
@@ -160,11 +162,18 @@ extension BloomRootAPI {
         onConnectionUpdate?(client.isWebSocketConnected())
         guard chatsObserver == nil else { return }
 
-        let connection = BloomRootConnectionListener { [weak self] in self?.onConnectionUpdate?($0) }
+        let connection = BloomRootConnectionListener { [weak self] connected in
+            guard let self else { return }
+            onConnectionUpdate?(connected)
+            // Connected after a failed first fetch: ask again instead of leaving the list on its skeleton.
+            if connected, !hasReceivedChats {
+                refreshChats()
+            }
+        }
         connectionObserver = connection
         client.registerConnectionListener(connection)
 
-        let observer = BloomRootChatsObserver { [weak self] in self?.onChatsUpdate?($0) }
+        let observer = BloomRootChatsObserver { [weak self] in self?.deliverChats($0) }
         chatsObserver = observer
         client.registerChatsListener(observer)
 
@@ -185,6 +194,7 @@ extension BloomRootAPI {
 
     func stopSync() {
         client.stopChatsSync()
+        hasReceivedChats = false
         client.unregisterChatsListener()
         chatsObserver = nil
         client.unregisterMessagesListener()
@@ -206,16 +216,21 @@ extension BloomRootAPI {
         client.registerMessagesSeenListener(seen)
     }
 
+    private func deliverChats(_ data: Data) {
+        hasReceivedChats = true
+        onChatsUpdate?(data)
+    }
+
     private func refreshChats() {
         Task { [weak self] in
             guard let self else { return }
 
             do {
                 let data = try await self.client.getChatsData()
-                self.onChatsUpdate?(data)
+                self.deliverChats(data)
             } catch {
                 guard Self.isNotFound(error) else { return }
-                self.onChatsUpdate?(Data("[]".utf8))
+                self.deliverChats(Data("[]".utf8))
             }
         }
     }
