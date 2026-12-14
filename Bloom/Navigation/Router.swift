@@ -8,7 +8,6 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case saved
     case chats
     case settings
 }
