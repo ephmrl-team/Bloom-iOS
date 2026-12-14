@@ -14,9 +14,9 @@ extension BloomManager {
             username: username,
             hasUsername: true,
             displayName: displayName ?? "",
-            hasDisplayName: displayName != nil,
+            hasDisplayName: true,
             description: description ?? "",
-            hasDescription: description != nil
+            hasDescription: true
         )
 
         do {

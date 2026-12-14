@@ -41,7 +41,8 @@ extension BloomRootClient {
             sdkRequest.hasDescription = request.hasDescription
             return try client.editUser(nil, req: sdkRequest)
         }
-        return try BloomRootJSON.makeDecoder().decode(EditUserResponse.self, from: data)
+        let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        return EditUserResponse(success: true, user: user)
     }
 
     func searchUsers(query: String) async throws -> [User] {
