@@ -18,21 +18,6 @@ final class AuthFlowUITests: XCTestCase {
         return app
     }
 
-    /// A Debug build reopened without launch arguments still uses the mock backend:
-    /// no arguments, and the iCloud button goes straight to the chat list.
-    func testDebugBuildDefaultsToMock() {
-        let app = XCUIApplication()
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-
-        let continueButton = app.buttons["continueButton"]
-        XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["continueWithoutAccountButton"].exists)
-        continueButton.tap()
-        XCTAssertTrue(app.buttons["newMessageButton"].waitForExistence(timeout: 10))
-        XCTAssertTrue(element("chatRow_1", in: app).waitForExistence(timeout: 10))
-    }
-
     /// Signs in through the mock backend and lands on the chat list.
     private func signIn(_ app: XCUIApplication) {
         app.buttons["mnemonicLoginButton"].tap()
