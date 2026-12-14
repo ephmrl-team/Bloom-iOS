@@ -21,11 +21,16 @@ struct ChatView: View {
     @State private var toolbarIdealWidth: CGFloat = 0
     @State private var topInset: CGFloat = 0
     @State private var composerHeight: CGFloat = 0
+    @State private var avatarFrame: CGRect = .zero
     @State private var scroll = ChatScrollModel()
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
+    }
+
+    private var avatarID: String {
+        chat?.recipient?.id ?? String(chat?.id ?? 0)
     }
 
     private var threadOpen: Bool {
@@ -65,6 +70,11 @@ struct ChatView: View {
 
     var body: some View {
         scaffold
+            .overlay {
+                if avatarFrame.width > 0 {
+                    ChatAvatarZoomAnchor(avatarID: avatarID, avatarFrame: avatarFrame, profileZoom: profileZoom)
+                }
+            }
             .environment(keyboard)
             .background {
                 KeyboardTrackerHost(tracker: keyboard)
@@ -166,10 +176,10 @@ struct ChatView: View {
             chat: chat,
             chatID: store?.chatID ?? chatId,
             idealWidth: toolbarIdealWidth,
-            profileZoom: profileZoom,
             threadOpen: threadOpen,
             onThreadClose: { thread.close() },
-            onExport: { router.presentModal(.chatExport(chatID: $0)) }
+            onExport: { router.presentModal(.chatExport(chatID: $0)) },
+            onAvatarFrame: { avatarFrame = $0 }
         )
     }
 

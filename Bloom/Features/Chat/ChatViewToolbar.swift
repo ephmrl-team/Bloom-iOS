@@ -12,15 +12,15 @@ struct ChatViewToolbar: ToolbarContent {
     let chat: ChatResponse?
     let chatID: Int
     let idealWidth: CGFloat
-    let profileZoom: Namespace.ID
     let threadOpen: Bool
     let onThreadClose: () -> Void
     let onExport: (Int) -> Void
+    let onAvatarFrame: (CGRect) -> Void
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            ChatViewToolbarUser(chat: chat, profileZoom: profileZoom)
+            ChatViewToolbarUser(chat: chat, onAvatarFrame: onAvatarFrame)
                 .frame(minWidth: 0, idealWidth: idealWidth, maxWidth: .infinity, alignment: .leading)
         }
         .sharedBackgroundVisibility(.hidden)
@@ -64,7 +64,7 @@ struct ChatViewToolbar: ToolbarContent {
 
 struct ChatViewToolbarUser: View {
     let chat: ChatResponse?
-    let profileZoom: Namespace.ID
+    let onAvatarFrame: (CGRect) -> Void
 
     @Environment(BloomManager.self) private var bloomManager
     @Environment(KeyboardTracker.self) private var keyboard
@@ -99,7 +99,9 @@ struct ChatViewToolbarUser: View {
                 id: avatarID,
                 name: name
             )
-            .matchedTransitionSource(id: avatarID, in: profileZoom)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                onAvatarFrame(frame)
+            }
 
             VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                 Text(name)
@@ -115,5 +117,30 @@ struct ChatViewToolbarUser: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The zoom's source for the profile transition. A `matchedTransitionSource` inside a toolbar item
+/// resolves against the bar's own space, so the real avatar reports its global frame and this
+/// invisible copy sits exactly over it in the screen's space.
+struct ChatAvatarZoomAnchor: View {
+    let avatarID: String
+    let avatarFrame: CGRect
+    let profileZoom: Namespace.ID
+
+    var body: some View {
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            Color.clear
+                .frame(width: avatarFrame.width, height: avatarFrame.height)
+                .clipShape(Circle())
+                .offset(x: avatarFrame.minX - origin.x, y: avatarFrame.minY - origin.y)
+                .matchedTransitionSource(id: avatarID, in: profileZoom) {
+                    $0.background(.clear)
+                        .clipShape(RoundedRectangle(cornerRadius: avatarFrame.width / 2))
+                }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }
