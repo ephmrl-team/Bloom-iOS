@@ -81,9 +81,17 @@ struct ChatView: View {
             .topVariableBlur()
             .onAppear {
                 guard let store else { return }
+                bloomManager.activateMessagesStore(store)
                 store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
                 guard store.chatID > 0 else { return }
-                Task { await bloomManager.openChat(id: store.chatID) }
+                Task {
+                    await bloomManager.openChat(id: store.chatID)
+                    if store.data.isEmpty {
+                        await store.load()
+                    } else {
+                        await store.sync()
+                    }
+                }
             }
             .onDisappear {
                 let chatID = store?.chatID ?? chatId
