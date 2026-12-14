@@ -28,6 +28,7 @@ struct ChatExportView: View {
     @State private var format: ChatExportFormat = .json
     @State private var messageCount: Int?
     @State private var fileSize: Int?
+    @State private var generatedFile: URL?
 
     private var accent: AppAccent {
         AppAccent(rawValue: accentRaw) ?? .blue
@@ -60,6 +61,7 @@ struct ChatExportView: View {
                 .topVariableBlur(color: Theme.colors.secondaryBackground)
                 .task { await prepare() }
                 .onChange(of: format) { Task { await prepare() } }
+                .onDisappear { discardGeneratedFile() }
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -151,6 +153,7 @@ struct ChatExportView: View {
     }
 
     private func prepare() async {
+        discardGeneratedFile()
         let store = exportStore()
         let selected = format
         phase = .preparing
@@ -185,14 +188,25 @@ struct ChatExportView: View {
                 let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
                 return (file, size)
             }.value
-            guard self.format == format else { return }
+            guard self.format == format else {
+                ChatExport.removeFile(at: result.0)
+                return
+            }
             messageCount = messages.count
             fileSize = result.1
+            generatedFile = result.0
             phase = .ready(result.0)
         } catch {
             Logger.bloom.error("chat export failed: \(error.localizedDescription)")
             phase = .failed
         }
+    }
+
+    private func discardGeneratedFile() {
+        if let generatedFile {
+            ChatExport.removeFile(at: generatedFile)
+        }
+        generatedFile = nil
     }
 }
 

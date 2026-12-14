@@ -73,16 +73,28 @@ nonisolated enum ChatExport {
         "~" + Int64(bytes).formatted(.byteCount(style: .file))
     }
 
+    private nonisolated static var exportDirectory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("BloomExports", isDirectory: true)
+    }
+
     nonisolated static func file(
         title: String,
         format: ChatExportFormat,
         messages: [MessageItem]
     ) throws -> URL {
         let data = try payload(title: title, format: format, messages: messages)
-        let file = FileManager.default.temporaryDirectory
+        let directory = exportDirectory
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory
             .appendingPathComponent("Bloom \(fileName(title)).\(format.fileExtension)")
-        try data.write(to: file, options: .atomic)
+        try data.write(to: file, options: [.atomic, .completeFileProtection])
         return file
+    }
+
+    /// Deletes a file this type wrote, so exported chat data does not linger in the temporary directory.
+    nonisolated static func removeFile(at url: URL) {
+        guard url.path.hasPrefix(exportDirectory.path) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     private nonisolated static func payload(
