@@ -30,6 +30,7 @@ final class ChatContextMenuModel {
     @ObservationIgnored private let ref = ChatContextMenuModelRef()
 
     deinit {
+        guard Thread.isMainThread else { return }
         MainActor.assumeIsolated {
             window?.isHidden = true
             window?.rootViewController = nil
