@@ -86,7 +86,7 @@ final class BloomManager {
         startup = .starting
         startupError = nil
         do {
-            try backend.initialize()
+            try await backend.initialize()
         } catch {
             Logger.bloom.error("backend failed to start: \(error, privacy: .public)")
             startupError = error.localizedDescription

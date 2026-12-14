@@ -16,7 +16,7 @@ protocol BloomAPI: AnyObject {
     var isConnected: Bool { get }
     var bloomRootMemory: BloomRootMemory { get }
 
-    func initialize() throws
+    func initialize() async throws
     func restoreSession() async throws -> Data?
     func register() async throws -> (recoveryPhrase: String?, userJSON: Data)
     func login(recoveryKey: String) async throws -> Data

@@ -30,7 +30,7 @@
             : []
         var me = MockData.me
 
-        func initialize() throws {}
+        func initialize() async throws {}
 
         func restoreSession() async throws -> Data? {
             nil

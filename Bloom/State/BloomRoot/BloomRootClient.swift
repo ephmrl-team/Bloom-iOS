@@ -24,11 +24,11 @@ final class BloomRootClient {
         self.client = client
     }
 
-    func initialize() throws {
+    func initialize() async throws {
         guard !isInitialized else { return }
 
         do {
-            try client.initialize()
+            try await run { try $0.initialize() }
         } catch {
             guard BloomRootError.isDatabaseFailure(error) else {
                 throw BloomRootError.initializationFailed(error)
@@ -36,7 +36,7 @@ final class BloomRootClient {
             // The database was written by an older build: recreate it once instead of refusing to start.
             try BloomRootStorage.resetDatabase()
             do {
-                try client.initialize()
+                try await run { try $0.initialize() }
             } catch {
                 throw BloomRootError.initializationFailed(error)
             }

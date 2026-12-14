@@ -72,7 +72,7 @@ final class FakeAPI: BloomAPI {
     private(set) var loginKeys: [String] = []
     private(set) var searchQueries: [String] = []
 
-    func initialize() throws {
+    func initialize() async throws {
         initializeCount += 1
         if let initializeError {
             throw initializeError

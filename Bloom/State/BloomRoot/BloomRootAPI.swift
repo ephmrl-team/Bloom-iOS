@@ -30,8 +30,8 @@ final class BloomRootAPI: BloomAPI {
         self.client = client
     }
 
-    func initialize() throws {
-        try client.initialize()
+    func initialize() async throws {
+        try await client.initialize()
     }
 
     func restoreSession() async throws -> Data? {
