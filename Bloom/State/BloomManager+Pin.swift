@@ -4,6 +4,7 @@
 //
 
 import OSLog
+import SwiftUI
 
 extension BloomManager {
     static let maxPinnedChats = 10
@@ -29,8 +30,11 @@ extension BloomManager {
         var chat = conversations[index]
         chat.rawChat.isPinned = isPinned
         chat.rawChat.pinnedAt = isPinned ? .now : nil
-        conversations[index] = chat
-        conversations = ChatOrdering.sorted(conversations)
+        // Only the pin action animates the list; a plain order change stays instant.
+        withAnimation(.smooth) {
+            conversations[index] = chat
+            conversations = ChatOrdering.sorted(conversations)
+        }
     }
 
     private func isChatPinned(_ chatID: Int) -> Bool {
