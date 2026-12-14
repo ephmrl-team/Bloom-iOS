@@ -102,7 +102,7 @@ struct SettingsAppearanceView: View {
     }
 
     private var caption: some View {
-        Text("Enabling this feature may cause problems such as app crash, UI blinking and accessibility")
+        Text("Experimental visual style. It may affect legibility or visual stability.")
             .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
             .foregroundStyle(Theme.colors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)

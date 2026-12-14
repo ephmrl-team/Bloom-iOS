@@ -1158,18 +1158,18 @@
         }
       }
     },
-    "Enabling this feature may cause problems such as app crash, UI blinking and accessibility" : {
+    "Experimental visual style. It may affect legibility or visual stability." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enabling this feature may cause problems such as app crash, UI blinking and accessibility"
+            "value" : "Experimental visual style. It may affect legibility or visual stability."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включение этой функции может вызвать проблемы: сбои приложения, мерцание интерфейса и доступность."
+            "value" : "Экспериментальный стиль. Может повлиять на читаемость и стабильность интерфейса."
           }
         }
       }
@@ -2373,6 +2373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показать фразу восстановления"
+          }
+        }
+      }
+    },
+    "Sign in to Bloom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to Bloom"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти в Bloom"
           }
         }
       }
