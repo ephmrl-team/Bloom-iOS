@@ -7,16 +7,9 @@ import SwiftUI
 import UIKit
 
 struct MainTabView: View {
-    private enum Tab: Hashable {
-        case saved
-        case chats
-        case settings
-    }
-
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var selection: Tab = Self.opensStorageProbe ? .settings : .chats
     @Namespace private var profileZoom
 
     /// DEBUG probe: opens Storage directly so it can be screenshotted on the device.
@@ -31,14 +24,17 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var router = router
 
-        TabView(selection: $selection) {
-            NavigationStack {
-                SavedMessagesView()
-            }
-            .tabItem {
-                tabIcon("saved.flag", label: "Saved")
-            }
-            .tag(Tab.saved)
+        TabView(selection: $router.selectedTab) {
+            // Saved messages tab is hidden until the feature is ready.
+            /*
+             NavigationStack {
+                 SavedMessagesView()
+             }
+             .tabItem {
+                 tabIcon("saved.flag", label: "Saved")
+             }
+             .tag(AppTab.saved)
+             */
 
             NavigationStack(path: $router.path) {
                 ChatListView()
@@ -61,7 +57,7 @@ struct MainTabView: View {
             .tabItem {
                 tabIcon("chat.bubbles", label: "Chats")
             }
-            .tag(Tab.chats)
+            .tag(AppTab.chats)
 
             NavigationStack {
                 if Self.opensStorageProbe {
@@ -73,9 +69,14 @@ struct MainTabView: View {
             .tabItem {
                 tabIcon("gear", label: "Settings")
             }
-            .tag(Tab.settings)
+            .tag(AppTab.settings)
         }
         .tint(Theme.colors.primary)
+        .onAppear {
+            if Self.opensStorageProbe {
+                router.selectedTab = .settings
+            }
+        }
     }
 
     /// Icons only, 32 pt: the tab bar carries no labels.

@@ -7,10 +7,17 @@
 
 import SwiftUI
 
+enum AppTab: Hashable {
+    case saved
+    case chats
+    case settings
+}
+
 @Observable
 final class Router {
     var path = NavigationPath()
     var presentedSheet: ModalRoute?
+    var selectedTab: AppTab = .chats
     private var pendingRoute: Route?
 
     func push(_ route: Route) {
@@ -34,6 +41,18 @@ final class Router {
     func selectChat(id: Int) {
         pendingRoute = .chat(id: id)
         presentedSheet = nil
+    }
+
+    func openChatFromPush(id: Int) {
+        selectedTab = .chats
+        path = NavigationPath()
+        pendingRoute = nil
+        if presentedSheet != nil {
+            pendingRoute = .chat(id: id)
+            presentedSheet = nil
+        } else {
+            path.append(Route.chat(id: id))
+        }
     }
 
     func pushPendingRouteIfNeeded() {

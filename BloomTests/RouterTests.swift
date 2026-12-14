@@ -62,6 +62,35 @@ struct RouterTests {
         #expect(router.path.count == 1)
     }
 
+    @Test("A push opens the chat tab and replaces the stack")
+    func pushChatResetsStack() {
+        let router = Router()
+        router.selectedTab = .settings
+        router.push(.chat(id: 1))
+        router.push(.profile(id: "2"))
+
+        router.openChatFromPush(id: 42)
+
+        #expect(router.selectedTab == .chats)
+        #expect(router.path.count == 1)
+        #expect(router.presentedSheet == nil)
+    }
+
+    @Test("A push waits for an open sheet to dismiss")
+    func pushChatWaitsForSheet() {
+        let router = Router()
+        router.presentModal(.newMessage)
+
+        router.openChatFromPush(id: 42)
+
+        #expect(router.selectedTab == .chats)
+        #expect(router.presentedSheet == nil)
+        #expect(router.path.isEmpty)
+
+        router.pushPendingRouteIfNeeded()
+        #expect(router.path.count == 1)
+    }
+
     @Test("A pending route is consumed once")
     func pendingRouteIsConsumedOnce() {
         let router = Router()

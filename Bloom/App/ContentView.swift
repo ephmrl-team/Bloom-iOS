@@ -6,7 +6,10 @@
 //
 
 import Foundation
+import OSLog
 import SwiftUI
+import UIKit
+import UserNotifications
 
 struct ContentView: View {
     @State private var router = Router()
@@ -24,6 +27,7 @@ struct ContentView: View {
             }
             .task {
                 openPendingChat()
+                await requestPushAuthorization()
 
                 for await _ in NotificationCenter.default.notifications(named: .openChatFromPush) {
                     openPendingChat()
@@ -33,8 +37,23 @@ struct ContentView: View {
 
     private func openPendingChat() {
         guard let chatID = PushNotificationCoordinator.shared.consumePendingChatID() else { return }
-        router.selectChat(id: chatID)
-        router.pushPendingRouteIfNeeded()
+        router.openChatFromPush(id: chatID)
+    }
+
+    private func requestPushAuthorization() async {
+        guard AppMode.current.allowsRealAPI else { return }
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .notDetermined else {
+            return
+        }
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+            if granted {
+                UIApplication.shared.registerForRemoteNotifications()
+            }
+        } catch {
+            Logger.bloom.error("notification authorization failed: \(error, privacy: .public)")
+        }
     }
 
     @ViewBuilder

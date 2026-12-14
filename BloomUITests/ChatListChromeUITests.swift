@@ -24,8 +24,8 @@ final class ChatListChromeUITests: XCTestCase {
         XCTAssertGreaterThan(compose.frame.width, 0)
         XCTAssertGreaterThan(compose.frame.height, 0)
         XCTAssertTrue(element("chatListTitle", in: app).exists)
-        // Icons only, but every tab stays reachable and named for VoiceOver.
-        XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 3)
+        // Icons only, but every visible tab stays reachable and named for VoiceOver.
+        XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 2)
         attachScreenshot(of: app, named: "chat-list")
     }
 
