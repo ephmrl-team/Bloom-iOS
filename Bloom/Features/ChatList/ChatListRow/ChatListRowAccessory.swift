@@ -23,7 +23,7 @@ struct ChatListRowAccessory: View {
         static let badgeSize: CGFloat = 20
         static let badgeInset: CGFloat = Theme.spacing.micro
         static let receiptSize: CGFloat = 22
-        static let checkSize: CGFloat = 14
+        static let checkSize: CGFloat = 15
         static let checkInset: CGFloat = 2
         static let checkOverlap: CGFloat = 8
         static let checkOffset: CGFloat = checkOverlap / 2

@@ -30,6 +30,11 @@ struct ChatListView: View {
         bloomManager.conversations.last { $0.isPinned }?.id
     }
 
+    /// The pinned run in list order: changes only when a chat is pinned or unpinned.
+    private var pinnedSignature: [Int] {
+        bloomManager.conversations.filter(\.isPinned).map(\.id)
+    }
+
     private var pinnedCount: Int {
         bloomManager.conversations.count { $0.isPinned }
     }
@@ -148,6 +153,8 @@ struct ChatListView: View {
             }
         }
         .listStyle(.plain)
+        // Rows glide to their new slot only for pin changes; a plain reorder stays instant.
+        .animation(reduceMotion ? nil : .smooth, value: pinnedSignature)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { previewWidth = $0 }
         // The tint rides in the scroll content, so the list has to start at the top of the screen
         // and the block stands in for the inset the toolbar would otherwise reserve.

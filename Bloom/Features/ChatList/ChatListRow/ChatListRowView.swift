@@ -14,7 +14,7 @@ struct ChatsListRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
-        static let muteIconSize: CGFloat = 15
+        static let muteIconSize: CGFloat = 16
         static let pinIconSize: CGFloat = 17
     }
 
@@ -83,7 +83,7 @@ struct ChatsListRowView: View {
 
                     Spacer(minLength: Theme.spacing.xs)
 
-                    HStack(spacing: Theme.spacing.micro) {
+                    HStack(alignment: .center, spacing: Theme.spacing.micro) {
                         if chat.isMuted {
                             Image("bell.slashed")
                                 .renderingMode(.template)
@@ -121,16 +121,18 @@ struct ChatsListRowView: View {
 
                     Spacer(minLength: Theme.spacing.xs)
 
-                    ChatListRowAccessory(unreadCount: chat.unreadCount, receipt: lastMessageReceipt)
+                    HStack(alignment: .center, spacing: Theme.spacing.xs - 1) {
+                        ChatListRowAccessory(unreadCount: chat.unreadCount, receipt: lastMessageReceipt)
 
-                    if chat.isPinned, chat.unreadCount == 0 {
-                        Image("star")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Layout.pinIconSize, height: Layout.pinIconSize)
-                            .foregroundStyle(Theme.colors.secondaryText)
-                            .accessibilityLabel(Text("Pinned"))
+                        if chat.isPinned, chat.unreadCount == 0 {
+                            Image("star")
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Layout.pinIconSize, height: Layout.pinIconSize)
+                                .foregroundStyle(Theme.colors.secondaryText)
+                                .accessibilityLabel(Text("Pinned"))
+                        }
                     }
                 }
             }
@@ -191,5 +193,39 @@ struct ChatsListRowView: View {
         }
         .tint(Theme.colors.text)
         .animation(reduceMotion ? nil : .smooth, value: chat.isPinned)
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                // Out of the swipe's transaction and after it collapses: a reorder inside it kills the list animation.
+                let isPinned = !chat.isPinned
+                let id = chat.id
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    Task { await bloomManager.setChatPinned(chatID: id, isPinned: isPinned) }
+                }
+            } label: {
+                Label {
+                    Text(pinTitle)
+                } icon: {
+                    Image(chat.isPinned ? "star.slashed" : "star")
+                        .renderingMode(.template)
+                }
+            }
+            .tint(Theme.colors.primary)
+
+            Button {
+                let isMuted = !chat.isMuted
+                let id = chat.id
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    Task { await bloomManager.setChatMuted(chatID: id, isMuted: isMuted) }
+                }
+            } label: {
+                Label {
+                    Text(muteTitle)
+                } icon: {
+                    Image(chat.isMuted ? "bell.slashed" : "bell")
+                        .renderingMode(.template)
+                }
+            }
+            .tint(Theme.colors.switcher)
+        }
     }
 }

@@ -30,10 +30,12 @@ extension BloomManager {
         var chat = conversations[index]
         chat.rawChat.isPinned = isPinned
         chat.rawChat.pinnedAt = isPinned ? .now : nil
+        var updated = conversations
+        updated[index] = chat
+        // One assignment, one layout pass: two mutations inside the animation swallow the row move.
         // Only the pin action animates the list; a plain order change stays instant.
         withAnimation(.smooth) {
-            conversations[index] = chat
-            conversations = ChatOrdering.sorted(conversations)
+            conversations = ChatOrdering.sorted(updated)
         }
     }
 
