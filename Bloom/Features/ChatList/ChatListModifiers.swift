@@ -33,15 +33,24 @@ struct VariableBlurView: View {
 
 struct TopVariableBlurModifier: ViewModifier {
     var color: Color = Theme.colors.background
+    /// Height of extra tint painted behind the blur, for the gap a top bounce opens.
+    var fill: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
                 GeometryReader { geometry in
-                    VariableBlurView(
-                        height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
-                        color: color
-                    )
+                    ZStack(alignment: .top) {
+                        if fill > 0 {
+                            color
+                                .frame(height: fill)
+                                .ignoresSafeArea(edges: .top)
+                        }
+                        VariableBlurView(
+                            height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
+                            color: color
+                        )
+                    }
                 }
             }
     }
@@ -80,8 +89,8 @@ struct BottomSafeAreaGradientModifier: ViewModifier {
 }
 
 extension View {
-    func topVariableBlur(color: Color = Theme.colors.background) -> some View {
-        modifier(TopVariableBlurModifier(color: color))
+    func topVariableBlur(color: Color = Theme.colors.background, fill: CGFloat = 0) -> some View {
+        modifier(TopVariableBlurModifier(color: color, fill: fill))
     }
 
     func bottomSafeAreaGradient(height: CGFloat? = nil) -> some View {

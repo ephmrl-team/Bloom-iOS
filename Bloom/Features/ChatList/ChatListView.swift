@@ -11,12 +11,36 @@ import SwiftUI
 struct ChatListView: View {
     @Environment(Router.self) private var router
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var searchText = ""
     @State private var bottomInset: CGFloat = 0
+    @State private var topInset: CGFloat = 0
+    @State private var scrollOffset: CGFloat = 0
+    @State private var headerBlockBottom: CGFloat = 0
+    @State private var lastPinnedRowBottom: CGFloat = 0
     @State private var previewWidth: CGFloat = 320
 
     private var searchQuery: String {
         searchText.trim()
+    }
+
+    /// The pinned block is the leading run of the list, so its last row is the lowest pinned chat.
+    private var lastPinnedID: Int? {
+        bloomManager.conversations.last { $0.isPinned }?.id
+    }
+
+    private var pinnedCount: Int {
+        bloomManager.conversations.count { $0.isPinned }
+    }
+
+    /// How much of the pinned block still shows under the header, 0...1.
+    private var headerProgress: CGFloat {
+        guard pinnedCount > 0, topInset > 0 else { return 0 }
+        return min(max(max(headerBlockBottom, lastPinnedRowBottom) / topInset, 0), 1)
+    }
+
+    private var headerTint: Color {
+        Theme.colors.background.mix(with: Theme.colors.secondaryBackground, by: headerProgress)
     }
 
     private var visibleChats: [ChatResponse] {
@@ -50,7 +74,7 @@ struct ChatListView: View {
         .toolbar {
             ChatListToolbar()
         }
-        .topVariableBlur()
+        .topVariableBlur(color: headerTint, fill: pinnedCount > 0 ? max(0, -scrollOffset) : 0)
         .task {
             // DEBUG probe: open the first mock chat so the receipt can be screenshotted.
             if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
@@ -78,6 +102,9 @@ struct ChatListView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
             bottomInset = $0
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
+            topInset = $0
+        }
         .alert("Pin limit", isPresented: $bloomManager.isPinLimitReached) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -100,19 +127,49 @@ struct ChatListView: View {
 
     private var chats: some View {
         List {
+            headerBlock
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+
             ForEach(visibleChats, id: \.id) { chat in
                 ChatsListRowView(chat: chat, previewWidth: previewWidth)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
+                        guard chat.id == lastPinnedID else { return }
+                        lastPinnedRowBottom = bottom
+                    }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
+                    .listRowSeparatorTint(
+                        chat.isPinned ? Theme.colors.secondaryBackground : Theme.colors.background
+                    )
                     .accessibilityIdentifier("chatRow_\(chat.id)")
             }
         }
         .listStyle(.plain)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { previewWidth = $0 }
+        // The tint rides in the scroll content, so the list has to start at the top of the screen
+        // and the block stands in for the inset the toolbar would otherwise reserve.
+        .contentMargins(.top, 0, for: .scrollContent)
+        .contentMargins(.top, topInset, for: .scrollIndicators)
+        .contentMargins(.bottom, bottomInset, for: .scrollIndicators)
         .contentMargins(.bottom, bottomInset, for: .scrollContent)
+        .ignoresSafeArea(.container, edges: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+            scrollOffset = offset
+        }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .scrollEdgeEffectHidden(true, for: .all)
+    }
+
+    /// The tinted band is a row, not a header overlay: it scrolls away with the chats.
+    private var headerBlock: some View {
+        (pinnedCount > 0 ? Theme.colors.secondaryBackground : Color.clear)
+            .frame(height: topInset)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+                headerBlockBottom = $0
+            }
+            .animation(reduceMotion ? nil : .smooth, value: pinnedCount > 0)
     }
 
     private var emptyState: some View {
