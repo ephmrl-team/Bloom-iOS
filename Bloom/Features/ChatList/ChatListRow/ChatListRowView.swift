@@ -5,6 +5,7 @@
 //  Created by Аскольд on 11.08.2026.
 //
 
+import Foundation
 import SwiftUI
 
 struct ChatsListRowView: View {
@@ -60,9 +61,10 @@ struct ChatsListRowView: View {
     }
 
     var body: some View {
-        let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? "Unknown"
+        let recipientName = chat.recipient?.displayName ?? chat.recipient?.username ?? String(localized: "Unknown")
         let isTyping = bloomManager.isTyping(chatID: chat.id)
-        let lastMsgText = pendingLastMessage?.content ?? chat.lastMessage?.content ?? "No messages"
+        let lastMsgText = pendingLastMessage?.content ?? chat.lastMessage?.content
+            ?? String(localized: "No messages")
         let timeText = formatTime(from: chat.lastMessage?.timestamp)
 
         HStack(alignment: .top, spacing: 0) {

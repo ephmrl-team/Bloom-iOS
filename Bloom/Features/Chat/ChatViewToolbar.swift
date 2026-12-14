@@ -5,6 +5,7 @@
 //  Created by Аскольд on 12.08.2026.
 //
 
+import Foundation
 import SwiftUI
 
 struct ChatViewToolbar: ToolbarContent {
@@ -70,7 +71,7 @@ struct ChatViewToolbarUser: View {
     @Environment(Router.self) private var router
 
     private var name: String {
-        chat?.title ?? chat?.recipient?.displayName ?? chat?.recipient?.username ?? "Chat"
+        chat?.title ?? chat?.recipient?.displayName ?? chat?.recipient?.username ?? String(localized: "Chat")
     }
 
     private var avatarID: String {
