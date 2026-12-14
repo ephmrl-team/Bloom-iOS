@@ -51,6 +51,7 @@ struct ProfileLinksView: View {
     /// Rough export size of the chat these messages belong to, nil while it is unknown.
     let exportBytes: Int?
     let destination: FingerprintDestination
+    let onExport: (() -> Void)?
 
     @State private var trust = FingerprintTrustStore.shared
 
@@ -66,6 +67,10 @@ struct ProfileLinksView: View {
         user.id == me?.id
     }
 
+    private var showsExport: Bool {
+        !isMe && chat != nil && onExport != nil
+    }
+
     private var status: FingerprintTrustStore.Status {
         trust.status(for: user.id, currentHex: EmojiFingerprint.hex(for: keys))
     }
@@ -73,8 +78,10 @@ struct ProfileLinksView: View {
     var body: some View {
         VStack(spacing: 0) {
             fingerprintLink
-            divider
-            exportRow
+            if showsExport {
+                divider
+                exportRow
+            }
         }
         .profileCard()
     }
@@ -148,13 +155,18 @@ struct ProfileLinksView: View {
     }
 
     private var exportRow: some View {
-        row("Export chat", chevronGap: Theme.spacing.xs) {
-            if let exportBytes {
-                Text(verbatim: ChatExport.sizeText(exportBytes))
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
-                    .foregroundStyle(Theme.colors.secondaryText)
+        Button {
+            onExport?()
+        } label: {
+            row("Export chat", chevronGap: Theme.spacing.xs) {
+                if let exportBytes {
+                    Text(verbatim: ChatExport.sizeText(exportBytes))
+                        .font(.system(size: 17, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.colors.secondaryText)
+                }
             }
         }
+        .buttonStyle(.plain)
     }
 
     private func row(

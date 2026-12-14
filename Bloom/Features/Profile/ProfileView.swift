@@ -12,6 +12,7 @@ struct ProfileView: View {
     let fingerprintDestination: FingerprintDestination
 
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(Router.self) private var router
     @State private var user: User?
     @State private var loadFailed = false
     @State private var scrollValue: CGFloat?
@@ -198,7 +199,10 @@ struct ProfileView: View {
                     ProfileDetailsView(user: user)
                     ProfileLinksView(
                         user: user, chat: chat, me: bloomManager.currentUser,
-                        exportBytes: exportBytes, destination: fingerprintDestination
+                        exportBytes: exportBytes, destination: fingerprintDestination,
+                        onExport: isMe ? nil : chat.map { chat in
+                            { router.presentModal(.chatExport(chatID: chat.id)) }
+                        }
                     )
                     if isMe {
                         ProfileAccountActionsView()
