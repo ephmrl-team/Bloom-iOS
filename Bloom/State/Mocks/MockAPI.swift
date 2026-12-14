@@ -25,6 +25,7 @@
         private var syncTask: Task<Void, Never>?
         private var messagesByChat: [Int: [DecryptedMessageWithReply]] = [:]
         private var chatState = MockChatState()
+        var me = MockData.me
 
         func initialize() throws {}
 
@@ -137,7 +138,7 @@
             try failIfNeeded()
 
             let known = MockData.people.first { $0.id == id }
-            guard let user = known ?? (id == MockData.me.id ? MockData.me : nil) else {
+            guard let user = known ?? (id == me.id ? me : nil) else {
                 throw BloomAPIError.missingPayload
             }
             return user
@@ -236,7 +237,7 @@
             return seeded
         }
 
-        private func failIfNeeded() throws {
+        func failIfNeeded() throws {
             if scenario == .error {
                 throw BloomAPIError.unavailable
             }
