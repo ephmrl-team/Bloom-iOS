@@ -62,6 +62,6 @@ extension BloomManager {
 
     private func promote(_ index: Int, message: DecryptedMessageWithReply) {
         conversations[index].lastMessage = message
-        conversations.insert(conversations.remove(at: index), at: 0)
+        conversations = ChatOrdering.sorted(conversations)
     }
 }

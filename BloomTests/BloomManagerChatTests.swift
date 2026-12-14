@@ -94,6 +94,64 @@ struct BloomManagerChatTests {
         }
     }
 
+    @Test("Keeps pinned chats above a chat that just received a message")
+    func incomingMessageKeepsPinnedFirst() {
+        let manager = BloomManager(backend: FakeAPI())
+        manager.conversations = [
+            Self.chat(id: 1, pinned: true),
+            Self.chat(id: 2, pinned: false),
+            Self.chat(id: 3, pinned: false),
+        ]
+
+        manager.handleIncomingMessage(Self.incoming(id: 20, chatID: 2))
+
+        #expect(manager.conversations.map(\.id) == [1, 2, 3])
+        #expect(manager.conversations[1].lastMessage?.id == 20)
+    }
+
+    @Test("Reactivates the messages store after leaving a chat")
+    func reactivatesMessagesStore() {
+        let manager = BloomManager(backend: FakeAPI())
+        let store = manager.makeMessagesStore(chatID: 1)
+        manager.activateMessagesStore(store)
+        manager.deactivateMessagesStore(store)
+
+        manager.activateMessagesStore(store)
+
+        #expect(manager.activeMessagesStore === store)
+    }
+
+    private static func chat(id: Int, pinned: Bool) -> ChatResponse {
+        ChatResponse(
+            rawChat: RawChat(
+                id: id,
+                members: nil,
+                handshake: nil,
+                title: "Chat \(id)",
+                type: "direct",
+                createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+                online: nil,
+                lastSeenAt: nil,
+                isMuted: nil,
+                isPinned: pinned,
+                pinnedAt: pinned ? Date(timeIntervalSince1970: 1_700_000_000) : nil
+            )
+        )
+    }
+
+    private static func incoming(id: Int, chatID: Int) -> DecryptedMessageWithReply {
+        DecryptedMessageWithReply(
+            message: DecryptedMessage(
+                id: id,
+                chatId: chatID,
+                content: "hello",
+                authorId: "user_1",
+                timestamp: 1_700_000_000 + Int64(id),
+                createdAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(id))
+            )
+        )
+    }
+
     @Test("Builds a message store bound to the current user")
     func makesMessagesStore() async throws {
         let api = FakeAPI()
