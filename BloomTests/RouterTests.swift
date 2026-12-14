@@ -41,6 +41,14 @@ struct RouterTests {
         #expect(router.presentedSheet == nil)
     }
 
+    @Test("The chat export sheet carries its chat id")
+    func chatExportCarriesChatID() {
+        let router = Router()
+        router.presentModal(.chatExport(chatID: 42))
+
+        #expect(router.presentedSheet == .chatExport(chatID: 42))
+    }
+
     @Test("Selecting a chat closes the sheet and pushes after dismissal")
     func selectChatDefersNavigation() {
         let router = Router()

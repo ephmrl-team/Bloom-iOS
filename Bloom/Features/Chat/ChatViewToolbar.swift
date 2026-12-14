@@ -9,11 +9,12 @@ import SwiftUI
 
 struct ChatViewToolbar: ToolbarContent {
     let chat: ChatResponse?
+    let chatID: Int
     let idealWidth: CGFloat
     let profileZoom: Namespace.ID
     let threadOpen: Bool
     let onThreadClose: () -> Void
-    let onExport: () -> Void
+    let onExport: (Int) -> Void
 
     @ToolbarContentBuilder
     var body: some ToolbarContent {
@@ -38,7 +39,9 @@ struct ChatViewToolbar: ToolbarContent {
                     .accessibilityIdentifier("chatOptionsButton")
                 } else {
                     Menu {
-                        Button(action: onExport) {
+                        Button {
+                            onExport(chatID)
+                        } label: {
                             Label("Export chat", image: "chat.bubble.badge.arrow")
                         }
                     } label: {

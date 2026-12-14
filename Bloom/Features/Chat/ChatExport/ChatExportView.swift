@@ -7,6 +7,8 @@ import OSLog
 import SwiftUI
 
 struct ChatExportView: View {
+    let chatID: Int
+
     private enum Phase {
         case preparing
         case ready(URL)
@@ -31,13 +33,9 @@ struct ChatExportView: View {
         AppAccent(rawValue: accentRaw) ?? .blue
     }
 
-    private var store: MessagesStore? {
-        bloomManager.activeMessagesStore
-    }
-
     private var title: String {
-        guard let store else { return String(localized: "Chat") }
-        return store.chat?.title ?? store.chat?.recipient?.displayName ?? String(localized: "Chat")
+        let chat = bloomManager.conversations.first { $0.id == chatID }
+        return chat?.title ?? chat?.recipient?.displayName ?? String(localized: "Chat")
     }
 
     var body: some View {
@@ -153,10 +151,7 @@ struct ChatExportView: View {
     }
 
     private func prepare() async {
-        guard let store else {
-            phase = .failed
-            return
-        }
+        let store = exportStore()
         let selected = format
         phase = .preparing
         messageCount = nil
@@ -166,6 +161,16 @@ struct ChatExportView: View {
             return
         }
         await render(messages.filter { !$0.isTyping }, format: selected)
+    }
+
+    private func exportStore() -> MessagesStore {
+        if let active = bloomManager.activeMessagesStore, active.chatID == chatID {
+            return active
+        }
+        if let last = bloomManager.lastMessagesStore, last.chatID == chatID {
+            return last
+        }
+        return bloomManager.makeMessagesStore(chatID: chatID)
     }
 
     private func render(_ messages: [MessageItem], format: ChatExportFormat) async {
@@ -193,7 +198,7 @@ struct ChatExportView: View {
 
 #if DEBUG
     #Preview {
-        ChatExportView()
+        ChatExportView(chatID: 1)
             .environment(Router())
             .environment(BloomManager(backend: MockAPI()))
     }

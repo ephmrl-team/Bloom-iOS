@@ -167,11 +167,12 @@ struct ChatView: View {
     private var toolbar: some ToolbarContent {
         ChatViewToolbar(
             chat: chat,
+            chatID: store?.chatID ?? chatId,
             idealWidth: toolbarIdealWidth,
             profileZoom: profileZoom,
             threadOpen: threadOpen,
             onThreadClose: { thread.close() },
-            onExport: { router.presentModal(.chatExport) }
+            onExport: { router.presentModal(.chatExport(chatID: $0)) }
         )
     }
 
