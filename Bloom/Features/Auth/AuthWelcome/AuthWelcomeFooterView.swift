@@ -156,28 +156,34 @@ struct AuthWelcomeFooterView: View {
         isLoading = true
         defer { isLoading = false }
 
-        var user: User?
-        var route: AuthRoute = .success
+        guard await PhraseUnlock.request(reason: String(localized: "Continue with Face ID")) else {
+            return
+        }
+
         let isLogin = bloomManager.checkSession()
 
         if isLogin {
-            user = await bloomManager.loginUser()
+            guard await bloomManager.loginUser() != nil else {
+                guard !Task.isCancelled else { return }
+                failure = .login
+                isFailurePresented = true
+                return
+            }
+            guard !Task.isCancelled else { return }
+            appState.authenticate()
         } else {
             let registration = await bloomManager.registerUser()
-            user = registration.user
+            guard !Task.isCancelled else { return }
+
+            // A phrase means the account exists even if its record failed to decode.
             if let phrase = registration.mnemonic {
-                route = .mnemonicReveal(phrase)
+                path.append(AuthRoute.mnemonicReveal(phrase))
+            } else if registration.user != nil {
+                appState.authenticate()
+            } else {
+                failure = .registration
+                isFailurePresented = true
             }
-        }
-
-        guard !Task.isCancelled else { return }
-
-        // A phrase means the account exists even if its record failed to decode.
-        if user != nil || route != .success {
-            path.append(route)
-        } else {
-            failure = isLogin ? .login : .registration
-            isFailurePresented = true
         }
     }
 }

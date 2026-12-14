@@ -13,6 +13,7 @@ struct SettingsRecoveryPhraseView: View {
     @State private var words: [String] = []
     @State private var hasLoaded = false
     @State private var isRevealed = false
+    @State private var isUnlocking = false
 
     private let columns = [
         GridItem(.flexible(), spacing: Theme.spacing.xxl),
@@ -49,9 +50,9 @@ struct SettingsRecoveryPhraseView: View {
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Recovery phrase")
         .topVariableBlur()
-        .hidesSensitiveContent()
+        .hidesSensitiveContent(paused: isUnlocking && !isRevealed)
         .onChange(of: scenePhase) { _, phase in
-            guard phase != .active else { return }
+            guard phase != .active, isRevealed else { return }
             isRevealed = false
         }
         .task {
@@ -141,6 +142,8 @@ struct SettingsRecoveryPhraseView: View {
     private func togglePhrase() {
         guard isRevealed else {
             Task {
+                isUnlocking = true
+                defer { isUnlocking = false }
                 if await PhraseUnlock.request() {
                     isRevealed = true
                 }

@@ -38,5 +38,4 @@ enum ModalRoute: Hashable, Identifiable {
 enum AuthRoute: Hashable {
     case mnemonic
     case mnemonicReveal(String)
-    case success
 }

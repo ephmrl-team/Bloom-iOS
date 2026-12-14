@@ -8,8 +8,8 @@
 import SwiftUI
 
 struct AuthMnemonicView: View {
-    @Binding var path: NavigationPath
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(AppState.self) private var appState
 
     @State private var words: [String] = Array(repeating: "", count: MnemonicPhrase.wordCount)
     @FocusState private var focusedIndex: Int?
@@ -77,7 +77,7 @@ struct AuthMnemonicView: View {
             let user = await bloomManager.loginUser(recoveryKey: mnemonicPhrase)
             isLoading = false
             if user != nil {
-                path.append(AuthRoute.success)
+                appState.authenticate()
             } else {
                 showErrorAlert = true
             }

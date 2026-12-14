@@ -45,10 +45,6 @@ final class AuthFlowUITests: XCTestCase {
 
         app.buttons["continueButton"].tap()
 
-        let toChats = app.buttons["continueToChatsButton"]
-        XCTAssertTrue(toChats.waitForExistence(timeout: 10))
-        toChats.tap()
-
         XCTAssertTrue(app.buttons["newMessageButton"].waitForExistence(timeout: 10))
     }
 
