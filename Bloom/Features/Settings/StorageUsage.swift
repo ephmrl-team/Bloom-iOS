@@ -46,12 +46,16 @@ struct StorageUsage: Equatable, Sendable {
     }
 
     static func format(_ bytes: Int64) -> String {
+        formatter.string(fromByteCount: bytes)
+    }
+
+    /// Built once: every storage row formats three sizes and `.file` keeps "0 KB" instead of "Zero KB".
+    private static let formatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        // "Zero KB" reads as a bug in a storage row; show "0 KB" instead.
         formatter.allowsNonnumericFormatting = false
-        return formatter.string(fromByteCount: bytes)
-    }
+        return formatter
+    }()
 }
 
 /// Measures and clears the app's own Documents and tmp directories off the main actor.

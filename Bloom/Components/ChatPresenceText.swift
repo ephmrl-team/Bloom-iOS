@@ -67,10 +67,15 @@ struct ChatPresenceText: View {
 
     /// "8 min", "2 hr": the status line stays short in every language.
     private func shortAgo(for interval: TimeInterval) -> String {
+        Self.agoFormatter.string(from: interval) ?? ""
+    }
+
+    /// Built once: this text redraws every 30 s and on every chat list row.
+    private static let agoFormatter: DateComponentsFormatter = {
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = [.minute, .hour, .day]
         formatter.maximumUnitCount = 1
         formatter.unitsStyle = .abbreviated
-        return formatter.string(from: interval) ?? ""
-    }
+        return formatter
+    }()
 }

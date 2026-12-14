@@ -70,12 +70,17 @@ struct MainTabView: View {
 
     /// Icons only, 32 pt: the tab bar carries no labels.
     private func tabIcon(_ name: String, label: LocalizedStringKey) -> some View {
-        Image(uiImage: Self.tabImage(name))
+        Image(uiImage: Self.tabImages[name] ?? Self.renderTabImage(name))
             .accessibilityLabel(label)
     }
 
-    /// A tab item draws its image at the natural size, so the icon is rendered at 32 pt first.
-    private static func tabImage(_ name: String) -> UIImage {
+    /// A tab item draws its image at the natural size, so each icon is rendered at 32 pt once:
+    /// `body` runs on every state change and rebuilding these bitmaps there costs a full redraw.
+    private static let tabImages: [String: UIImage] = ["chat.bubbles", "gear"].reduce(into: [String: UIImage]()) {
+        $0[$1] = renderTabImage($1)
+    }
+
+    private static func renderTabImage(_ name: String) -> UIImage {
         let size = CGSize(width: 32, height: 32)
         let image = UIGraphicsImageRenderer(size: size).image { _ in
             UIImage(named: name)?.draw(in: CGRect(origin: .zero, size: size))
