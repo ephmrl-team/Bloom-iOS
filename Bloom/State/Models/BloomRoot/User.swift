@@ -27,16 +27,16 @@ struct User: Codable, Identifiable, Hashable, Sendable {
 extension User {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            id: try container.decode(String.self, forKey: .id),
-            username: try container.decode(String.self, forKey: .username),
-            displayName: try container.decodeIfPresent(String.self, forKey: .displayName),
-            description: try container.decodeIfPresent(String.self, forKey: .description),
-            mlKem768PublicKey: try container.decode(String.self, forKey: .mlKem768PublicKey),
-            x448PublicKey: try container.decode(String.self, forKey: .x448PublicKey),
-            ed448PublicKey: try container.decode(String.self, forKey: .ed448PublicKey),
-            date: try container.decode(Date.self, forKey: .date),
-            isBlocked: try container.decodeIfPresent(Bool.self, forKey: .isBlocked) ?? false
+        try self.init(
+            id: container.decode(String.self, forKey: .id),
+            username: container.decode(String.self, forKey: .username),
+            displayName: container.decodeIfPresent(String.self, forKey: .displayName),
+            description: container.decodeIfPresent(String.self, forKey: .description),
+            mlKem768PublicKey: container.decode(String.self, forKey: .mlKem768PublicKey),
+            x448PublicKey: container.decode(String.self, forKey: .x448PublicKey),
+            ed448PublicKey: container.decode(String.self, forKey: .ed448PublicKey),
+            date: container.decode(Date.self, forKey: .date),
+            isBlocked: container.decodeIfPresent(Bool.self, forKey: .isBlocked) ?? false
         )
     }
 }

@@ -100,38 +100,6 @@ struct ProfileHeaderActionsView: View {
         }
     }
 
-    @ViewBuilder
-    private var alertActions: some View {
-        switch activeAlert {
-        case .report:
-            ForEach(ReportReason.allCases, id: \.self) { reason in
-                Button(reason.title) { report(reason) }
-            }
-            Button("Cancel", role: .cancel) {}
-        case .block:
-            Button("Block", role: .destructive) { block() }
-            Button("Cancel", role: .cancel) {}
-        case .failure:
-            Button("OK", role: .cancel) {}
-        case nil:
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private var alertMessage: some View {
-        switch activeAlert {
-        case .report:
-            Text("The report goes to the Bloom team. \(name) is not told about it.")
-        case .block:
-            Text("You will no longer see messages from this person.")
-        case .failure:
-            Text("Check your connection and try again.")
-        case nil:
-            EmptyView()
-        }
-    }
-
     private var reportAction: some View {
         action(image: Image("shield"), title: "Report", tint: Theme.colors.accentRed, isAccessible: true)
             .contentShape(.rect)
@@ -237,6 +205,40 @@ struct ProfileHeaderActionsView: View {
             if !reported {
                 activeAlert = .failure(.report)
             }
+        }
+    }
+}
+
+extension ProfileHeaderActionsView {
+    @ViewBuilder
+    private var alertActions: some View {
+        switch activeAlert {
+        case .report:
+            ForEach(ReportReason.allCases, id: \.self) { reason in
+                Button(reason.title) { report(reason) }
+            }
+            Button("Cancel", role: .cancel) {}
+        case .block:
+            Button("Block", role: .destructive) { block() }
+            Button("Cancel", role: .cancel) {}
+        case .failure:
+            Button("OK", role: .cancel) {}
+        case nil:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var alertMessage: some View {
+        switch activeAlert {
+        case .report:
+            Text("The report goes to the Bloom team. \(name) is not told about it.")
+        case .block:
+            Text("You will no longer see messages from this person.")
+        case .failure:
+            Text("Check your connection and try again.")
+        case nil:
+            EmptyView()
         }
     }
 }

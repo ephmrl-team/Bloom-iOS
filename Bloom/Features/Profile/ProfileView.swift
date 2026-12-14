@@ -43,11 +43,8 @@ struct ProfileView: View {
 
     /// Top inset of the status bar: 59 pt or more means a Dynamic Island, 47 pt means a notch.
     private var statusBarInset: CGFloat {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)?
-            .safeAreaInsets.top ?? 47
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.top ?? 47
     }
 
     private var hasIsland: Bool {
@@ -70,10 +67,9 @@ struct ProfileView: View {
 
     /// The gooey cutout is a little narrower and taller than the hardware island so the melt reads cleanly.
     private var gooeyIslandSize: CGSize {
-        guard hasIsland else {
-            return CGSize(width: cutoutWidth, height: islandHeight + 9)
-        }
-        return CGSize(width: cutoutWidth - 10, height: islandHeight + 7.5)
+        hasIsland
+            ? CGSize(width: cutoutWidth - 10, height: islandHeight + 7.5)
+            : CGSize(width: cutoutWidth, height: islandHeight + 9)
     }
 
     /// The avatar slot's centre while the screen is at the top. It is captured once at rest: the slot
@@ -120,8 +116,7 @@ struct ProfileView: View {
     /// The ball shrinks faster than it travels and ends below the cutout's height.
     private var avatarRadius: CGFloat {
         let start = Theme.profileHeader.avatarSize / 2
-        let end = islandHeight / 2 - 4
-        return start + (end - start) * pow(mergeProgress, 0.75)
+        return start + (islandHeight / 2 - 4 - start) * pow(mergeProgress, 0.75)
     }
 
     /// One to one with the scroll, the same as the React Native app: the ball is pinned to the content.
@@ -171,10 +166,19 @@ struct ProfileView: View {
         }
         .task { await load() }
         .onChange(of: bloomManager.currentUser) { _, current in
-            if isMe, let current { user = current }
+            if isMe, let current {
+                user = current
+            }
         }
     }
 
+    private func load() async {
+        user = await bloomManager.user(id: userID)
+        loadFailed = user == nil
+    }
+}
+
+extension ProfileView {
     @ViewBuilder
     private var content: some View {
         if let user {
@@ -241,10 +245,5 @@ struct ProfileView: View {
         } else {
             Color.clear
         }
-    }
-
-    private func load() async {
-        user = await bloomManager.user(id: userID)
-        loadFailed = user == nil
     }
 }

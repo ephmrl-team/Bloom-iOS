@@ -156,9 +156,7 @@ struct AuthWelcomeFooterView: View {
         isLoading = true
         defer { isLoading = false }
 
-        guard await PhraseUnlock.request(reason: String(localized: "Continue with Face ID")) else {
-            return
-        }
+        guard await PhraseUnlock.request(reason: String(localized: "Continue with Face ID")) else { return }
 
         let isLogin = bloomManager.checkSession()
 

@@ -42,8 +42,7 @@ struct ChatView: View {
                 content(store)
                     .environment(store)
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .environment(contextMenu)
@@ -56,9 +55,7 @@ struct ChatView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottom in
             keyboard.update(safeAreaBottom: bottom)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
-            topInset = $0
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -194,7 +191,9 @@ struct ChatView: View {
                 }
             }
     }
+}
 
+extension ChatView {
     private func messages(_ store: MessagesStore) -> some View {
         feed(store)
             .overlay {

@@ -59,36 +59,6 @@ final class BloomRootAPI: BloomAPI {
         return userJSON
     }
 
-    func messages(chatID: Int, beforeID: Int, sourceType: String) async throws -> [DecryptedMessageWithReply] {
-        do {
-            return try await client.loadMessages(
-                chatID: chatID,
-                beforeID: beforeID,
-                sourceType: sourceType
-            )
-        } catch {
-            if Self.isNotFound(error) {
-                return []
-            }
-            throw error
-        }
-    }
-
-    func syncMessages(chatID: Int, afterID: Int) async throws -> [DecryptedMessageWithReply] {
-        do {
-            return try await client.syncMessages(chatID: chatID, afterID: afterID)
-        } catch {
-            if Self.isNotFound(error) {
-                return []
-            }
-            throw error
-        }
-    }
-
-    func markMessagesSeen(chatID: Int, messageIDs: [Int]) async throws {
-        try await client.markMessagesSeen(chatID: chatID, messageIDs: messageIDs)
-    }
-
     func sendMessage(
         chatID: Int,
         content: String,
@@ -152,6 +122,40 @@ final class BloomRootAPI: BloomAPI {
         ICloudKeychain.delete()
     }
 
+    func freeMemory() {
+        client.freeMemory()
+    }
+
+    static func isNotFound(_ error: Error) -> Bool {
+        let description = String(describing: error).lowercased()
+        return description.contains("404") || description.contains("not found")
+    }
+
+    private func saveRecoveryKey(_ rawKey: String) {
+        do {
+            try ICloudKeychain.save(rawKey)
+        } catch {
+            Logger.bloom.error("icloud keychain save failed: \(error, privacy: .public)")
+        }
+    }
+}
+
+extension BloomRootAPI {
+    func startUserUpdates() {
+        guard userObserver == nil else { return }
+
+        let observer = BloomRootUserObserver { [weak self] user in
+            self?.onUserUpdate?(user)
+        }
+        userObserver = observer
+        client.registerUserListener(observer)
+    }
+
+    func stopUserUpdates() {
+        client.unregisterUserListener()
+        userObserver = nil
+    }
+
     func startSync() {
         onConnectionUpdate?(client.isWebSocketConnected())
         guard chatsObserver == nil else { return }
@@ -179,14 +183,6 @@ final class BloomRootAPI: BloomAPI {
         refreshChats()
     }
 
-    private func registerMessagesSeenUpdates() {
-        let seen = BloomRootMessagesSeenObserver { [weak self] event in
-            self?.onMessagesSeen?(event)
-        }
-        messagesSeenObserver = seen
-        client.registerMessagesSeenListener(seen)
-    }
-
     func stopSync() {
         client.stopChatsSync()
         client.unregisterChatsListener()
@@ -202,23 +198,12 @@ final class BloomRootAPI: BloomAPI {
         onConnectionUpdate?(false)
     }
 
-    func freeMemory() {
-        client.freeMemory()
-    }
-
-    func startUserUpdates() {
-        guard userObserver == nil else { return }
-
-        let observer = BloomRootUserObserver { [weak self] user in
-            self?.onUserUpdate?(user)
+    private func registerMessagesSeenUpdates() {
+        let seen = BloomRootMessagesSeenObserver { [weak self] event in
+            self?.onMessagesSeen?(event)
         }
-        userObserver = observer
-        client.registerUserListener(observer)
-    }
-
-    func stopUserUpdates() {
-        client.unregisterUserListener()
-        userObserver = nil
+        messagesSeenObserver = seen
+        client.registerMessagesSeenListener(seen)
     }
 
     private func refreshChats() {
@@ -232,19 +217,6 @@ final class BloomRootAPI: BloomAPI {
                 guard Self.isNotFound(error) else { return }
                 self.onChatsUpdate?(Data("[]".utf8))
             }
-        }
-    }
-
-    static func isNotFound(_ error: Error) -> Bool {
-        let description = String(describing: error).lowercased()
-        return description.contains("404") || description.contains("not found")
-    }
-
-    private func saveRecoveryKey(_ rawKey: String) {
-        do {
-            try ICloudKeychain.save(rawKey)
-        } catch {
-            Logger.bloom.error("icloud keychain save failed: \(error, privacy: .public)")
         }
     }
 }

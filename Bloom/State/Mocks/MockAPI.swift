@@ -73,9 +73,7 @@
 
             let all = messages(for: page.chatID)
             let rootID = all.first { $0.message.id == page.messageID }?.message.threadRootId ?? page.messageID
-            var thread = all.filter {
-                $0.message.id == rootID || $0.message.threadRootId == rootID
-            }
+            var thread = all.filter { $0.message.id == rootID || $0.message.threadRootId == rootID }
             if page.beforeID > 0 {
                 thread = thread.filter { $0.message.id < page.beforeID }
                 return Array(thread.suffix(page.count))
@@ -140,8 +138,7 @@
             try await Task.sleep(for: latency)
             try failIfNeeded()
 
-            let known = MockData.people.first { $0.id == id }
-            guard let user = known ?? (id == me.id ? me : nil) else {
+            guard let user = MockData.people.first(where: { $0.id == id }) ?? (id == me.id ? me : nil) else {
                 throw BloomAPIError.missingPayload
             }
             return user
@@ -196,9 +193,13 @@
             recoveryKey
         }
 
-        func clearRecoveryKey() { recoveryKey = nil }
+        func clearRecoveryKey() {
+            recoveryKey = nil
+        }
 
-        func clearCredentials() { recoveryKey = nil }
+        func clearCredentials() {
+            recoveryKey = nil
+        }
 
         func registerPushToken(token: String, environment: String) async throws {}
 

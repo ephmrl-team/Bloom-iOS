@@ -193,5 +193,4 @@ extension MessagesStore {
             Logger.bloom.error("messages sync failed: \(error, privacy: .public)")
         }
     }
-
 }
