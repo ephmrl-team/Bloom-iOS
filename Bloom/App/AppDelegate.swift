@@ -30,34 +30,28 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        MainActor.assumeIsolated {
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        await MainActor.run {
             let options: UNNotificationPresentationOptions =
                 UIApplication.shared.applicationState == .active ? [] : [.banner, .sound, .badge]
-            completionHandler(options)
+            return options
         }
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
-            MainActor.assumeIsolated { completionHandler() }
-            return
-        }
+        didReceive response: UNNotificationResponse
+    ) async {
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
 
         let userInfo = response.notification.request.content.userInfo
         let chatID = Self.chatID(from: userInfo)
 
-        MainActor.assumeIsolated {
+        await MainActor.run {
             if let chatID {
                 PushNotificationCoordinator.shared.setPendingChatID(chatID)
             }
-            completionHandler()
         }
     }
 
