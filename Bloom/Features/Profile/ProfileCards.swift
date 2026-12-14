@@ -177,32 +177,9 @@ struct ProfileLinksView: View {
     }
 }
 
-/// Red destructive row, waiting for the block API.
-struct ProfileBlockView: View {
-    var body: some View {
-        HStack(spacing: Theme.spacing.sm) {
-            Text("Block user")
-                .font(.system(size: 17, weight: .medium, design: .rounded))
-            Spacer(minLength: Theme.spacing.md)
-            chevron(color: Theme.colors.accentRed)
-        }
-        .foregroundStyle(Theme.colors.accentRed)
-        .padding(.vertical, Theme.spacing.md)
-        .padding(.horizontal, Theme.spacing.lg)
-        .frame(minHeight: 52)
-        .profileCard()
-    }
-}
-
-private extension View {
+extension View {
     func profileCard() -> some View {
         glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous))
-    }
-
-    var divider: some View {
-        Rectangle()
-            .fill(Theme.colors.border)
-            .frame(height: 1)
     }
 
     func chevron(color: Color) -> some View {
@@ -212,5 +189,13 @@ private extension View {
             .scaledToFit()
             .frame(width: 18, height: 18)
             .foregroundStyle(color)
+    }
+}
+
+private extension View {
+    var divider: some View {
+        Rectangle()
+            .fill(Theme.colors.border)
+            .frame(height: 1)
     }
 }

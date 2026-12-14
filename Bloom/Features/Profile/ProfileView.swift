@@ -23,7 +23,7 @@ struct ProfileView: View {
         bloomManager.conversations.first { $0.recipient?.id == userID }
     }
 
-    private var isMe: Bool {
+    var isMe: Bool {
         userID == bloomManager.currentUser?.id
     }
 
@@ -165,14 +165,7 @@ struct ProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {} label: {
-                    Text("Edit")
-                        .font(.system(size: 17, weight: .medium, design: .rounded))
-                }
-                .tint(Theme.colors.text)
-                .accessibilityIdentifier("profileEditButton")
-            }
+            profileToolbar
         }
         .task { await load() }
     }
@@ -206,8 +199,8 @@ struct ProfileView: View {
                         user: user, chat: chat, me: bloomManager.currentUser,
                         exportBytes: exportBytes, destination: fingerprintDestination
                     )
-                    if !isMe {
-                        ProfileBlockView()
+                    if isMe {
+                        ProfileAccountActionsView()
                     }
                 }
                 .fontDesign(.rounded)

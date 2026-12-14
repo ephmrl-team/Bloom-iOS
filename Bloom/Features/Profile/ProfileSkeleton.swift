@@ -18,8 +18,9 @@ struct ProfileSkeleton: View {
                 header
                 detailsCard
                 linksCard
-                if !isMe {
-                    blockCard
+                if isMe {
+                    accountCard
+                    accountCard
                 }
             }
             .padding(.horizontal, Theme.spacing.lg)
@@ -116,7 +117,7 @@ struct ProfileSkeleton: View {
         .frame(minHeight: 52)
     }
 
-    private var blockCard: some View {
+    private var accountCard: some View {
         HStack(spacing: 0) {
             SkeletonBar(width: 100, height: 17, style: Self.style)
             Spacer(minLength: Theme.spacing.md)

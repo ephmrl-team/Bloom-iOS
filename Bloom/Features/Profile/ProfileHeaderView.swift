@@ -21,6 +21,10 @@ struct ProfileHeaderView: View {
 
     @Environment(BloomManager.self) private var bloomManager
 
+    @State private var isReportPresented = false
+    @State private var isBlockDialogPresented = false
+    @State private var reportReason = ""
+
     private var name: String {
         user.displayName ?? user.username
     }
@@ -59,6 +63,19 @@ struct ProfileHeaderView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .alert("Block user?", isPresented: $isBlockDialogPresented) {
+            Button("Block", role: .destructive) { block() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You will no longer see messages from this person.")
+        }
+        .alert("Report user", isPresented: $isReportPresented) {
+            TextField("Reason", text: $reportReason)
+            Button("Send") { report() }
+            Button("Cancel", role: .cancel) { reportReason = "" }
+        } message: {
+            Text("The report goes to the Bloom team. \(name) is not told about it.")
+        }
     }
 
     private var subtitle: some View {
@@ -87,13 +104,28 @@ struct ProfileHeaderView: View {
 
     private var actions: some View {
         HStack(spacing: 0) {
-            action(image: Image("waveform"), title: "Call")
-            action(image: Image("bell"), title: muteTitle, isAccessible: canMute)
+            action(image: Image("shield"), title: "Report", tint: Theme.colors.accentRed, isAccessible: true)
                 .contentShape(.rect)
-                .onTapGesture(perform: toggleMute)
+                .onTapGesture { isReportPresented = true }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Text(muteTitle))
-            action(image: Image("magnifyingglass"), title: "Search")
+                .accessibilityLabel(Text("Report"))
+
+            action(
+                image: Image(chat?.isMuted == true ? "bell.slashed" : "bell"),
+                title: muteTitle,
+                isAccessible: canMute,
+                iconID: chat?.isMuted == true ? "muted" : "unmuted"
+            )
+            .contentShape(.rect)
+            .onTapGesture(perform: toggleMute)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Text(muteTitle))
+
+            action(image: Image("x.circle"), title: "Block", tint: Theme.colors.accentRed, isAccessible: true)
+                .contentShape(.rect)
+                .onTapGesture { isBlockDialogPresented = true }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text("Block"))
         }
         .frame(maxWidth: .infinity)
     }
@@ -101,23 +133,33 @@ struct ProfileHeaderView: View {
     private func action(
         image: Image,
         title: LocalizedStringKey,
-        isAccessible: Bool = false
+        tint: Color = Theme.colors.text,
+        isAccessible: Bool = false,
+        iconID: String = ""
     ) -> some View {
         VStack(spacing: Theme.spacing.micro) {
-            image
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(
-                    width: Theme.profileHeader.actionIconSize,
-                    height: Theme.profileHeader.actionIconSize
-                )
-                .foregroundStyle(Theme.colors.text)
-                .frame(width: Theme.profileHeader.actionSize, height: Theme.profileHeader.actionSize)
-                .glassEffect(.regular.interactive(), in: .circle)
+            ZStack {
+                image
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(
+                        width: Theme.profileHeader.actionIconSize,
+                        height: Theme.profileHeader.actionIconSize
+                    )
+                    .id(iconID)
+                    .transition(.blurReplace)
+            }
+            .frame(width: Theme.profileHeader.actionSize, height: Theme.profileHeader.actionSize)
+            .foregroundStyle(tint)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .animation(.smooth, value: iconID)
 
             Text(title)
                 .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(tint)
+                .contentTransition(.numericText())
+                .animation(.smooth, value: title)
         }
         .frame(maxWidth: .infinity)
         .accessibilityHidden(!isAccessible)
@@ -126,5 +168,16 @@ struct ProfileHeaderView: View {
     private func toggleMute() {
         guard let chat else { return }
         Task { await bloomManager.setChatMuted(chatID: chat.id, isMuted: !chat.isMuted) }
+    }
+
+    private func block() {
+        Task { await bloomManager.blockUser(id: user.id) }
+    }
+
+    private func report() {
+        let reason = reportReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        reportReason = ""
+        guard !reason.isEmpty else { return }
+        Task { await bloomManager.reportUser(id: user.id, reason: reason) }
     }
 }

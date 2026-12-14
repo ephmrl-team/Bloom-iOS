@@ -62,7 +62,12 @@ struct NewMessageView: View {
     private var content: some View {
         if query.isEmpty {
             ContentUnavailableView {
-                Label("Find people", systemImage: "magnifyingglass")
+                Label {
+                    Text("Find people")
+                } icon: {
+                    Image("magnifyingglass")
+                        .renderingMode(.template)
+                }
             } description: {
                 Text("Start typing a name to search.")
             }
