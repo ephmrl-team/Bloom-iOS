@@ -37,6 +37,35 @@ enum MnemonicPhrase {
         text.split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
+    struct PasteResult {
+        let words: [String]
+        let focus: Int?
+    }
+
+    /// A paste carries several words in one change; a completed word carries a trailing space.
+    /// Returns nil for ordinary typing inside a single field.
+    static func paste(_ text: String, into current: [String], at index: Int) -> PasteResult? {
+        let parts = words(from: text)
+        if parts.count > 1 {
+            var updated = current
+            let start = parts.count >= wordCount ? 0 : index
+            for offset in parts.indices where start + offset < updated.count {
+                updated[start + offset] = parts[offset]
+            }
+            return PasteResult(
+                words: updated,
+                focus: updated.indices.first { $0 >= start && updated[$0].isEmpty }
+            )
+        }
+
+        guard parts.count == 1, text.last?.isWhitespace == true, current.indices.contains(index) else {
+            return nil
+        }
+        var updated = current
+        updated[index] = parts[0]
+        return PasteResult(words: updated, focus: index + 1 < updated.count ? index + 1 : nil)
+    }
+
     static func isValid(_ words: [String]) -> Bool {
         let normalized = normalize(words)
         guard normalized.count == wordCount, !normalized.contains(where: \.isEmpty) else {

@@ -21,13 +21,29 @@ struct AuthMnemonicInputView: View {
             ForEach(0 ..< words.count, id: \.self) { index in
                 MnemonicField(
                     index: index,
-                    text: $words[index],
+                    text: binding(for: index),
                     focusedIndex: focusedIndex,
                     totalCount: words.count
                 )
                 .id(index)
             }
         }
+    }
+
+    private func binding(for index: Int) -> Binding<String> {
+        Binding(
+            get: { words[index] },
+            set: { apply($0, at: index) }
+        )
+    }
+
+    private func apply(_ text: String, at index: Int) {
+        guard let result = MnemonicPhrase.paste(text, into: words, at: index) else {
+            words[index] = text
+            return
+        }
+        words = result.words
+        focusedIndex.wrappedValue = result.focus
     }
 }
 

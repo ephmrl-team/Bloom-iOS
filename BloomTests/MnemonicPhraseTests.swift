@@ -60,4 +60,48 @@ struct MnemonicPhraseTests {
     func splitsPastedText() {
         #expect(MnemonicPhrase.words(from: " abandon\tabandon \n about ") == ["abandon", "abandon", "about"])
     }
+
+    @Test("Spreads a pasted 12-word phrase over every field")
+    func spreadsFullPaste() {
+        let empty = Array(repeating: "", count: MnemonicPhrase.wordCount)
+        let result = MnemonicPhrase.paste(valid.joined(separator: " "), into: empty, at: 5)
+
+        #expect(result?.words == valid)
+        #expect(result?.focus == nil)
+    }
+
+    @Test("Spreads a short paste from the edited field")
+    func spreadsShortPaste() {
+        var words = Array(repeating: "", count: MnemonicPhrase.wordCount)
+        words[0] = "abandon"
+        let result = MnemonicPhrase.paste("about zoo", into: words, at: 1)
+
+        #expect(result?.words[0] == "abandon")
+        #expect(result?.words[1] == "about")
+        #expect(result?.words[2] == "zoo")
+        #expect(result?.focus == 3)
+    }
+
+    @Test("Moves focus after a word completed with a space")
+    func advancesAfterTrailingSpace() {
+        let result = MnemonicPhrase.paste(
+            "abandon ",
+            into: Array(repeating: "", count: MnemonicPhrase.wordCount),
+            at: 2
+        )
+
+        #expect(result?.words[2] == "abandon")
+        #expect(result?.focus == 3)
+    }
+
+    @Test("Leaves ordinary typing alone")
+    func leavesTypingAlone() {
+        let result = MnemonicPhrase.paste(
+            "aband",
+            into: Array(repeating: "", count: MnemonicPhrase.wordCount),
+            at: 0
+        )
+
+        #expect(result == nil)
+    }
 }
