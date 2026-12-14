@@ -170,6 +170,9 @@ struct ProfileView: View {
             profileToolbar(isEditing: $isEditingProfile)
         }
         .task { await load() }
+        .onChange(of: bloomManager.currentUser) { _, current in
+            if isMe, let current { user = current }
+        }
     }
 
     @ViewBuilder
