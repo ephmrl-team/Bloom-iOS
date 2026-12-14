@@ -354,7 +354,6 @@
       }
     },
     "App storage is not available." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -368,7 +367,8 @@
             "value" : "Нет доступа к хранилищу приложения."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Appearance" : {
       "localizations" : {
@@ -387,7 +387,6 @@
       }
     },
     "Backend is unavailable in this app mode." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -401,10 +400,10 @@
             "value" : "Сервер недоступен в этом режиме."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Backend returned no payload." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -418,7 +417,8 @@
             "value" : "Сервер ничего не вернул."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Black" : {
       "localizations" : {
@@ -501,7 +501,6 @@
       }
     },
     "Chat" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -515,7 +514,8 @@
             "value" : "Чат"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Chat options" : {
       "localizations" : {
@@ -662,7 +662,6 @@
       }
     },
     "Close search" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -676,7 +675,8 @@
             "value" : "Закрыть поиск"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Compare this fingerprint with a friend to verify your chats are end-to-end encrypted." : {
       "localizations" : {
@@ -754,6 +754,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перейти к чатам"
+          }
+        }
+      }
+    },
+    "Continue with Face ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Face ID"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить с Face ID"
           }
         }
       }
@@ -1159,7 +1175,6 @@
       }
     },
     "Failed to start the messaging client." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1173,7 +1188,8 @@
             "value" : "Не удалось запустить клиент сообщений."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Forward" : {
       "localizations" : {
@@ -1656,7 +1672,6 @@
       }
     },
     "No messages" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1670,7 +1685,8 @@
             "value" : "Нет сообщений"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "No messages yet" : {
       "localizations" : {
@@ -2169,7 +2185,6 @@
       }
     },
     "Search" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2183,7 +2198,8 @@
             "value" : "Поиск"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Search across app" : {
       "localizations" : {
@@ -2410,7 +2426,6 @@
       }
     },
     "The operation couldn't be completed." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2424,10 +2439,10 @@
             "value" : "Не получилось выполнить операцию."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "The recorder did not start." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2441,7 +2456,8 @@
             "value" : "Не удалось начать запись."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "The recovery phrase is not available on this device." : {
       "localizations" : {
@@ -2492,7 +2508,6 @@
       }
     },
     "This is" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2506,7 +2521,8 @@
             "value" : "Это"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "This is %@" : {
       "localizations" : {
@@ -2589,7 +2605,6 @@
       }
     },
     "Unknown" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2603,10 +2618,10 @@
             "value" : "Без имени"
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Value could not be encoded for the keychain." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2620,7 +2635,8 @@
             "value" : "Не удалось сохранить значение в Keychain."
           }
         }
-      }
+      },
+      "extractionState" : "stale"
     },
     "Version %@ (%@)" : {
       "localizations" : {
@@ -3802,18 +3818,98 @@
         }
       }
     },
-    "Continue with Face ID" : {
+    "Estimated size:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continue with Face ID"
+            "value" : "Estimated size:"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продолжить с Face ID"
+            "value" : "Примерный размер:"
+          }
+        }
+      }
+    },
+    "Export chat history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export chat history"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт истории чата"
+          }
+        }
+      }
+    },
+    "Export format:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export format:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Формат экспорта:"
+          }
+        }
+      }
+    },
+    "JSON" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON"
+          }
+        }
+      }
+    },
+    "Messages count:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages count:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Количество сообщений:"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст"
           }
         }
       }
