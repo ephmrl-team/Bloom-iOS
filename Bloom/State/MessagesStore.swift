@@ -18,6 +18,7 @@ final class MessagesStore {
     var isLoading = false
     var isLoadingOlder = false
     var isSyncing = false
+    var isRetryingUnsent = false
     var loadFailed = false
     var hasMore = false
     var lastSeenId = 0

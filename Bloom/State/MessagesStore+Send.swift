@@ -99,7 +99,9 @@ extension MessagesStore {
 
     /// Resends rows a failed send left on screen, reusing each row's client id.
     func retryUnsentMessages() async {
-        guard let backend, !unsentMessageIDs.isEmpty else { return }
+        guard !isRetryingUnsent, let backend, !unsentMessageIDs.isEmpty else { return }
+        isRetryingUnsent = true
+        defer { isRetryingUnsent = false }
         let pendingIDs = unsentMessageIDs
         for id in pendingIDs {
             guard let item = data.first(where: { $0.id == id }) else {
