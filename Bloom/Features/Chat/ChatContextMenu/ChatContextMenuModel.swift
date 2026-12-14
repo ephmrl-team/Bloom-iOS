@@ -29,6 +29,14 @@ final class ChatContextMenuModel {
     @ObservationIgnored private var pendingAction: (() -> Void)?
     @ObservationIgnored private let ref = ChatContextMenuModelRef()
 
+    deinit {
+        MainActor.assumeIsolated {
+            window?.isHidden = true
+            window?.rootViewController = nil
+            window?.windowScene = nil
+        }
+    }
+
     var liftedRenderID: UUID? {
         item?.renderID
     }
