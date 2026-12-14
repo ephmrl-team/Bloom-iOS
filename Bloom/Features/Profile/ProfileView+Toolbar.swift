@@ -8,10 +8,12 @@ import SwiftUI
 extension ProfileView {
     /// Only your own profile, opened from Settings, offers editing; a peer profile never does.
     @ToolbarContentBuilder
-    var profileToolbar: some ToolbarContent {
+    func profileToolbar(isEditing: Binding<Bool>) -> some ToolbarContent {
         if isMe {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {} label: {
+                Button {
+                    isEditing.wrappedValue = true
+                } label: {
                     Text("Edit")
                         .font(.system(size: 17, weight: .medium, design: .rounded))
                 }

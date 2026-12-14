@@ -18,6 +18,7 @@ struct ProfileView: View {
     @State private var scrollBaseline: CGFloat?
     @State private var restMidY: CGFloat?
     @State private var nameRestMidY: CGFloat?
+    @State private var isEditingProfile = false
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.recipient?.id == userID }
@@ -165,7 +166,7 @@ struct ProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            profileToolbar
+            profileToolbar(isEditing: $isEditingProfile)
         }
         .task { await load() }
     }
@@ -209,6 +210,9 @@ struct ProfileView: View {
                 .padding(.bottom, Theme.spacing.xxxl)
             }
             .scrollIndicators(.hidden)
+            .navigationDestination(isPresented: $isEditingProfile) {
+                ProfileEditView(user: user)
+            }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { _, value in
