@@ -31,10 +31,24 @@ struct VariableBlurView: View {
     }
 }
 
-struct TopVariableBlurModifier: ViewModifier {
+struct TopVariableBlurModifier: ViewModifier, Animatable {
     var color: Color = Theme.colors.background
     /// Height of extra tint painted behind the blur, for the gap a top bounce opens.
     var fill: CGFloat = 0
+    /// Mixes the pinned block colour into the tint, so the header follows the list.
+    var tintProgress: CGFloat?
+
+    var animatableData: CGFloat {
+        get { tintProgress ?? 0 }
+        set { tintProgress = newValue }
+    }
+
+    private var resolvedColor: Color {
+        guard let tintProgress else {
+            return color
+        }
+        return color.mix(with: Theme.colors.secondaryBackground, by: tintProgress)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -42,13 +56,13 @@ struct TopVariableBlurModifier: ViewModifier {
                 GeometryReader { geometry in
                     ZStack(alignment: .top) {
                         if fill > 0 {
-                            color
+                            resolvedColor
                                 .frame(height: fill)
                                 .ignoresSafeArea(edges: .top)
                         }
                         VariableBlurView(
                             height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
-                            color: color
+                            color: resolvedColor
                         )
                     }
                 }
@@ -91,6 +105,10 @@ struct BottomSafeAreaGradientModifier: ViewModifier {
 extension View {
     func topVariableBlur(color: Color = Theme.colors.background, fill: CGFloat = 0) -> some View {
         modifier(TopVariableBlurModifier(color: color, fill: fill))
+    }
+
+    func topVariableBlur(fill: CGFloat, tintProgress: CGFloat) -> some View {
+        modifier(TopVariableBlurModifier(fill: fill, tintProgress: tintProgress))
     }
 
     func bottomSafeAreaGradient(height: CGFloat? = nil) -> some View {

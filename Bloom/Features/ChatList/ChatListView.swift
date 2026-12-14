@@ -18,6 +18,7 @@ struct ChatListView: View {
     @State private var scrollOffset: CGFloat = 0
     @State private var headerBlockBottom: CGFloat = 0
     @State private var lastPinnedRowBottom: CGFloat = 0
+    @State private var pinTint: CGFloat = 0
     @State private var previewWidth: CGFloat = 320
 
     private var searchQuery: String {
@@ -37,10 +38,6 @@ struct ChatListView: View {
     private var headerProgress: CGFloat {
         guard pinnedCount > 0, topInset > 0 else { return 0 }
         return min(max(max(headerBlockBottom, lastPinnedRowBottom) / topInset, 0), 1)
-    }
-
-    private var headerTint: Color {
-        Theme.colors.background.mix(with: Theme.colors.secondaryBackground, by: headerProgress)
     }
 
     private var visibleChats: [ChatResponse] {
@@ -74,7 +71,7 @@ struct ChatListView: View {
         .toolbar {
             ChatListToolbar()
         }
-        .topVariableBlur(color: headerTint, fill: pinnedCount > 0 ? max(0, -scrollOffset) : 0)
+        .topVariableBlur(fill: pinnedCount > 0 ? max(0, -scrollOffset) : 0, tintProgress: headerProgress * pinTint)
         .task {
             // DEBUG probe: open the first mock chat so the receipt can be screenshotted.
             if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
@@ -104,6 +101,11 @@ struct ChatListView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             topInset = $0
+        }
+        .onChange(of: pinnedCount > 0, initial: true) { _, pinned in
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.22)) {
+                pinTint = pinned ? 1 : 0
+            }
         }
         .alert("Pin limit", isPresented: $bloomManager.isPinLimitReached) {
             Button("OK", role: .cancel) {}
@@ -164,12 +166,12 @@ struct ChatListView: View {
 
     /// The tinted band is a row, not a header overlay: it scrolls away with the chats.
     private var headerBlock: some View {
-        (pinnedCount > 0 ? Theme.colors.secondaryBackground : Color.clear)
+        Theme.colors.secondaryBackground
+            .opacity(pinTint)
             .frame(height: topInset)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
                 headerBlockBottom = $0
             }
-            .animation(reduceMotion ? nil : .smooth, value: pinnedCount > 0)
     }
 
     private var emptyState: some View {
