@@ -50,9 +50,9 @@ struct SettingsRecoveryPhraseView: View {
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Recovery phrase")
         .topVariableBlur()
-        .hidesSensitiveContent(paused: isUnlocking && !isRevealed)
+        .hidesSensitiveContent(paused: isUnlocking)
         .onChange(of: scenePhase) { _, phase in
-            guard phase != .active, isRevealed else { return }
+            guard !isUnlocking, phase != .active, isRevealed else { return }
             isRevealed = false
         }
         .task {
@@ -143,8 +143,9 @@ struct SettingsRecoveryPhraseView: View {
         guard isRevealed else {
             Task {
                 isUnlocking = true
-                defer { isUnlocking = false }
-                if await PhraseUnlock.request() {
+                let granted = await PhraseUnlock.request()
+                isUnlocking = false
+                if granted {
                     isRevealed = true
                 }
             }
