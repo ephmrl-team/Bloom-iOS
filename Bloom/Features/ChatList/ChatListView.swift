@@ -78,28 +78,27 @@ struct ChatListView: View {
         }
         .topVariableBlur(fill: pinnedCount > 0 ? max(0, -scrollOffset) : 0, tintProgress: headerProgress * pinTint)
         .task {
-            // DEBUG probe: open the first mock chat so the receipt can be screenshotted.
-            if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
-                try? await Task.sleep(for: .milliseconds(800))
-                router.push(.chat(id: 1000))
-            }
-            // DEBUG probe: open a mock profile so the merge into the cutout can be screenshotted.
-            if ProcessInfo.processInfo.arguments.contains("-OpenMockProfile") {
-                router.push(.profile(id: "user_1"))
-            }
-            // DEBUG probe: open the fingerprint screen so it can be screenshotted.
-            if ProcessInfo.processInfo.arguments.contains("-OpenMockFingerprint") {
-                try? await Task.sleep(for: .milliseconds(800))
-                router.push(.fingerprint(userID: "user_1"))
-            }
-            // DEBUG probe: open the forward sheet over a mock chat so it can be screenshotted.
-            if ProcessInfo.processInfo.arguments.contains("-OpenMockForward") {
-                try? await Task.sleep(for: .milliseconds(800))
-                router.push(.chat(id: 1000))
-                try? await Task.sleep(for: .milliseconds(1200))
-                let id = bloomManager.activeMessagesStore?.data.last?.id ?? 0
-                router.presentModal(.forward(messageID: id))
-            }
+            #if DEBUG
+                // Probes: open a mock screen so it can be screenshotted on the device.
+                if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    router.push(.chat(id: 1000))
+                }
+                if ProcessInfo.processInfo.arguments.contains("-OpenMockProfile") {
+                    router.push(.profile(id: "user_1"))
+                }
+                if ProcessInfo.processInfo.arguments.contains("-OpenMockFingerprint") {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    router.push(.fingerprint(userID: "user_1"))
+                }
+                if ProcessInfo.processInfo.arguments.contains("-OpenMockForward") {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    router.push(.chat(id: 1000))
+                    try? await Task.sleep(for: .milliseconds(1200))
+                    let id = bloomManager.activeMessagesStore?.data.last?.id ?? 0
+                    router.presentModal(.forward(messageID: id))
+                }
+            #endif
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: {
             bottomInset = $0

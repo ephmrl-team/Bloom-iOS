@@ -40,17 +40,17 @@ struct RootView: View {
         .accentColor(accent.color)
         .tint(accent.color)
         .onAppear {
-            let arguments = ProcessInfo.processInfo.arguments
             #if DEBUG
+                let arguments = ProcessInfo.processInfo.arguments
                 if arguments.contains("-DebugOverlay") {
                     DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
                 }
+                if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
+                    || arguments.contains("-OpenMockFingerprint") || arguments.contains("-OpenMockForward")
+                {
+                    appState.authenticate()
+                }
             #endif
-            if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
-                || arguments.contains("-OpenMockFingerprint") || arguments.contains("-OpenMockForward")
-            {
-                appState.authenticate()
-            }
             WindowAppearance.apply(
                 AppearanceMode(rawValue: appearanceModeRaw) ?? .system,
                 animated: false,

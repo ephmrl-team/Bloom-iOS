@@ -25,17 +25,6 @@ struct MainTabView: View {
         @Bindable var router = router
 
         TabView(selection: $router.selectedTab) {
-            // Saved messages tab is hidden until the feature is ready.
-            /*
-             NavigationStack {
-                 SavedMessagesView()
-             }
-             .tabItem {
-                 tabIcon("saved.flag", label: "Saved")
-             }
-             .tag(AppTab.saved)
-             */
-
             NavigationStack(path: $router.path) {
                 ChatListView()
                     .navigationDestination(for: Route.self) { route in
