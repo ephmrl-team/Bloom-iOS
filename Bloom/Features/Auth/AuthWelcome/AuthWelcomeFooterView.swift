@@ -168,7 +168,7 @@ struct AuthWelcomeFooterView: View {
                 return
             }
             guard !Task.isCancelled else { return }
-            appState.authenticate()
+            path.append(AuthRoute.success(isNewAccount: false))
         } else {
             let registration = await bloomManager.registerUser()
             guard !Task.isCancelled else { return }
@@ -177,7 +177,7 @@ struct AuthWelcomeFooterView: View {
             if let phrase = registration.mnemonic {
                 path.append(AuthRoute.mnemonicReveal(phrase))
             } else if registration.user != nil {
-                appState.authenticate()
+                path.append(AuthRoute.success(isNewAccount: true))
             } else {
                 failure = .registration
                 isFailurePresented = true

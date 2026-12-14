@@ -45,6 +45,10 @@ final class AuthFlowUITests: XCTestCase {
 
         app.buttons["continueButton"].tap()
 
+        let success = app.buttons["continueToChatsButton"]
+        XCTAssertTrue(success.waitForExistence(timeout: 10))
+        success.tap()
+
         XCTAssertTrue(app.buttons["newMessageButton"].waitForExistence(timeout: 10))
     }
 
@@ -61,6 +65,7 @@ final class AuthFlowUITests: XCTestCase {
         app.buttons["continueButton"].tap()
         XCTAssertTrue(app.buttons["newMessageButton"].waitForExistence(timeout: 10))
     }
+
     func testMnemonicLoginShowsChats() {
         let app = launch()
 

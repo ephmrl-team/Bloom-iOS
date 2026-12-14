@@ -8,8 +8,8 @@
 import SwiftUI
 
 struct AuthMnemonicView: View {
+    @Binding var path: NavigationPath
     @Environment(BloomManager.self) private var bloomManager
-    @Environment(AppState.self) private var appState
 
     @State private var words: [String] = Array(repeating: "", count: MnemonicPhrase.wordCount)
     @FocusState private var focusedIndex: Int?
@@ -19,6 +19,10 @@ struct AuthMnemonicView: View {
 
     private var isComplete: Bool {
         MnemonicPhrase.isValid(words)
+    }
+
+    private var hasAllWords: Bool {
+        words.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     var body: some View {
@@ -38,6 +42,13 @@ struct AuthMnemonicView: View {
 
                     AuthMnemonicInputView(words: $words, focusedIndex: $focusedIndex)
                         .disabled(isLoading)
+
+                    if hasAllWords, !isComplete {
+                        Text("Check the words — this phrase isn't valid.")
+                            .font(.system(.footnote, design: .rounded, weight: .medium))
+                            .foregroundStyle(Theme.colors.accentRed)
+                            .multilineTextAlignment(.center)
+                    }
                 }
                 .padding(.horizontal, 36)
                 .padding(.bottom, 24)
@@ -77,7 +88,7 @@ struct AuthMnemonicView: View {
             let user = await bloomManager.loginUser(recoveryKey: mnemonicPhrase)
             isLoading = false
             if user != nil {
-                appState.authenticate()
+                path.append(AuthRoute.success(isNewAccount: false))
             } else {
                 showErrorAlert = true
             }

@@ -7,7 +7,7 @@ import SwiftUI
 
 struct AuthMnemonicRevealView: View {
     let phrase: String
-    @Environment(AppState.self) private var appState
+    @Binding var path: NavigationPath
 
     @State private var isQuizPresented = false
 
@@ -42,6 +42,7 @@ struct AuthMnemonicRevealView: View {
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
         .scrollEdgeEffectHidden(true, for: .all)
         .topVariableBlur()
         .ignoresSafeArea(.container, edges: .bottom)
@@ -49,7 +50,7 @@ struct AuthMnemonicRevealView: View {
         .sheet(isPresented: $isQuizPresented) {
             AuthMnemonicQuizView(phrase: phrase) {
                 isQuizPresented = false
-                appState.authenticate()
+                path.append(AuthRoute.success(isNewAccount: true))
             }
             .presentationDetents([.medium])
             .presentationDragIndicator(.hidden)
@@ -94,8 +95,8 @@ private struct MnemonicWordsGrid: View {
 #Preview {
     NavigationStack {
         AuthMnemonicRevealView(
-            phrase: "abandon ability able about above absent absorb abstract absurd abuse access accident"
+            phrase: "abandon ability able about above absent absorb abstract absurd abuse access accident",
+            path: .constant(NavigationPath())
         )
-        .environment(AppState())
     }
 }

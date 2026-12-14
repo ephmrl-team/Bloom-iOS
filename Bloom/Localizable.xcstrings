@@ -517,6 +517,22 @@
       },
       "extractionState" : "stale"
     },
+    "Check the words — this phrase isn't valid." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the words — this phrase isn't valid."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте слова — фраза неверна."
+          }
+        }
+      }
+    },
     "Chat options" : {
       "localizations" : {
         "en" : {
@@ -2794,6 +2810,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "С возвращением!"
+          }
+        }
+      }
+    },
+    "Welcome to Bloom!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Bloom!"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добро пожаловать в Bloom!"
           }
         }
       }

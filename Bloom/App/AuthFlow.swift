@@ -16,9 +16,11 @@ struct AuthFlow: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .mnemonic:
-                        AuthMnemonicView()
+                        AuthMnemonicView(path: $path)
                     case let .mnemonicReveal(phrase):
-                        AuthMnemonicRevealView(phrase: phrase)
+                        AuthMnemonicRevealView(phrase: phrase, path: $path)
+                    case let .success(isNewAccount):
+                        AuthSuccessView(isNewAccount: isNewAccount)
                     }
                 }
         }
