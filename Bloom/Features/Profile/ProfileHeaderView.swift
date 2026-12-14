@@ -10,14 +10,8 @@ struct ProfileHeaderView: View {
     let chat: ChatResponse?
     let isTyping: Bool
     let isMe: Bool
-    /// Fades the name out once the screen flies its own copy into the toolbar.
-    let nameOpacity: Double
-    /// Fades the username and status block out on the same clock as the avatar merge.
-    let subtitleOpacity: Double
-    /// Reports the avatar slot's global midY so the screen can fly the avatar up to the island.
-    let onAvatarMidY: (CGFloat) -> Void
-    /// Reports the name's global midY so the flying copy starts exactly where the header name sits.
-    let onNameMidY: (CGFloat) -> Void
+    /// Owns the merge geometry; the fading copies below read it so this view never re-renders on scroll.
+    let scrollState: ProfileScrollState
 
     private var name: String {
         user.displayName ?? user.username
@@ -29,18 +23,13 @@ struct ProfileHeaderView: View {
                 // The visible avatar is drawn by the screen so it can shrink into the Dynamic Island.
                 Color.clear
                     .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { onAvatarMidY($0) }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
+                        scrollState.reportAvatarMidY(midY)
+                    }
 
                 VStack(spacing: Theme.spacing.micro) {
-                    Text(name)
-                        .font(.system(size: Theme.profileHeader.nameFontSize, weight: .bold, design: .rounded))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .padding(.horizontal, Theme.spacing.sm)
-                        .opacity(nameOpacity)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { onNameMidY($0) }
-
-                    subtitle
+                    HeaderName(name: name, scrollState: scrollState)
+                    HeaderSubtitle(user: user, chat: chat, isTyping: isTyping, scrollState: scrollState)
                 }
             }
 
@@ -50,8 +39,35 @@ struct ProfileHeaderView: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
 
-    private var subtitle: some View {
+/// Fades the name out once the screen flies its own copy into the toolbar. The observation lives
+/// here so only this tiny view invalidates while scrolling.
+private struct HeaderName: View {
+    let name: String
+    let scrollState: ProfileScrollState
+
+    var body: some View {
+        Text(name)
+            .font(.system(size: Theme.profileHeader.nameFontSize, weight: .bold, design: .rounded))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.horizontal, Theme.spacing.sm)
+            .opacity(scrollState.mergeProgress > 0 ? 0 : 1)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
+                scrollState.reportNameMidY(midY)
+            }
+    }
+}
+
+/// Fades the username and status block out on the same clock as the avatar merge.
+private struct HeaderSubtitle: View {
+    let user: User
+    let chat: ChatResponse?
+    let isTyping: Bool
+    let scrollState: ProfileScrollState
+
+    var body: some View {
         HStack(spacing: Theme.spacing.sm) {
             Text("@\(user.username)")
                 .lineLimit(1)
@@ -72,6 +88,6 @@ struct ProfileHeaderView: View {
         .font(.system(size: 16, weight: .medium, design: .rounded))
         .foregroundStyle(Theme.colors.secondaryText)
         .padding(.horizontal, Theme.spacing.sm)
-        .opacity(subtitleOpacity)
+        .opacity(1 - Double(scrollState.mergeProgress))
     }
 }

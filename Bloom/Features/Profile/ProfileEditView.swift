@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 /// Editing your own name, bio and username. Pushed from the profile screen and built from the same
 /// parts: the blurred avatar backdrop, the gooey avatar that merges into the cutout, the same cards.
@@ -18,9 +17,7 @@ struct ProfileEditView: View {
     @State private var username: String
     @State private var isSaving = false
     @State private var didFail = false
-    @State var scrollValue: CGFloat?
-    @State var scrollBaseline: CGFloat?
-    @State var restMidY: CGFloat?
+    @State private var scrollState = ProfileScrollState()
 
     private static let bioLimit = 100
     private static let usernamePattern = "^[a-zA-Z0-9_-]{3,}$"
@@ -65,21 +62,9 @@ struct ProfileEditView: View {
             form
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .profileToolbarBlur(isVisible: mergeProgress >= 1)
+        .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            if restMidY != nil, mergeProgress < 1 {
-                ProfileFloatingAvatarView(
-                    avatarCenterY: avatarCenterY,
-                    avatarRadius: avatarRadius,
-                    avatarSize: Theme.profileHeader.avatarSize,
-                    avatarID: user.id,
-                    avatarName: avatarName,
-                    imageBlur: 12 * mergeProgress,
-                    islandCenterY: islandCenterY,
-                    islandSize: gooeyIslandSize,
-                    mergeProgress: mergeProgress
-                )
-            }
+            ProfileFloatingAvatarView(scrollState: scrollState, avatarID: user.id, avatarName: avatarName)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -90,6 +75,9 @@ struct ProfileEditView: View {
         }
         .alert("Could not save the profile.", isPresented: $didFail) {
             Button("OK", role: .cancel) {}
+        }
+        .task {
+            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
         }
         .onChange(of: bio) { _, value in
             if value.count > Self.bioLimit {
@@ -103,12 +91,8 @@ struct ProfileEditView: View {
             VStack(spacing: Theme.spacing.xxl) {
                 Color.clear
                     .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { value in
-                        guard restMidY == nil, value > 0 else { return }
-                        restMidY = value
-                        if let scrollValue {
-                            scrollBaseline = scrollValue
-                        }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
+                        scrollState.reportAvatarMidY(midY)
                     }
 
                 nameSection
@@ -124,14 +108,6 @@ struct ProfileEditView: View {
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectHidden(true, for: .all)
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
-        } action: { _, value in
-            scrollValue = value
-            if scrollBaseline == nil, restMidY != nil {
-                scrollBaseline = value
-            }
-        }
     }
 
     private var saveButton: some View {

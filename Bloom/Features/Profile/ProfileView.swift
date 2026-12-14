@@ -5,7 +5,6 @@
 
 import SkulletX
 import SwiftUI
-import UIKit
 
 struct ProfileView: View {
     let userID: String
@@ -15,11 +14,9 @@ struct ProfileView: View {
     @Environment(Router.self) private var router
     @State private var user: User?
     @State private var loadFailed = false
-    @State private var scrollValue: CGFloat?
-    @State private var scrollBaseline: CGFloat?
-    @State private var restMidY: CGFloat?
-    @State private var nameRestMidY: CGFloat?
+    @State private var exportBytes: Int?
     @State private var isEditingProfile = false
+    @State private var scrollState = ProfileScrollState()
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.recipient?.id == userID }
@@ -29,84 +26,14 @@ struct ProfileView: View {
         userID == bloomManager.currentUser?.id
     }
 
+    /// Shown until `load()` returns: the chat's recipient or the signed-in user, so a profile opened
+    /// from a chat paints its content on the first frame instead of a skeleton.
+    private var resolvedUser: User? {
+        user ?? chat?.recipient ?? (isMe ? bloomManager.currentUser : nil)
+    }
+
     private var avatarName: String {
-        user?.displayName ?? user?.username ?? ""
-    }
-
-    /// Estimated export size of this chat, computed from the messages already in memory.
-    private var exportBytes: Int? {
-        guard let store = bloomManager.lastMessagesStore, store.chatID == chat?.id, !store.data.isEmpty else {
-            return nil
-        }
-        return ChatExport.estimatedBytes(store.data)
-    }
-
-    /// Top inset of the status bar: 59 pt or more means a Dynamic Island, 47 pt means a notch.
-    private var statusBarInset: CGFloat {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.top ?? 47
-    }
-
-    private var hasIsland: Bool {
-        statusBarInset >= 59
-    }
-
-    private var islandHeight: CGFloat {
-        hasIsland ? Theme.profileHeader.islandHeight : Theme.profileHeader.notchHeight
-    }
-
-    private var cutoutWidth: CGFloat {
-        hasIsland ? Theme.profileHeader.islandWidth : Theme.profileHeader.notchWidth
-    }
-
-    /// The cutout's centre, as in the React Native app: 16 pt + a quarter of the inset on island
-    /// phones, half the height on notch ones.
-    private var islandCenterY: CGFloat {
-        hasIsland ? islandHeight / 2 + statusBarInset / 4 : islandHeight / 2
-    }
-
-    /// The gooey cutout is a little narrower and taller than the hardware island so the melt reads cleanly.
-    private var gooeyIslandSize: CGSize {
-        hasIsland
-            ? CGSize(width: cutoutWidth - 10, height: islandHeight + 7.5)
-            : CGSize(width: cutoutWidth, height: islandHeight + 9)
-    }
-
-    /// The avatar slot's centre while the screen is at the top. It is captured once at rest: the slot
-    /// does not change its own layout while scrolling, so a per-frame measurement would freeze the
-    /// avatar in place while the content moves under it.
-    private var avatarRestMidY: CGFloat {
-        restMidY ?? 0
-    }
-
-    private var scrollOffset: CGFloat {
-        guard let scrollValue else { return 0 }
-        return scrollValue - (scrollBaseline ?? scrollValue)
-    }
-
-    /// How far the avatar flies before it sits inside the cutout.
-    private var avatarTravel: CGFloat {
-        max(avatarRestMidY - islandCenterY, 1)
-    }
-
-    private var mergeProgress: CGFloat {
-        #if DEBUG
-            if let forced = ProfileMergeProbe.forcedProgress {
-                return forced
-            }
-        #endif
-        return min(max(scrollOffset / avatarTravel, 0), 1)
-    }
-
-    /// The ball shrinks faster than it travels and ends below the cutout's height.
-    private var avatarRadius: CGFloat {
-        let start = Theme.profileHeader.avatarSize / 2
-        return start + (islandHeight / 2 - 4 - start) * pow(mergeProgress, 0.75)
-    }
-
-    /// One to one with the scroll, the same as the React Native app: the ball is pinned to the content.
-    private var avatarCenterY: CGFloat {
-        max(avatarRestMidY - avatarTravel * mergeProgress, islandCenterY)
+        resolvedUser?.displayName ?? resolvedUser?.username ?? ""
     }
 
     var body: some View {
@@ -116,40 +43,25 @@ struct ProfileView: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .skulletReveal(isLoading: user == nil && !loadFailed) { ProfileSkeleton(isMe: isMe) }
+                .skulletReveal(isLoading: resolvedUser == nil && !loadFailed) { ProfileSkeleton(isMe: isMe) }
         }
-        .profileToolbarBlur(isVisible: mergeProgress >= 1)
+        .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            if restMidY != nil, mergeProgress < 1 {
-                ProfileFloatingAvatarView(
-                    avatarCenterY: avatarCenterY,
-                    avatarRadius: avatarRadius,
-                    avatarSize: Theme.profileHeader.avatarSize,
-                    avatarID: userID,
-                    avatarName: avatarName,
-                    imageBlur: 12 * mergeProgress,
-                    islandCenterY: islandCenterY,
-                    islandSize: gooeyIslandSize,
-                    mergeProgress: mergeProgress
-                )
-            }
+            ProfileFloatingAvatarView(scrollState: scrollState, avatarID: userID, avatarName: avatarName)
         }
         .overlay {
-            if let nameRestMidY, mergeProgress > 0 {
-                ProfileFloatingNameView(
-                    name: avatarName,
-                    startY: nameRestMidY,
-                    toolbarCenterY: statusBarInset + Theme.toolbarTitle.barCenter,
-                    mergeProgress: mergeProgress
-                )
-            }
+            ProfileFloatingNameView(scrollState: scrollState, name: avatarName)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             profileToolbar(isEditing: $isEditingProfile)
         }
-        .task { await load() }
+        .task {
+            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
+            await load()
+            exportBytes = exportEstimate()
+        }
         .onChange(of: bloomManager.currentUser) { _, current in
             if isMe, let current {
                 user = current
@@ -170,12 +82,20 @@ struct ProfileView: View {
         user = loaded
         loadFailed = false
     }
+
+    /// Estimated export size of this chat, computed once instead of on every body evaluation.
+    private func exportEstimate() -> Int? {
+        guard let store = bloomManager.lastMessagesStore, store.chatID == chat?.id, !store.data.isEmpty else {
+            return nil
+        }
+        return ChatExport.estimatedBytes(store.data)
+    }
 }
 
 extension ProfileView {
     @ViewBuilder
     private var content: some View {
-        if let user {
+        if let user = resolvedUser {
             ScrollView {
                 VStack(spacing: Theme.spacing.xxl) {
                     ProfileHeaderView(
@@ -183,19 +103,7 @@ extension ProfileView {
                         chat: chat,
                         isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
                         isMe: isMe,
-                        nameOpacity: mergeProgress > 0 ? 0 : 1,
-                        subtitleOpacity: Double(1 - mergeProgress),
-                        onAvatarMidY: { value in
-                            guard restMidY == nil, value > 0 else { return }
-                            restMidY = value
-                            if let scrollValue {
-                                scrollBaseline = scrollValue
-                            }
-                        },
-                        onNameMidY: { value in
-                            guard nameRestMidY == nil, value > 0 else { return }
-                            nameRestMidY = value
-                        }
+                        scrollState: scrollState
                     )
                     ProfileDetailsView(user: user)
                     ProfileLinksView(
@@ -217,14 +125,6 @@ extension ProfileView {
             .scrollIndicators(.hidden)
             .navigationDestination(isPresented: $isEditingProfile) {
                 ProfileEditView(user: user)
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, value in
-                scrollValue = value
-                if scrollBaseline == nil, restMidY != nil {
-                    scrollBaseline = value
-                }
             }
         } else if loadFailed {
             ContentUnavailableView {

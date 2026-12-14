@@ -20,9 +20,23 @@ struct ProfileGooeyView: View {
     let mergeProgress: CGFloat
 
     var body: some View {
+        if mergeProgress <= 0 {
+            // Nothing to melt yet: skip the Metal shader and draw the plain avatar.
+            ZStack {
+                AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
+                    .frame(width: avatarSize, height: avatarSize)
+                    .clipShape(Circle())
+                    .position(avatarCenter)
+            }
+            .frame(width: frame.width, height: frame.height)
+        } else {
+            merged
+        }
+    }
+
+    private var merged: some View {
         ZStack {
             silhouette
-                .opacity(mergeProgress > 0 ? 1 : 0)
 
             AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
                 .frame(width: avatarSize, height: avatarSize)
