@@ -13,5 +13,10 @@ extension BloomManager {
         hasChatListError = false
         nextPendingChatID = -1
         pendingChats = [:]
+        hasRestoredSession = false
+        hasLoadedChats = false
+        activeMessagesStore = nil
+        lastMessagesStore = nil
+        FingerprintTrustStore.shared.clearAll()
     }
 }

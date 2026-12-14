@@ -20,8 +20,8 @@ final class BloomManager {
     var conversations: [ChatResponse] = []
     private(set) var startup: Startup = .starting
     private(set) var startupError: String?
-    private(set) var hasRestoredSession = false
-    private(set) var hasLoadedChats = false
+    var hasRestoredSession = false
+    var hasLoadedChats = false
     var hasChatListError = false
     var isPinLimitReached = false
     private(set) var isConnected = false
@@ -32,7 +32,7 @@ final class BloomManager {
     @ObservationIgnored weak var activeMessagesStore: MessagesStore?
     /// Kept after the chat closes so the profile can estimate the export size.
     @ObservationIgnored weak var lastMessagesStore: MessagesStore?
-    @ObservationIgnored var pushTokenObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) var pushTokenObserver: NSObjectProtocol?
     var nextPendingChatID = -1
     var pendingChats: [Int: ChatResponse] = [:]
 
@@ -48,38 +48,37 @@ final class BloomManager {
         self.backend = backend
         isConnected = backend.isConnected
 
-        backend.onUserUpdate = { [weak self] user in
-            self?.currentUser = user
-        }
+        backend.onUserUpdate = { [weak self] user in self?.currentUser = user }
 
         backend.onConnectionUpdate = { [weak self] connected in
             guard let self else { return }
-
             let wasConnected = isConnected
             isConnected = connected
-
             if !connected {
                 clearTyping()
             }
 
-            if connected, !wasConnected, let store = activeMessagesStore {
-                Task { await store.sync() }
+            if connected, !wasConnected {
+                registerPushTokenIfPossible()
+                if let store = activeMessagesStore {
+                    Task { await store.sync() }
+                }
             }
         }
 
-        backend.onMessageUpdate = { [weak self] message in
-            self?.handleIncomingMessage(message)
-        }
-
+        backend.onMessageUpdate = { [weak self] message in self?.handleIncomingMessage(message) }
         backend.onMessagesSeen = { [weak self] event in self?.handleMessagesSeen(event) }
-
-        backend.onTypingUpdate = { [weak self] event in
-            self?.handleTypingUpdate(event)
-        }
+        backend.onTypingUpdate = { [weak self] event in self?.handleTypingUpdate(event) }
 
         observePushTokenChanges()
 
         Task { await start() }
+    }
+
+    deinit {
+        if let pushTokenObserver {
+            NotificationCenter.default.removeObserver(pushTokenObserver)
+        }
     }
 
     func start() async {

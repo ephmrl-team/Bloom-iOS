@@ -45,6 +45,11 @@ final class FingerprintTrustStore {
         save(next)
     }
 
+    func clearAll() {
+        defaults.removeObject(forKey: Self.storageKey)
+        revision += 1
+    }
+
     private var records: [String: String] {
         defaults.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
     }
