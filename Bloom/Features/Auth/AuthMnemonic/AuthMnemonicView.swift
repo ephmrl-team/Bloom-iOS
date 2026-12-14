@@ -11,7 +11,7 @@ struct AuthMnemonicView: View {
     @Binding var path: NavigationPath
     @Environment(BloomManager.self) private var bloomManager
 
-    @State private var words: [String] = Array(repeating: "", count: 12)
+    @State private var words: [String] = Array(repeating: "", count: MnemonicPhrase.wordCount)
     @FocusState private var focusedIndex: Int?
 
     @State private var isLoading = false
@@ -57,6 +57,10 @@ struct AuthMnemonicView: View {
         .scrollEdgeEffectHidden(true, for: .all)
         .topVariableBlur()
         .ignoresSafeArea(.container, edges: .bottom)
+        .onDisappear {
+            words = Array(repeating: "", count: MnemonicPhrase.wordCount)
+            focusedIndex = nil
+        }
         .alert("Could Not Sign In", isPresented: $showErrorAlert) {
             Button("OK", role: .cancel) {}
         } message: {
