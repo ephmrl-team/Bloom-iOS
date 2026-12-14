@@ -160,17 +160,13 @@ final class BloomRootAPI: BloomAPI {
         chatsObserver = observer
         client.registerChatsListener(observer)
 
-        let messages = BloomRootMessagesObserver { [weak self] message in
-            self?.onMessageUpdate?(message)
-        }
+        let messages = BloomRootMessagesObserver { [weak self] in self?.onMessageUpdate?($0) }
         messagesObserver = messages
         client.registerMessagesListener(messages)
 
         registerMessagesSeenUpdates()
 
-        let typing = BloomRootTypingObserver { [weak self] event in
-            self?.onTypingUpdate?(event)
-        }
+        let typing = BloomRootTypingObserver { [weak self] in self?.onTypingUpdate?($0) }
         typingObserver = typing
         client.registerTypingListener(typing)
 

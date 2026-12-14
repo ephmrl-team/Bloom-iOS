@@ -173,16 +173,19 @@
         func setChatMuted(chatID: Int, isMuted: Bool) async throws {
             try await Task.sleep(for: latency)
             try failIfNeeded()
-            if isMuted { chatState.mutedChatIDs.insert(chatID) } else { chatState.mutedChatIDs.remove(chatID) }
-            if let data = chatState.encodedChats() { onChatsUpdate?(data) }
+            chatState.setMuted(chatID, isMuted)
+            if let data = chatState.encodedChats() {
+                onChatsUpdate?(data)
+            }
         }
 
         func setChatPinned(chatID: Int, isPinned: Bool) async throws {
             try await Task.sleep(for: latency)
             try failIfNeeded()
-            if isPinned { chatState.pinnedChatIDs.insert(chatID) } else { chatState.pinnedChatIDs.remove(chatID) }
-            chatState.pinnedAtByChatID[chatID] = isPinned ? .now : nil
-            if let data = chatState.encodedChats() { onChatsUpdate?(data) }
+            chatState.setPinned(chatID, isPinned)
+            if let data = chatState.encodedChats() {
+                onChatsUpdate?(data)
+            }
         }
 
         func savedRecoveryKey() -> String? {

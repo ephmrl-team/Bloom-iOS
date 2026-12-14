@@ -8,8 +8,11 @@ import Foundation
 enum ChatOrdering {
     static func sorted(_ chats: [ChatResponse]) -> [ChatResponse] {
         chats.sorted { lhs, rhs in
-            if let pinnedFirst = pinnedFirst(lhs, rhs) {
-                return pinnedFirst
+            if lhs.isPinned != rhs.isPinned {
+                return lhs.isPinned
+            }
+            if lhs.isPinned {
+                return pinnedOrder(lhs, rhs)
             }
 
             let lhsDate = lhs.lastMessage?.date ?? lhs.createdAt
@@ -21,23 +24,15 @@ enum ChatOrdering {
         }
     }
 
-    private static func pinnedFirst(_ lhs: ChatResponse, _ rhs: ChatResponse) -> Bool? {
-        if lhs.isPinned != rhs.isPinned {
-            return lhs.isPinned
-        }
-        guard lhs.isPinned else { return nil }
-
+    private static func pinnedOrder(_ lhs: ChatResponse, _ rhs: ChatResponse) -> Bool {
         switch (lhs.pinnedAt, rhs.pinnedAt) {
-        case let (left?, right?):
-            if left != right {
-                return left > right
-            }
-            return lhs.id > rhs.id
+        case let (left?, right?) where left != right:
+            return left > right
         case (_?, nil):
             return true
         case (nil, _?):
             return false
-        case (nil, nil):
+        default:
             return lhs.id > rhs.id
         }
     }

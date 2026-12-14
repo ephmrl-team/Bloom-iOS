@@ -70,28 +70,18 @@
         static func encodedChats(
             mutedChatIDs: Set<Int> = [], pinnedChatIDs: Set<Int> = [], pinnedAt: [Int: Date] = [:]
         ) throws -> Data {
-            let chats: [MockChat]
-            switch MockScenario.current {
-            case .empty:
-                chats = []
-            case .normal, .error:
-                chats = (0 ..< people.count).map {
-                    makeChat(
-                        index: $0,
-                        isMuted: mutedChatIDs.contains($0 + 1),
-                        isPinned: pinnedChatIDs.contains($0 + 1),
-                        pinnedAt: pinnedAt[$0 + 1]
-                    )
-                }
-            case .large:
-                chats = (0 ..< 40).map {
-                    makeChat(
-                        index: $0,
-                        isMuted: mutedChatIDs.contains($0 + 1),
-                        isPinned: pinnedChatIDs.contains($0 + 1),
-                        pinnedAt: pinnedAt[$0 + 1]
-                    )
-                }
+            let count: Int = switch MockScenario.current {
+            case .empty: 0
+            case .normal, .error: people.count
+            case .large: 40
+            }
+            let chats = (0 ..< count).map {
+                makeChat(
+                    index: $0,
+                    isMuted: mutedChatIDs.contains($0 + 1),
+                    isPinned: pinnedChatIDs.contains($0 + 1),
+                    pinnedAt: pinnedAt[$0 + 1]
+                )
             }
             let data = try encoder().encode(chats)
             assert(
