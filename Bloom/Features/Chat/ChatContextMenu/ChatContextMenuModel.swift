@@ -77,6 +77,10 @@ final class ChatContextMenuModel {
         isDismissing = false
         item = nil
         window?.isHidden = true
+        window?.rootViewController = nil
+        window?.windowScene = nil
+        window = nil
+        host = nil
     }
 
     /// Runs after the return spring. The row un-hides and the overlay empties in the same update, so no
