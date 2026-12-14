@@ -156,6 +156,32 @@ struct BloomManagerTests {
         #expect(manager.checkSession() == false)
     }
 
+    @Test("Clears the iCloud recovery key after deleting the account")
+    func deleteAccountClearsRecoveryKey() async {
+        let api = FakeAPI()
+        let manager = BloomManager(backend: api)
+
+        let deleted = await manager.deleteAccount()
+
+        #expect(deleted)
+        #expect(api.deletedAccount)
+        #expect(api.clearedRecoveryKey)
+        #expect(api.clearedCredentials)
+    }
+
+    @Test("Keeps the recovery key when deleting the account fails")
+    func failedDeleteKeepsRecoveryKey() async {
+        let api = FakeAPI()
+        api.deleteAccountError = StubError()
+        let manager = BloomManager(backend: api)
+
+        let deleted = await manager.deleteAccount()
+
+        #expect(deleted == false)
+        #expect(api.deletedAccount == false)
+        #expect(api.clearedRecoveryKey == false)
+    }
+
     @Test("Reports a saved session")
     func checkSession() {
         let api = FakeAPI()

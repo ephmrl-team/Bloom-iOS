@@ -53,6 +53,7 @@ extension BloomManager {
             Logger.bloom.error("delete account failed: \(error, privacy: .public)")
             return false
         }
+        backend.clearRecoveryKey()
         await logout()
         return true
     }

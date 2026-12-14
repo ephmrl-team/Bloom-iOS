@@ -196,9 +196,9 @@
             recoveryKey
         }
 
-        func clearCredentials() {
-            recoveryKey = nil
-        }
+        func clearRecoveryKey() { recoveryKey = nil }
+
+        func clearCredentials() { recoveryKey = nil }
 
         func registerPushToken(token: String, environment: String) async throws {}
 

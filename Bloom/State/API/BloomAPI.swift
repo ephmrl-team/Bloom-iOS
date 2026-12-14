@@ -49,6 +49,7 @@ protocol BloomAPI: AnyObject {
     func savedRecoveryKey() -> String?
     func recoveryPhrase() -> String?
     func clearCredentials()
+    func clearRecoveryKey()
     func registerPushToken(token: String, environment: String) async throws
     func unregisterPushToken(token: String) async throws
 

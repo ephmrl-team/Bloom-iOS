@@ -148,6 +148,10 @@ final class BloomRootAPI: BloomAPI {
         client.clearCredentials()
     }
 
+    func clearRecoveryKey() {
+        ICloudKeychain.delete()
+    }
+
     func startSync() {
         onConnectionUpdate?(client.isWebSocketConnected())
         guard chatsObserver == nil else { return }

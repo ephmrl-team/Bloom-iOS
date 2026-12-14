@@ -48,6 +48,15 @@ enum ICloudKeychain {
         ]
     }
 
+    static func delete(
+        service: String = service,
+        account: String = recoveryKeyAccount
+    ) {
+        let status = SecItemDelete(baseQuery(service: service, account: account) as CFDictionary)
+        guard status != errSecSuccess, status != errSecItemNotFound else { return }
+        Logger.bloom.error("icloud keychain delete failed: \(status, privacy: .public)")
+    }
+
     static func read(
         service: String = service,
         account: String = recoveryKeyAccount
