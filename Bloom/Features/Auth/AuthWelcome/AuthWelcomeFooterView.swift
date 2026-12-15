@@ -20,6 +20,7 @@ struct AuthWelcomeFooterView: View {
     @State private var task: Task<Void, Never>?
     @State private var failure: Failure?
     @State private var isFailurePresented = false
+    @State private var isResetAccountConfirmPresented = false
 
     /// Kept until the next failure, so the alert keeps its own title while it dismisses.
     private enum Failure {
@@ -65,6 +66,9 @@ struct AuthWelcomeFooterView: View {
                 Button("Continue with Mnemonic") {
                     path.append(AuthRoute.mnemonic)
                 }
+                Button("Create New Account", role: .destructive) {
+                    isResetAccountConfirmPresented = true
+                }
             }
             Button("OK", role: .cancel) {}
         } message: {
@@ -73,6 +77,16 @@ struct AuthWelcomeFooterView: View {
             } else {
                 Text("We couldn't create your account. Check your internet connection and try again.")
             }
+        }
+        .alert("Create a new account?", isPresented: $isResetAccountConfirmPresented) {
+            Button("Create New Account", role: .destructive) {
+                bloomManager.resetSavedRecoveryKey()
+                task?.cancel()
+                task = Task { await signIn() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The saved iCloud key will be replaced with a new account.")
         }
     }
 

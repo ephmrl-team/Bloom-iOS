@@ -19,4 +19,8 @@ extension BloomManager {
         lastMessagesStore = nil
         FingerprintTrustStore.shared.clearAll()
     }
+
+    func resetSavedRecoveryKey() {
+        backend.clearRecoveryKey()
+    }
 }

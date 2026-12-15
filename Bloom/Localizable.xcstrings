@@ -2942,6 +2942,54 @@
         }
       }
     },
+    "Create New Account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create New Account"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать новый аккаунт"
+          }
+        }
+      }
+    },
+    "Create a new account?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a new account?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать новый аккаунт?"
+          }
+        }
+      }
+    },
+    "The saved iCloud key will be replaced with a new account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved iCloud key will be replaced with a new account."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранённый ключ в iCloud будет заменён новым аккаунтом."
+          }
+        }
+      }
+    },
     "The saved iCloud key could not be used. Try your recovery phrase." : {
       "localizations" : {
         "en" : {
