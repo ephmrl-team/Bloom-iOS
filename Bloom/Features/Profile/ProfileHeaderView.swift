@@ -29,7 +29,13 @@ struct ProfileHeaderView: View {
 
                 VStack(spacing: Theme.spacing.micro) {
                     HeaderName(name: name, scrollState: scrollState)
-                    HeaderSubtitle(user: user, chat: chat, isTyping: isTyping, scrollState: scrollState)
+                    HeaderSubtitle(
+                        user: user,
+                        chat: chat,
+                        isTyping: isTyping,
+                        isMe: isMe,
+                        scrollState: scrollState
+                    )
                 }
             }
 
@@ -65,6 +71,7 @@ private struct HeaderSubtitle: View {
     let user: User
     let chat: ChatResponse?
     let isTyping: Bool
+    let isMe: Bool
     let scrollState: ProfileScrollState
 
     var body: some View {
@@ -73,17 +80,19 @@ private struct HeaderSubtitle: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            Circle()
-                .fill(Theme.colors.secondaryText)
-                .frame(width: 4, height: 4)
+            if !isMe {
+                Circle()
+                    .fill(Theme.colors.secondaryText)
+                    .frame(width: 4, height: 4)
 
-            ChatPresenceText(
-                isOnline: chat?.online ?? false,
-                isTyping: isTyping,
-                lastSeenAt: chat?.lastSeenAt,
-                fontSize: 16,
-                color: Theme.colors.secondaryText
-            )
+                ChatPresenceText(
+                    isOnline: chat?.online ?? false,
+                    isTyping: isTyping,
+                    lastSeenAt: chat?.lastSeenAt,
+                    fontSize: 16,
+                    color: Theme.colors.secondaryText
+                )
+            }
         }
         .font(.system(size: 16, weight: .medium, design: .rounded))
         .foregroundStyle(Theme.colors.secondaryText)
