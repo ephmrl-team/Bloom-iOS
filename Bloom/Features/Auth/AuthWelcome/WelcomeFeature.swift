@@ -43,7 +43,7 @@ struct WelcomeFeature: Identifiable {
         WelcomeFeature(
             id: "conversations",
             title: "Easy conversations",
-            subtitle: "Voice notes, quick replies and a clean interface",
+            subtitle: "Quick replies, threads and a clean interface",
             icon: "chat.bubbles",
             hue: 0.58,
             saturation: 0.55,

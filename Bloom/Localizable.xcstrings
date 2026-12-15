@@ -2798,6 +2798,22 @@
         }
       }
     },
+    "Quick replies, threads and a clean interface" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick replies, threads and a clean interface"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстрые ответы, ветки и ничего лишнего"
+          }
+        }
+      }
+    },
     "Welcome back!" : {
       "localizations" : {
         "en" : {
