@@ -73,4 +73,41 @@ struct MessagesStoreRetryTests {
         #expect(store.data.map(\.id) == [43])
         #expect(store.unsentMessageIDs.isEmpty)
     }
+
+    private static func createdChat() -> ChatResponse {
+        ChatResponse(
+            rawChat: RawChat(
+                id: 2,
+                members: nil,
+                handshake: nil,
+                title: nil,
+                type: "direct",
+                createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+                online: nil,
+                lastSeenAt: nil,
+                isMuted: nil,
+                isPinned: nil,
+                pinnedAt: nil
+            )
+        )
+    }
+
+    @Test("Creates a pending chat only once for back-to-back sends")
+    func pendingChatCreatedOnce() async {
+        let api = FakeAPI()
+        api.createChatResult = .success(Self.createdChat())
+        api.sendResult = .success(Self.reply(id: 50))
+        let store = MessagesStore(
+            chatID: -1,
+            pendingRecipient: Fixtures.user("user_1", name: "Ann"),
+            backend: api,
+            currentUserID: "user_me"
+        )
+
+        store.send("first")
+        store.send("second")
+
+        #expect(await eventually { api.sentMessages.count == 2 })
+        #expect(api.createChatCount == 1)
+    }
 }

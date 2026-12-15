@@ -50,6 +50,7 @@ final class FakeAPI: BloomAPI {
     private(set) var clearedRecoveryKey = false
     private(set) var deletedAccount = false
     private(set) var sentMessages: [SentMessage] = []
+    private(set) var createChatCount = 0
     private(set) var messageRequests: [(beforeID: Int, sourceType: String)] = []
     struct ThreadRequest {
         let chatID: Int
@@ -161,6 +162,7 @@ final class FakeAPI: BloomAPI {
     }
 
     func createChat(with user: User) async throws -> ChatResponse {
+        createChatCount += 1
         guard let createChatResult else { throw StubError() }
         return try createChatResult.get()
     }

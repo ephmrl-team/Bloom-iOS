@@ -34,6 +34,7 @@ final class MessagesStore {
     var pendingSeenIDs: Set<Int> = []
     var sentSeenIDs: Set<Int> = []
     var seenFlushTask: Task<Void, Never>?
+    var createChatTask: Task<Void, any Error>?
     var peerIsTyping = false
     var typingRenderID: UUID?
     var typingRemovalTask: Task<Void, Never>?

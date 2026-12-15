@@ -146,13 +146,22 @@ extension MessagesStore {
     }
 
     private func createPendingChatIfNeeded(_ backend: any BloomAPI) async throws {
+        if let task = createChatTask {
+            try await task.value
+            return
+        }
         guard chatID < 0, let recipient = pendingRecipient else { return }
-        let created = try await backend.createChat(with: recipient)
-        let oldID = chatID
-        chatID = created.id
-        chat = created
-        pendingRecipient = nil
-        onChatCreated?(oldID, created)
+        let task = Task<Void, any Error> {
+            let created = try await backend.createChat(with: recipient)
+            let oldID = chatID
+            chatID = created.id
+            chat = created
+            pendingRecipient = nil
+            onChatCreated?(oldID, created)
+        }
+        createChatTask = task
+        defer { createChatTask = nil }
+        try await task.value
     }
 
     private func resolvePending(_ item: MessageItem, message: DecryptedMessageWithReply) {
