@@ -82,6 +82,7 @@ struct AuthMnemonicQuizView: View {
         .onAppear {
             challenges = MnemonicChallenge.make(from: phrase)
         }
+        .hidesSensitiveContent()
     }
 }
 

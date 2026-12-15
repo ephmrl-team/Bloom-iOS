@@ -68,6 +68,7 @@ struct AuthMnemonicView: View {
         .scrollEdgeEffectHidden(true, for: .all)
         .topVariableBlur()
         .ignoresSafeArea(.container, edges: .bottom)
+        .hidesSensitiveContent()
         .onDisappear {
             words = Array(repeating: "", count: MnemonicPhrase.wordCount)
             focusedIndex = nil
