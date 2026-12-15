@@ -46,6 +46,10 @@ extension BloomManager {
     func handleIncomingMessage(_ message: DecryptedMessageWithReply) {
         guard let chatID = message.chatId else { return }
 
+        if message.authorId != currentUser?.id {
+            clearTyping(chatID: chatID)
+        }
+
         if let index = conversations.firstIndex(where: { $0.id == chatID }) {
             promote(index, message: message)
         }
