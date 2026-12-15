@@ -140,7 +140,7 @@ private struct MnemonicChallengeRow: View {
 
     private func background(for option: String) -> Color {
         guard pick == option else { return Theme.colors.secondaryBackground }
-        return option == challenge.answer ? Theme.colors.green : Theme.colors.accentRed
+        return option == challenge.answer ? Theme.colors.accentGreen : Theme.colors.accentRed
     }
 }
 
