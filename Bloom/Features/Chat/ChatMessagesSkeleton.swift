@@ -38,7 +38,7 @@ struct ChatMessagesSkeleton: View {
         }
         .defaultScrollAnchor(.bottom)
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectHidden(true, for: .top)
+        .scrollEdgeEffectHidden(true, for: .all)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
     }

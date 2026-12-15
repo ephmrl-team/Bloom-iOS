@@ -123,6 +123,7 @@ extension ProfileView {
                 .padding(.bottom, Theme.spacing.xxxl)
             }
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
             .navigationDestination(isPresented: $isEditingProfile) {
                 ProfileEditView(user: user)
             }

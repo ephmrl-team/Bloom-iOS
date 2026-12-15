@@ -51,6 +51,7 @@ struct AppearanceAccentPicker: View {
                 .frame(width: rowWidth, height: SettingsLayout.appearanceSwatchCellSize)
             }
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
             .scrollClipDisabled()
         }
         .padding(.vertical, Theme.spacing.md)

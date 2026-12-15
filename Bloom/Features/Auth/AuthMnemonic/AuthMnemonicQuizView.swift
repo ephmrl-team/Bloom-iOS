@@ -62,6 +62,7 @@ struct AuthMnemonicQuizView: View {
                 .padding(.bottom, Theme.spacing.sm)
             }
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
 
             Button {
                 onFinish()

@@ -63,6 +63,7 @@ struct AuthWelcomeView: View {
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
             .scrollPosition(id: $slot)
             // Shift the window once the scroll has stopped: doing it under the finger
             // would move the cards the user is touching.

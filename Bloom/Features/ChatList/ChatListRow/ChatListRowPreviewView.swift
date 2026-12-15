@@ -37,6 +37,7 @@ struct ChatPreviewView: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
             .allowsHitTesting(false)
             // Same reveal as the chat screen, and only until the first messages land, so a store
             // that was already loaded never gets a skeleton on top of its rows.

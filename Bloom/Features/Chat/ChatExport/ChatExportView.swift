@@ -48,6 +48,7 @@ struct ChatExportView: View {
                     }
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollEdgeEffectHidden(true, for: .all)
                     action
                         .padding(.horizontal, Theme.spacing.xxxl)
                         .padding(.top, Theme.spacing.md)
