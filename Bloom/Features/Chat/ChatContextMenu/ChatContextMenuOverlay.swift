@@ -24,8 +24,9 @@ struct ChatContextMenuOverlay: View {
         ZStack(alignment: .topLeading) {
             backdrop
             if let item = model.item, let layout {
-                ChatMenuControls(state: controlsState(item, layout: layout), model: model)
-                liftedContent(item, layout: layout)
+                ChatMenuControls(state: controlsState(item, layout: layout), model: model) {
+                    liftedContent(item, layout: layout)
+                }
             }
         }
         .ignoresSafeArea()

@@ -21,22 +21,39 @@ struct ChatMenuControlsState {
 }
 
 /// Plate, reactions and menu in one `GlassEffectContainer`: they grow out of the message and morph apart.
-struct ChatMenuControls: View {
+struct ChatMenuControls<Lifted: View>: View {
     let state: ChatMenuControlsState
     let model: ChatContextMenuModel
+    let lifted: () -> Lifted
 
     @Namespace private var glass
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
+    init(
+        state: ChatMenuControlsState,
+        model: ChatContextMenuModel,
+        @ViewBuilder lifted: @escaping () -> Lifted
+    ) {
+        self.state = state
+        self.model = model
+        self.lifted = lifted
+    }
+
     var body: some View {
-        GlassEffectContainer(spacing: config.gap) {
-            ZStack(alignment: .topLeading) {
-                plate
-                // Reactions are paused for now.
-                // reactionBar
-                actionMenu
+        ZStack(alignment: .topLeading) {
+            // Plate and actions share one container so they morph together; the lifted bubble sits
+            // above them.
+            GlassEffectContainer(spacing: config.gap) {
+                ZStack(alignment: .topLeading) {
+                    plate
+                    // Reactions are paused for now.
+                    // reactionBar
+                    actionMenu
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            lifted()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
