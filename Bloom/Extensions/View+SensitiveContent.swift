@@ -34,6 +34,7 @@ private struct HiddenSensitiveContentModifier: ViewModifier {
                         .foregroundStyle(Theme.colors.secondaryText)
                 }
                 .ignoresSafeArea()
+                .allowsHitTesting(false)
             }
         }
     }

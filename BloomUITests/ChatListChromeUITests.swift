@@ -42,16 +42,17 @@ final class ChatListChromeUITests: XCTestCase {
 
         field.tap()
         field.typeText("Nina")
-        XCTAssertTrue(element("chatRow_2", in: app).waitForNonExistence(timeout: 5))
-        XCTAssertTrue(element("chatRow_1", in: app).exists)
+        XCTAssertTrue(element("searchChat_1", in: app).waitForExistence(timeout: 5))
+        XCTAssertFalse(element("searchChat_2", in: app).exists)
         attachScreenshot(of: app, named: "search-filtered")
 
         // Regression: the empty-results branch used to tear the search host down mid-typing.
         field.typeText("zzzzzz")
-        XCTAssertTrue(element("chatRow_1", in: app).waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("searchChat_1", in: app).waitForNonExistence(timeout: 5))
         XCTAssertTrue(field.exists)
         XCTAssertEqual(field.value as? String, "Ninazzzzzz")
         for _ in 0..<6 { field.typeText(XCUIKeyboardKey.delete.rawValue) }
+        XCTAssertTrue(element("searchChat_1", in: app).waitForExistence(timeout: 5))
 
         app.buttons["close"].tap()
         XCTAssertTrue(app.buttons["newMessageButton"].waitForExistence(timeout: 5))
@@ -67,7 +68,8 @@ final class ChatListChromeUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("Nina")
-        element("chatRow_1", in: app).tap()
+        XCTAssertTrue(element("searchChat_1", in: app).waitForExistence(timeout: 5))
+        element("searchChat_1", in: app).tap()
         XCTAssertTrue(app.textFields["chatMessageField"].waitForExistence(timeout: 10))
 
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
@@ -78,8 +80,8 @@ final class ChatListChromeUITests: XCTestCase {
 
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "Nina")
-        XCTAssertTrue(element("chatRow_1", in: app).exists)
-        XCTAssertFalse(element("chatRow_2", in: app).exists)
+        XCTAssertTrue(element("searchChat_1", in: app).exists)
+        XCTAssertFalse(element("searchChat_2", in: app).exists)
     }
 
     func testComposerOpensAFullHeightSheet() {

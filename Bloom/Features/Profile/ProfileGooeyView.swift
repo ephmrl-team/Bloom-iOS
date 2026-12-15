@@ -26,6 +26,8 @@ struct ProfileGooeyView: View {
                 AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
                     .frame(width: avatarSize, height: avatarSize)
                     .clipShape(Circle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityIdentifier("profileAvatar")
                     .position(avatarCenter)
             }
             .frame(width: frame.width, height: frame.height)
@@ -45,6 +47,8 @@ struct ProfileGooeyView: View {
                 .scaleEffect(imageScale)
                 .blur(radius: imageBlur)
                 .opacity(1 - 0.5 * Double(mergeProgress))
+                .accessibilityElement(children: .ignore)
+                .accessibilityIdentifier("profileAvatar")
                 .position(avatarCenter)
                 .mask(silhouette)
         }

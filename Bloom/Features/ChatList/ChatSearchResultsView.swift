@@ -87,6 +87,7 @@ struct ChatSearchResultsView: View {
             .padding(.horizontal, Theme.spacing.lg)
         }
         .scrollIndicators(.hidden)
+        .scrollEdgeEffectHidden(true, for: .all)
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
     }
@@ -147,6 +148,7 @@ private struct ChatSearchItemView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
+        .accessibilityIdentifier("searchChat_\(chat.id)")
     }
 }
 

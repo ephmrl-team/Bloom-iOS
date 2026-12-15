@@ -143,10 +143,7 @@ struct ProfileHeaderActionsView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(
-                        width: Theme.profileHeader.actionIconSize,
-                        height: Theme.profileHeader.actionIconSize
-                    )
+                    .frame(width: Theme.profileHeader.actionIconSize, height: Theme.profileHeader.actionIconSize)
                     .id(iconID)
                     .transition(.blurReplace)
             }
@@ -162,6 +159,7 @@ struct ProfileHeaderActionsView: View {
                 .animation(.smooth, value: title)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
         .accessibilityHidden(!isAccessible)
     }
 
