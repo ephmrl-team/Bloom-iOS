@@ -13,13 +13,13 @@ extension MessagesStore {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
-    func send(_ text: String) {
+    func send(_ text: String, asReply: Bool = true) {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, let backend else { return }
 
         let pendingID = nextPendingID
         nextPendingID -= 1
-        let item = pendingMessage(body, id: pendingID)
+        let item = pendingMessage(body, id: pendingID, asReply: asReply)
         markAppearing(item.renderID)
         appendItem(item)
 
@@ -28,7 +28,20 @@ extension MessagesStore {
         }
     }
 
-    private func pendingMessage(_ body: String, id: Int) -> MessageItem {
+    private func pendingMessage(_ body: String, id: Int, asReply: Bool) -> MessageItem {
+        guard asReply else {
+            return MessageItem(
+                id: id,
+                clientMessageId: UUID().uuidString,
+                content: body,
+                date: Self.formatted(.now),
+                me: true
+            )
+        }
+        return replyPendingMessage(body, id: id)
+    }
+
+    private func replyPendingMessage(_ body: String, id: Int) -> MessageItem {
         let target = replyTarget
         replyTarget = nil
         // A reply joins the target's flat thread. Typing in an open thread without a target

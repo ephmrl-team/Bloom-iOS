@@ -22,6 +22,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
 
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
+    @Environment(Router.self) private var router
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onClose: onClose)
@@ -40,6 +41,9 @@ struct ChatThreadList: UIViewControllerRepresentable {
             onReply(item)
             keyboard.focusComposer()
         }
+        controller.onForward = { [weak router] item in
+            forward(item, router: router)
+        }
         context.coordinator.collectionView = controller.collectionView
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
         tap.cancelsTouchesInView = false
@@ -56,6 +60,9 @@ struct ChatThreadList: UIViewControllerRepresentable {
             onReply(item)
             keyboard.focusComposer()
         }
+        controller.onForward = { [weak router] item in
+            forward(item, router: router)
+        }
         controller.update(ChatFeedUpdate(
             rows: MessageGrouping.rows(from: items),
             appearing: [],
@@ -67,6 +74,12 @@ struct ChatThreadList: UIViewControllerRepresentable {
             topInset: topInset,
             composerHeight: composerHeight
         ))
+    }
+
+    private func forward(_ item: MessageItem, router: Router?) {
+        keyboard.resetContextMenuLock()
+        keyboard.dismiss()
+        router?.presentModal(.forward(messageID: item.id))
     }
 
     /// A tap on the empty space between bubbles closes the thread; taps on bubbles do not.
