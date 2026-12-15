@@ -5,8 +5,6 @@
 
   # Bloom
 
-  **Secured as a bank · Simple as SMS · Fast as Formula 1**
-
   <p align="center">
     <a href="https://developer.apple.com/ios/"><img src="https://img.shields.io/badge/iOS-26.0%2B-black?style=for-the-badge&logo=apple" alt="iOS 26+"/></a>
     <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.0-orange?style=for-the-badge&logo=swift" alt="Swift 5"/></a>
@@ -14,145 +12,110 @@
   </p>
 
   <p align="center">
-    An end-to-end encrypted iOS messenger written in Swift and SwiftUI.
+    End-to-end encrypted iPhone messenger built with SwiftUI.
   </p>
 </div>
 
 ---
 
-## What Bloom is
+## What it is
 
-A native iPhone and iPad messenger. An account is a 12-word recovery phrase
-instead of a password; messages are decrypted on the device by the backend
-client. The interface is plain SwiftUI: native tabs, native toolbars, Liquid
-Glass, and a thin `NavigationPath` router on top.
+Bloom is an end-to-end encrypted messenger for iOS 26. The UI is SwiftUI with
+Liquid Glass; messaging, crypto and encrypted storage live in the bundled
+`BloomRoot` Go SDK. An account is a 12-word recovery phrase instead of a
+password.
 
-## What is in the app
+The current app target is **iPhone-only**. It includes:
 
-- **Onboarding** — an endless slider: the app itself, then three promises
-  (encryption, easy conversations, sync). Sign in with iCloud or with a
-  recovery phrase.
-- **Recovery phrase** — shown once after registration with a "test yourself"
-  quiz, hidden from the app switcher and from screenshots.
-- **Chats** — list sorted by the last message, with a live socket status in the
-  header, empty and error states, and search that opens its own results screen:
-  matching chats as an avatar strip, people from the backend below it. Message
-  history is cache-first with pagination and optimistic sending. A long press
-  lifts a bubble into a custom glass menu — quick reactions plus copy, reply,
-  forward and delete — with the keyboard put away and the messages held in place
-  under it.
-- **New message** — global user search with a pending-chat flow: the chat opens
-  instantly and fills in once the backend answers.
-- **Saved** — reserved for kept messages; currently an empty state.
-- **Settings** — profile summary, appearance (accent colour, clear glass,
-  light/dark/system), encryption keys and fingerprint, recovery phrase, storage
-  usage, notifications, language and log out.
-- **Localization** — English and Russian in `Bloom/Localizable.xcstrings`.
+- onboarding with a Face ID / recovery-phrase sign-in flow;
+- chats with search, pagination, optimistic sending and a custom glass message
+  menu (reactions, copy, reply, forward);
+- user search and pending-chat creation;
+- settings for profile, appearance, encryption keys and fingerprint, recovery
+  phrase, storage, notifications, language, About/legal/contact, logout and
+  account deletion;
+- English and Russian localization in `Bloom/Localizable.xcstrings`.
 
-## Stack
-
-| Area | What we use |
-|---|---|
-| UI | SwiftUI, Liquid Glass (`glassEffect`, `GlassEffectContainer`) |
-| Navigation | Native `TabView` per tab, `NavigationStack`, `NavigationPath` based `Router` |
-| State | Swift Observation (`@Observable`), injected through `.environment` |
-| Icons | One asset catalog (`Bloom/Assets.xcassets`), template SVGs and the app logo |
-| Blur | `BlurUIKit` / `BlurSwiftUI` variable blur |
-| Skeletons | `Skullet-X` shimmer placeholders for the chat list and messages |
-| Collections | `swift-collections` (`Deque` for message lists) |
-| Mnemonic | `Bip39.swift` (BIP39 validation and entropy handling) |
-| Backend | `BloomRoot.xcframework` — the [`bloom-root`](https://github.com/ephmrl-team/bloom-root) Go SDK, built with `gomobile bind`; **not in this repository** |
-| Storage | Keychain for credentials, encrypted SQLite inside the SDK for messages and chats |
-
-Language mode is `SWIFT_VERSION = 5.0` with approachable concurrency and
-`MainActor` as the default isolation. Deployment target is iOS 26.0.
-
-## Getting started
-
-### Requirements
+## Requirements
 
 - Xcode 26 or newer
-- iOS 26 device (the project is built and tested on physical devices)
+- iOS 26 device for local runs and tests (the simulator is not used locally)
+- `BloomRoot.xcframework` in the repository root — the project links it and will
+  not compile without it
+- For the scripts: `swiftformat`, `swiftlint`, `Pillow` and `ffmpeg` (see
+  [`docs/device-workflow.md`](docs/device-workflow.md))
 
-### Build
+## Build
 
 1. Clone the repository:
    ```bash
    git clone https://github.com/ephmrl-team/Bloom-iOS.git
    cd Bloom-iOS
    ```
-2. Put `BloomRoot.xcframework` in the repository root. The project links it and
-   will not compile without it; the binary is distributed separately. To build it
-   from [`bloom-root`](https://github.com/ephmrl-team/bloom-root):
+2. Put `BloomRoot.xcframework` in the repository root. The binary is distributed
+   separately; to build it from [`bloom-root`](https://github.com/ephmrl-team/bloom-root):
    ```bash
    go install golang.org/x/mobile/cmd/gomobile@latest && gomobile init
    git clone https://github.com/ephmrl-team/bloom-root && cd bloom-root
    gomobile bind -target=ios -o BloomRoot.xcframework ./client
    ```
-3. Open `Bloom.xcodeproj`, pick your team under *Signing & Capabilities*, and run.
-
-Command line:
+3. Open `Bloom.xcodeproj`, select your team under *Signing & Capabilities*, and
+   run. Or build from the command line:
 
 ```bash
 xcodebuild -project Bloom.xcodeproj -scheme Bloom \
   -destination 'generic/platform=iOS' -configuration Debug CODE_SIGNING_ALLOWED=NO build
-
-xcodebuild -project Bloom.xcodeproj -scheme Bloom \
-  -destination 'generic/platform=iOS' -configuration Release CODE_SIGNING_ALLOWED=NO build
 ```
 
-### Checks
+## Checks and tests
 
 ```bash
-./Scripts/verify.sh              # everything below in one gate: docs, sizes, security, format, lint, builds
-./Scripts/check-file-size.sh     # every source file ≤ 250 lines
-./Scripts/security-audit.sh      # no print/NSLog, no ATS exceptions, no force try/cast, no secrets
-swiftlint lint --strict          # style rules from .swiftlint.yml, warnings are failures
+./Scripts/verify.sh              # AGENTS.md length, file sizes, security audit, format, lint, builds
+./Scripts/check-file-size.sh     # every source file <= 250 lines
+./Scripts/security-audit.sh      # no print/NSLog, ATS exceptions, force try/cast, or secrets
+swiftlint lint --strict          # rules from .swiftlint.yml; warnings fail
 swiftformat --lint Bloom         # formatting from .swiftformat
 ```
 
-CI (`.github/workflows/ci.yml`) runs the checks on every push and pull request, then builds Debug and
-a strict-concurrency variant and runs the unit tests. The build job is skipped while
-`BloomRoot.xcframework` is absent, because the app cannot link without it.
-
-### Device workflow (USB iPhone)
+`Bloom.xctestplan` has **Default** (unit and UI tests) and **Performance**
+(launch and scroll metrics, disabled by default). Locally tests run on a
+connected iPhone:
 
 ```bash
-./Scripts/run_on_iphone.sh              # build, install and launch on the connected iPhone
-./Scripts/run_on_iphone.sh --release     # same, Release configuration
-./Scripts/visual_check.sh screen --run  # screenshot -> build/screen.png -> vision review
-./Scripts/visual_check.sh anim 4        # 4 s recording -> build/sheet.png -> animation review
-```
-
-The capture tools need Camera and Screen Recording permission for the terminal. Full instructions and the
-tool list are in [`docs/device-workflow.md`](docs/device-workflow.md).
-
-### App modes
-
-The app picks its backend at launch (`Bloom/App/AppMode.swift`):
-
-- **dev** — the default for Debug builds: the real backend.
-- **mock** — in-memory backend with fake users and chats, Debug only and opt-in:
-  `-AppMode=mock`, optionally `-MockScenario=empty|error|large`. In this mode
-  *Continue with iCloud* opens the chats without any credentials. UI and
-  performance tests launch the app this way.
-- **release** — production. The real `BloomRoot` client is the only backend.
-
-## Tests
-
-`Bloom.xctestplan` holds two configurations: **Default** (unit and UI tests)
-and **Performance** (launch time and scroll hitches, disabled by default). Tests
-run on a physical device; the project never uses a simulator outside CI.
-
-```bash
-# unit tests
 xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
   -destination 'platform=iOS,id=<DEVICE ID>' -only-testing:BloomTests
 
-# UI tests, mock backend
 xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
   -destination 'platform=iOS,id=<DEVICE ID>' -only-testing:BloomUITests
 ```
+
+CI (`.github/workflows/ci.yml`) runs static checks, then builds Debug and
+strict-concurrency variants and runs `BloomTests` on a simulator when
+`BloomRoot.xcframework` is present. Without the framework the build job is
+skipped.
+
+## Device workflow
+
+```bash
+./Scripts/run_on_iphone.sh              # build, install and launch on the connected iPhone
+./Scripts/run_on_iphone.sh --release    # same, Release configuration
+./Scripts/visual_check.sh screen --run  # screenshot -> build/screen.png
+./Scripts/visual_check.sh anim 4        # 4 s recording -> build/sheet.png
+```
+
+Full setup, permissions and capture details are in
+[`docs/device-workflow.md`](docs/device-workflow.md).
+
+## App modes
+
+The backend is selected at launch in `Bloom/App/AppMode.swift`:
+
+- **dev** — default for Debug builds; talks to the real backend.
+- **mock** — in-memory backend with fake users and chats, Debug-only and opt-in:
+  `-AppMode=mock`, optionally `-MockScenario=empty|error|large`. In this mode
+  *Continue with Face ID* enters the app without credentials. UI and
+  performance tests use this mode.
+- **release** — production; the real `BloomRoot` client is the only backend.
 
 ## Project layout
 
@@ -160,43 +123,55 @@ xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
 Bloom/
   App/          entry point, root view, auth flow, tabs
   Navigation/   Router, routes, app state
-  State/        BloomManager, MessagesStore, audio, API layer, models, mocks
+  State/        BloomManager, MessagesStore, API, BloomRoot, models, mocks, push
   Core/         Theme tokens
   Components/   reusable views
-  Features/     Auth, ChatList, Chat, NewMessage, Profile, Settings, Saved
+  Helpers/      Keychain and iCloud Keychain
+  Extensions/   shared view and type helpers
+  Features/     Auth, ChatList, Chat, NewMessage, Profile, Settings, Saved, Debug
+  Resources/    bundled animation resources
   Assets.xcassets
 BloomTests/             unit tests (Swift Testing)
-BloomUITests/           UI tests (XCTest, run against the mock backend)
+BloomUITests/           UI tests (XCTest, mock backend)
 BloomPerformanceTests/  launch and scroll metrics (device only)
-Scripts/                file size and security checks
+Scripts/                build, device, capture and check scripts
 docs/                   reference notes behind AGENTS.md
 ```
 
-## Security status — read before trusting claims
+## Security notes
 
 - Messages and keys are handled by `BloomRoot`; this repository contains the UI
-  and the local credential handling.
-- Credentials live in the Keychain as device-only items. The one exception is the
-  recovery key for *Continue with iCloud*, which is stored in a separate
-  synchronizable Keychain service (`pw.bloomapp.icloud`) so the account can be
-  restored on another device.
-- Showing the recovery phrase again is gated by `LocalAuthentication` with
-  `deviceOwnerAuthentication` (Face ID, or the device passcode as fallback), and
-  `NSFaceIDUsageDescription` is set. The app itself still opens without a
-  biometric check — do not describe it as Face ID locked.
-- Screens that show the recovery phrase are hidden from the app switcher.
-- A local database written by an older build is rebuilt once on launch instead of
-  trapping the app in a failing state; the database key in the Keychain is kept.
+  and local credential handling.
+- Credentials are stored in the Keychain as device-only items. The recovery key
+  for *Continue with Face ID* is the one exception: it lives in the
+  synchronizable `pw.bloomapp.icloud` service so the account can be restored on
+  another device.
+- Viewing the recovery phrase in Settings is gated by `LocalAuthentication`
+  with `deviceOwnerAuthentication` (Face ID or device passcode). The app itself
+  opens without a biometric check and is not Face ID-locked.
+- Screens showing the recovery phrase or keys call `.hidesSensitiveContent()`,
+  which covers them when the scene is captured or inactive.
+- Logout keeps the local database key by design so the encrypted local database
+  remains readable on the next launch.
 
-## Contributing
+## Current limitations
 
-Read [`AGENTS.md`](AGENTS.md) before changing code: it holds the invariants for
-builds, style, security, scope and git. Deeper notes — performance budgets,
-UIKit/Objective-C policy, commit format — are in
-[`docs/reference.md`](docs/reference.md).
+- `BloomRoot.xcframework` is distributed outside this repository.
+- Message and chat deletion are currently paused; the UI exposes copy, reply
+  and forward.
+- Voice-note recording code is parked and its button is disabled.
+- Local tests and profiling require a physical iPhone; CI uses a simulator for
+  unit tests only.
+
+## Docs and contributing
+
+Read [`AGENTS.md`](AGENTS.md) before changing code. Deeper notes are in
+[`docs/reference.md`](docs/reference.md), with focused guides in
+[`docs/navigation.md`](docs/navigation.md),
+[`docs/animations.md`](docs/animations.md),
+[`docs/security.md`](docs/security.md) and
+[`docs/device-workflow.md`](docs/device-workflow.md).
 
 ## License
 
 Bloom is released under the **GNU GPLv3** license. See [LICENSE](LICENSE).
-You may use, study, share and modify the software as long as derivative work
-stays open source.
