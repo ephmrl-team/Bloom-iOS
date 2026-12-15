@@ -24,16 +24,27 @@ enum BloomRootStorage {
     }
 
     static func databaseKey() throws -> Data {
-        if let stored = KeychainHelper.shared.read(
-            service: keychainService,
-            account: databaseKeyAccount
-        ) {
+        let stored: String?
+        do {
+            stored = try KeychainHelper.shared.readResult(
+                service: keychainService,
+                account: databaseKeyAccount
+            )
+        } catch {
+            throw BloomRootError.databaseKeyUnavailable
+        }
+
+        if let stored {
             guard let data = Data(base64Encoded: stored), data.count == databaseKeyLength else {
                 throw BloomRootError.databaseKeyUnavailable
             }
             return data
         }
 
+        return try generateDatabaseKey()
+    }
+
+    private static func generateDatabaseKey() throws -> Data {
         var bytes = [UInt8](repeating: 0, count: databaseKeyLength)
         let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
         guard status == errSecSuccess else {

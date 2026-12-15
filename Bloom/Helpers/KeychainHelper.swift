@@ -56,6 +56,10 @@ final class KeychainHelper {
     }
 
     func read(service: String, account: String) -> String? {
+        return try? readResult(service: service, account: account)
+    }
+
+    func readResult(service: String, account: String) throws -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -67,11 +71,12 @@ final class KeychainHelper {
         var dataTypeRef: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &dataTypeRef)
 
-        guard status == errSecSuccess else {
-            if status != errSecItemNotFound {
-                Logger.bloom.error("keychain read failed: \(status, privacy: .public)")
-            }
+        if status == errSecItemNotFound {
             return nil
+        }
+        guard status == errSecSuccess else {
+            Logger.bloom.error("keychain read failed: \(status, privacy: .public)")
+            throw KeychainError.status(status)
         }
 
         guard let data = dataTypeRef as? Data else { return nil }

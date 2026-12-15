@@ -64,4 +64,15 @@ struct KeychainTests {
 
         #expect(keychain.read(service: service, account: account) == nil)
     }
+
+    @Test("Distinguishes a missing value from a read failure")
+    func readResult() throws {
+        clear()
+        defer { clear() }
+
+        #expect(try keychain.readResult(service: service, account: account) == nil)
+
+        try keychain.save("value", service: service, account: account)
+        #expect(try keychain.readResult(service: service, account: account) == "value")
+    }
 }
