@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Visual checks on the USB iPhone: screenshot or animation contact sheet, reviewed by a vision model.
+# Visual checks on the USB iPhone: screenshot or animation contact sheet for native image review.
 # Usage: ./Scripts/visual_check.sh screen [--run]
 #        ./Scripts/visual_check.sh anim [seconds]
 #
@@ -42,7 +42,7 @@ case "$MODE" in
         fi
         echo "== Screenshot =="
         "$CAPTURE" --screenshot build/screen.png || die "capture failed (see the permission hints above)"
-        python3 Scripts/ask_vision.py build/screen.png
+        echo "saved build/screen.png"
         ;;
     anim)
         SECONDS_TO_RECORD="${2:-4}"
@@ -54,8 +54,7 @@ case "$MODE" in
         echo "== Building contact sheet =="
         python3 Scripts/anim_sheet.py --video build/capture.mov --out build/sheet.png \
             || die "anim_sheet.py failed"
-        python3 Scripts/ask_vision.py build/sheet.png \
-            "These are frames from an iOS screen recording, labelled with index, timestamp and the gap to the previous frame; red-bordered frames are gaps over 24 ms. Judge smoothness, text jumps or re-wrapping, and UI defects. Name the frame numbers that show a problem."
+        echo "saved build/sheet.png"
         ;;
     *)
         sed -n '2,6p' "$0"

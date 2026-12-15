@@ -31,9 +31,9 @@ stops with a readable message when the phone is unplugged, locked or untrusted.
 ## Visual checks
 
 ```bash
-./Scripts/visual_check.sh screen         # screenshot -> build/screen.png -> vision review
+./Scripts/visual_check.sh screen         # screenshot -> build/screen.png
 ./Scripts/visual_check.sh screen --run   # build/install/launch first, then the same
-./Scripts/visual_check.sh anim 4         # record 4 s -> build/sheet.png -> smoothness review
+./Scripts/visual_check.sh anim 4         # record 4 s -> build/sheet.png
 ```
 
 - `Scripts/DeviceCapture.swift` is a small macOS CLI compiled on demand into `build/device-capture`; it turns on
@@ -43,8 +43,7 @@ stops with a readable message when the phone is unplugged, locked or untrusted.
   `NSCameraUsageDescription`; `--list` prints every visible device with its type and model.
 - `Scripts/anim_sheet.py` turns a recording into a contact sheet with real frame timestamps and flags frames
   longer than 24 ms (dropped frames).
-- `Scripts/ask_vision.py` sends the PNG to a free vision model through OpenRouter; the key is read from
-  `OPENROUTER_API_KEY` or the local OpenCode credential store, never from the repository.
+- Inspect `build/screen.png` or `build/sheet.png` directly with the agent's native vision.
 - Artefacts (`build/screen.png`, `build/sheet.png`, `build/capture.mov`, `build/device-capture`) are all under
   `build/`, which is git-ignored.
 

@@ -66,9 +66,9 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
    Debug build, strict-concurrency build) and fix every failure until it exits 0.
 3. The USB iPhone stays connected for the whole task: after `Bloom/` changes run `./Scripts/run_on_iphone.sh`
    (`BLOOM_LAUNCH_ARGS` for extra launch arguments) and report install and launch; if it drops off, say so.
-4. Changed UI, layout or animation → `./Scripts/visual_check.sh screen` (or `anim 4`), read the `vision` report,
-   fix clear defects. Two iterations at most. If the model returns nothing or capture fails, say so and list
-   exactly what to check on the phone.
+4. Changed UI, layout or animation → `./Scripts/visual_check.sh screen` (or `anim 4`), inspect the image with
+   native vision, fix clear defects. Two iterations at most. If capture fails, say so and list exactly what to
+   check on the phone.
 5. Report changed files, the result of each command, what was not verified, whether `README.md` changed.
 
 **No simulator, ever.** Builds use `-destination 'generic/platform=iOS'`; tests run on the connected phone and
