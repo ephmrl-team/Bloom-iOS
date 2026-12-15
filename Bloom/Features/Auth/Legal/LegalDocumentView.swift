@@ -41,9 +41,10 @@ struct LegalDocumentView: View {
                         .accessibilityIdentifier("legalDocumentCloseButton")
                     }
                 }
-                .topVariableBlur()
+                .topVariableBlur(color: Theme.colors.secondaryBackground)
                 .task { await load() }
         }
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     @ViewBuilder private var content: some View {
@@ -54,6 +55,7 @@ struct LegalDocumentView: View {
                     .padding(.vertical, Theme.spacing.lg)
             }
             .scrollIndicators(.hidden)
+            .scrollEdgeEffectHidden(true, for: .all)
         } else if isFailed {
             VStack(spacing: Theme.spacing.md) {
                 Text("The document could not be loaded.")

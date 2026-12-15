@@ -7,14 +7,16 @@ import SwiftUI
 
 struct SettingsRowView<Trailing: View>: View {
     let title: LocalizedStringKey
-    let icon: String
-    let tint: SettingsTint
+    var icon: String?
+    var tint: SettingsTint = .gray
     var fullColorIcon = false
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(spacing: SettingsLayout.rowIconSpacing) {
-            SettingsIconBadge(icon: icon, tint: tint, fullColorIcon: fullColorIcon)
+            if let icon {
+                SettingsIconBadge(icon: icon, tint: tint, fullColorIcon: fullColorIcon)
+            }
 
             Text(title)
                 .font(.system(size: SettingsLayout.rowFontSize, weight: .medium, design: .rounded))

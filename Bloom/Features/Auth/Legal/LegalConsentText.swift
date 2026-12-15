@@ -23,7 +23,7 @@ struct LegalConsentText: View {
                 LegalDocumentView(document: document)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.hidden)
-                    .presentationBackground(Theme.colors.background)
+                    .presentationBackground(Theme.colors.secondaryBackground)
             }
     }
 

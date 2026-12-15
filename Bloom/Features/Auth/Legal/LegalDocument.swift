@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// A document behind the consent line on the welcome screen.
-enum LegalDocument: String, Identifiable {
+enum LegalDocument: String, Identifiable, Hashable {
     case privacy
     case terms
 
@@ -27,7 +27,7 @@ enum LegalDocument: String, Identifiable {
     var remotePath: String {
         switch self {
         case .privacy:
-            "policy"
+            "privacy"
         case .terms:
             "tos"
         }

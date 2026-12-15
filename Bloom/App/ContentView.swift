@@ -79,6 +79,15 @@ struct ContentView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)
                 .presentationBackground(Theme.colors.secondaryBackground)
+        case let .legalDocument(document):
+            legalDocumentSheet(document)
         }
+    }
+
+    private func legalDocumentSheet(_ document: LegalDocument) -> some View {
+        LegalDocumentView(document: document)
+            .presentationDetents([.large])
+            .presentationDragIndicator(.hidden)
+            .presentationBackground(Theme.colors.secondaryBackground)
     }
 }
