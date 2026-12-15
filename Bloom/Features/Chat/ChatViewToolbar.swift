@@ -45,6 +45,7 @@ struct ChatViewToolbar: ToolbarContent {
                         } label: {
                             Label("Export chat", image: "chat.bubble.badge.arrow")
                         }
+                        .disabled(chatID < 0)
                     } label: {
                         Image("dots.row")
                             .renderingMode(.template)

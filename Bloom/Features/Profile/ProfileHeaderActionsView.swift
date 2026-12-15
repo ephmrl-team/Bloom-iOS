@@ -106,6 +106,8 @@ struct ProfileHeaderActionsView: View {
         )
         .contentShape(.rect)
         .onTapGesture(perform: toggleMute)
+        .opacity(canMute ? 1 : 0.4)
+        .allowsHitTesting(canMute)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text(muteTitle))
     }
