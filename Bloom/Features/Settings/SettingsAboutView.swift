@@ -117,6 +117,10 @@ struct SettingsAboutView: View {
 
             divider
 
+            BloomRootLogExportRow()
+
+            divider
+
             Button(action: openContact) {
                 SettingsRowView(title: "Contact") {
                     HStack(spacing: Theme.spacing.micro) {
@@ -163,4 +167,5 @@ private extension View {
         SettingsAboutView()
     }
     .environment(Router())
+    .environment(BloomManager(backend: MockAPI()))
 }

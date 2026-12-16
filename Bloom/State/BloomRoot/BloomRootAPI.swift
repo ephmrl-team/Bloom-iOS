@@ -28,6 +28,12 @@ final class BloomRootAPI: BloomAPI {
         client.memoryUsage()
     }
 
+    func bloomRootLogURL() -> URL? {
+        let path = client.logFilePath
+        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
     init(client: BloomRootClient) {
         self.client = client
     }

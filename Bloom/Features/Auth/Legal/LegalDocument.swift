@@ -29,7 +29,7 @@ enum LegalDocument: String, Identifiable, Hashable {
         case .privacy:
             "privacy"
         case .terms:
-            "tos"
+            "terms"
         }
     }
 
