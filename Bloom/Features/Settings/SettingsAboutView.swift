@@ -162,10 +162,12 @@ private extension View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        SettingsAboutView()
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            SettingsAboutView()
+        }
+        .environment(Router())
+        .environment(BloomManager(backend: MockAPI()))
     }
-    .environment(Router())
-    .environment(BloomManager(backend: MockAPI()))
-}
+#endif
