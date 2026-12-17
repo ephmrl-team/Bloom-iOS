@@ -6,6 +6,19 @@
 import UIKit
 
 extension ChatMessageCell {
+    func configureReplyViews(metrics: ChatBubbleMetrics, item: MessageItem) {
+        hasQuote = metrics.quoteSize != nil
+        hasThread = metrics.threadText != nil
+        if let preview = item.replyPreview {
+            quoteView.apply(preview: preview, me: item.me)
+        }
+        if let text = metrics.threadText {
+            threadView.apply(text: text, me: item.me)
+        }
+        quoteView.isHidden = !hasQuote
+        threadView.isHidden = !hasThread
+    }
+
     func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {
         let top = state.isAfterDay ? 0 : (isGroupStart ? Theme.spacing.lg : Theme.spacing.micro)
         let quote = metrics.quoteSize

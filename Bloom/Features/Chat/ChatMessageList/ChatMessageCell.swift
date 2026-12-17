@@ -22,6 +22,7 @@ struct ChatCellState {
     let onLongPress: (MessageItem, CGRect) -> Void
     let onStatusTap: (UUID) -> Void
     let onOpenThread: (Int) -> Void
+    let onReplySwipe: (ChatReplySwipeEvent) -> Void
 }
 
 /// One bubble plus the glass status pill in its corner. Frames are precomputed.
@@ -39,8 +40,11 @@ final class ChatMessageCell: UICollectionViewCell {
     var onLongPress: ((MessageItem, CGRect) -> Void)?
     var onStatusTap: ((UUID) -> Void)?
     var onOpenThread: ((Int) -> Void)?
-    private var hasQuote = false
-    private var hasThread = false
+    var onReplySwipe: ((ChatReplySwipeEvent) -> Void)?
+    var isSwiping = false
+    var swipeTranslation: CGFloat = 0
+    var hasQuote = false
+    var hasThread = false
     var isAppearing = false
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
     var allowsBlur = true
@@ -81,6 +85,7 @@ final class ChatMessageCell: UICollectionViewCell {
         press.minimumPressDuration = 0.32
         press.allowableMovement = 14
         bubble.addGestureRecognizer(press)
+        installSwipeGesture()
     }
 
     required init?(coder: NSCoder) {
@@ -107,6 +112,7 @@ final class ChatMessageCell: UICollectionViewCell {
         bubble.transform = .identity
         bubble.alpha = 1
         bubble.isHidden = false
+        cancelSwipe(animated: false)
         cancelTypingMorph()
         blurView.isHidden = true
         blurView.alpha = 1
@@ -115,17 +121,13 @@ final class ChatMessageCell: UICollectionViewCell {
         isEmojiMessage = false
         bubbleFrame = .zero
         resetReplyViews()
-        statusPill.reset()
-        bubble.onTimePillTap = nil
-        statusHost.layer.removeAllAnimations()
-        statusHost.transform = .identity
-        statusHost.isHidden = true
-        showsStatus = false
+        resetStatus()
         item = nil
         renderID = nil
         onLongPress = nil
         onStatusTap = nil
         onOpenThread = nil
+        onReplySwipe = nil
     }
 
     func configure(
@@ -160,6 +162,9 @@ final class ChatMessageCell: UICollectionViewCell {
         if isTypingMorphing, self.item?.renderID != item.renderID {
             cancelTypingMorph()
         }
+        if isSwiping, self.item?.renderID != item.renderID {
+            cancelSwipe(animated: false)
+        }
         statusHost.isHidden = item.isTyping
         self.item = item
         renderID = item.renderID
@@ -170,6 +175,7 @@ final class ChatMessageCell: UICollectionViewCell {
         onLongPress = state.onLongPress
         onStatusTap = state.onStatusTap
         onOpenThread = state.onOpenThread
+        onReplySwipe = state.onReplySwipe
         bubble.onTimePillTap = { [weak self] in
             guard let self, let renderID = self.renderID else { return }
             self.onStatusTap?(renderID)
@@ -186,19 +192,6 @@ final class ChatMessageCell: UICollectionViewCell {
         }
         hasQuote = false
         hasThread = false
-    }
-
-    func configureReplyViews(metrics: ChatBubbleMetrics, item: MessageItem) {
-        hasQuote = metrics.quoteSize != nil
-        hasThread = metrics.threadText != nil
-        if let preview = item.replyPreview {
-            quoteView.apply(preview: preview, me: item.me)
-        }
-        if let text = metrics.threadText {
-            threadView.apply(text: text, me: item.me)
-        }
-        quoteView.isHidden = !hasQuote
-        threadView.isHidden = !hasThread
     }
 
     func setStatusOnTop(_ onTop: Bool) {
@@ -220,6 +213,9 @@ final class ChatMessageCell: UICollectionViewCell {
     }
 
     func setLifted(_ lifted: Bool) {
+        if lifted {
+            cancelSwipe(animated: false)
+        }
         bubble.isHidden = lifted || item?.isTyping == true
         quoteView.isHidden = lifted || !hasQuote
         threadView.isHidden = lifted || !hasThread

@@ -22,4 +22,10 @@ enum ChatMenuHaptics {
     static func action() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
+
+    static func replyThreshold() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.prepare()
+        generator.impactOccurred(intensity: 0.9)
+    }
 }

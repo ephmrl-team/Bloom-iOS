@@ -10,6 +10,7 @@ extension ChatMessageCell {
         guard let item, !item.isTyping else { return }
         switch gesture.state {
         case .began:
+            cancelSwipe(animated: false)
             UIView.animate(withDuration: 0.12) {
                 self.bubble.alpha = 0.55
             }

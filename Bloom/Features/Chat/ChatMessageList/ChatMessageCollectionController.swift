@@ -47,6 +47,8 @@ final class ChatMessageCollectionController: UIViewController {
     var stickyTitle: String?
     var stickyDayID: MessageRow.RowID?
     var occludedDayID: MessageRow.RowID?
+    let replySwipeIndicator = ChatReplyIndicatorView()
+    var replySwipeTriggered = false
     private var isLoadingOlder = false
     var topInset: CGFloat = 0
     private var composerHeight: CGFloat = 0
@@ -135,6 +137,7 @@ final class ChatMessageCollectionController: UIViewController {
         isStickyVisible = false
         stickyDay.hide(animated: false)
         updateInlineDayOcclusion(animated: false)
+        cancelReplySwipe()
     }
 
     override func viewDidLayoutSubviews() {
@@ -171,6 +174,7 @@ final class ChatMessageCollectionController: UIViewController {
 
     func presentMenu(item: MessageItem, anchor: CGRect) {
         guard anchor.width > 0, anchor.height > 0 else { return }
+        cancelReplySwipe()
         flight.cancel()
         // The menu bubble must wrap exactly like the row, so its size comes from the same metrics.
         let metrics = ChatBubbleLayout.metrics(for: item, width: collectionView.bounds.width)

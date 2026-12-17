@@ -97,6 +97,9 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             },
             onOpenThread: { [weak self] id in
                 self?.onOpenThread?(id)
+            },
+            onReplySwipe: { [weak self] event in
+                self?.handleReplySwipe(event)
             }
         )
     }
@@ -140,6 +143,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        cancelReplySwipe()
         flight.cancel()
         keyboard?.dismiss()
     }

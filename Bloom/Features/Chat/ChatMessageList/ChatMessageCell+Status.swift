@@ -12,6 +12,15 @@ private struct ChatStatusGeometry {
 }
 
 extension ChatMessageCell {
+    func resetStatus() {
+        statusPill.reset()
+        bubble.onTimePillTap = nil
+        statusHost.layer.removeAllAnimations()
+        statusHost.transform = .identity
+        statusHost.isHidden = true
+        showsStatus = false
+    }
+
     func applyStatus(item: MessageItem, metrics: ChatBubbleMetrics, state: ChatCellState) {
         let isSeen = item.id > 0 && (item.seenAt != nil || item.id <= state.seenID)
         // The newest own message keeps the pill; while it is unread, the newest read one keeps its too.
