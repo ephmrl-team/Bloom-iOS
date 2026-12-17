@@ -56,8 +56,13 @@ struct ProfileEditView: View {
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(id: user.id, name: avatarName, seed: user.username)
-                .ignoresSafeArea()
+            ProfileBackgroundView(
+                id: user.id,
+                name: avatarName,
+                seed: user.username,
+                scrollState: scrollState
+            )
+            .ignoresSafeArea()
 
             form
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

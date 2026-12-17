@@ -11,8 +11,11 @@ import UIKit
 @Observable
 @MainActor
 final class ProfileScrollState {
+    static let toolbarBlurAnimation: Animation = .easeOut(duration: 0.2)
+
     private(set) var avatarRestMidY: CGFloat?
     private(set) var nameRestMidY: CGFloat?
+    private(set) var isToolbarBlurVisible = false
     var scrollOffset: CGFloat = 0
     var statusBarInset: CGFloat = ProfileScrollState.windowTopInset
     @ObservationIgnored private var scrollContentMinY: CGFloat?
@@ -20,6 +23,7 @@ final class ProfileScrollState {
 
     init() {
         statusBarInset = Self.windowTopInset
+        refreshToolbarBlurVisibility()
     }
 
     /// The window's status bar inset: 47 pt on a notch, 59 pt or more with a Dynamic Island.
@@ -95,6 +99,7 @@ final class ProfileScrollState {
     func updateStatusBarInset(_ value: CGFloat) {
         guard value > 0 else { return }
         statusBarInset = value
+        refreshToolbarBlurVisibility()
     }
 
     func reportScrollContentTopY(_ value: CGFloat) {
@@ -107,6 +112,7 @@ final class ProfileScrollState {
         guard value.isFinite else { return }
         scrollOffset = value
         refreshRestContentTop()
+        refreshToolbarBlurVisibility()
     }
 
     /// The content probe also reports during the navigation push and while scrolling; only trust
@@ -123,10 +129,18 @@ final class ProfileScrollState {
     func reportAvatarMidY(_ value: CGFloat) {
         guard value > 0, abs(scrollOffset) < 1, avatarRestMidY != value else { return }
         avatarRestMidY = value
+        refreshToolbarBlurVisibility()
     }
 
     func reportNameMidY(_ value: CGFloat) {
         guard value > 0, abs(scrollOffset) < 1, nameRestMidY != value else { return }
         nameRestMidY = value
+    }
+
+    private func refreshToolbarBlurVisibility() {
+        let visible = mergeProgress >= 1
+        if visible != isToolbarBlurVisible {
+            isToolbarBlurVisible = visible
+        }
     }
 }

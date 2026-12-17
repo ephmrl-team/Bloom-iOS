@@ -42,8 +42,13 @@ struct ProfileView: View {
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(id: userID, name: avatarName, seed: avatarSeed)
-                .ignoresSafeArea()
+            ProfileBackgroundView(
+                id: userID,
+                name: avatarName,
+                seed: avatarSeed,
+                scrollState: scrollState
+            )
+            .ignoresSafeArea()
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

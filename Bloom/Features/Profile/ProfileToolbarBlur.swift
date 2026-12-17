@@ -11,14 +11,14 @@ struct ProfileToolbarBlur: View {
     let scrollState: ProfileScrollState
 
     private var isVisible: Bool {
-        scrollState.mergeProgress >= 1
+        scrollState.isToolbarBlurVisible
     }
 
     var body: some View {
         TopVariableBlurLayer(color: Theme.colors.profileBackground)
             .allowsHitTesting(false)
             .opacity(isVisible ? 1 : 0)
-            .animation(.easeOut(duration: 0.2), value: isVisible)
+            .animation(ProfileScrollState.toolbarBlurAnimation, value: isVisible)
     }
 }
 

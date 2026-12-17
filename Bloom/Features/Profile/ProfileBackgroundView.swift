@@ -15,6 +15,7 @@ struct ProfileBackgroundView: View {
     let id: String
     let name: String
     let seed: String
+    let scrollState: ProfileScrollState
 
     @State private var blurredImage: UIImage?
 
@@ -29,10 +30,11 @@ struct ProfileBackgroundView: View {
     /// A quarter of a 3x Retina screen: crisp enough for a uniform 18 pt blur, ~55x cheaper to blur.
     private static let sourceSize = CGSize(width: 180, height: 180)
 
-    init(id: String, name: String, seed: String) {
+    init(id: String, name: String, seed: String, scrollState: ProfileScrollState) {
         self.id = id
         self.name = name
         self.seed = seed
+        self.scrollState = scrollState
         _blurredImage = State(
             initialValue: Self.cache.object(
                 forKey: Self.cacheKey(id: id, name: name, seed: seed) as NSString
@@ -52,11 +54,17 @@ struct ProfileBackgroundView: View {
             .overlay {
                 LinearGradient(
                     colors: [
-                        Theme.colors.profileBackground.opacity(0.7),
+                        Theme.colors.profileBackground.opacity(
+                            scrollState.isToolbarBlurVisible ? 1 : 0.6
+                        ),
                         Theme.colors.profileBackground,
                     ],
                     startPoint: .top,
                     endPoint: .bottom
+                )
+                .animation(
+                    ProfileScrollState.toolbarBlurAnimation,
+                    value: scrollState.isToolbarBlurVisible
                 )
             }
             .clipped()
