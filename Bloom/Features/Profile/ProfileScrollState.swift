@@ -75,8 +75,10 @@ final class ProfileScrollState {
     }
 
     /// One to one with the scroll, the same as the React Native app: the ball is pinned to the content.
+    /// Negative overscroll keeps moving it with the bounce, positive scroll stops it at the cutout.
     var avatarCenterY: CGFloat {
-        max((avatarRestMidY ?? islandCenterY) - avatarTravel * mergeProgress, islandCenterY)
+        let rest = avatarRestMidY ?? islandCenterY
+        return rest - min(scrollOffset, avatarTravel)
     }
 
     /// The toolbar title's centre line, where the flying name lands and the avatar's top edge rests.

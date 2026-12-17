@@ -43,7 +43,7 @@ struct ProfileGooeyView: View {
             EquatableView(content: ProfileGooeyAvatar(id: avatarID, name: avatarName, size: avatarSize))
                 .compositingGroup()
                 .blur(radius: imageBlur)
-                .opacity(1 - 0.5 * Double(mergeProgress))
+                .opacity(1 - 0.5 * Double(easedProgress))
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("profileAvatar")
                 .position(avatarCenter)
@@ -54,13 +54,21 @@ struct ProfileGooeyView: View {
         .mask(silhouette)
     }
 
+    private var easedProgress: CGFloat {
+        let progress = mergeProgress
+        return progress * progress * (3 - 2 * progress)
+    }
+
     /// The bridge stays black at the cutout and dissolves into the blurred avatar over the neck.
     private var neckFade: some View {
         let islandBottom = islandCenter.y + islandSize.height / 2
-        let fadeHeight = max(islandSize.height * 0.3, 1)
+        let fadeHeight = max(islandSize.height * 0.55, 1)
         return LinearGradient(
             stops: [
                 .init(color: Theme.colors.black, location: 0),
+                .init(color: Theme.colors.black.opacity(0.88), location: 0.22),
+                .init(color: Theme.colors.black.opacity(0.55), location: 0.5),
+                .init(color: Theme.colors.black.opacity(0.18), location: 0.78),
                 .init(color: .clear, location: 1),
             ],
             startPoint: UnitPoint(x: 0.5, y: islandBottom / max(frame.height, 1)),

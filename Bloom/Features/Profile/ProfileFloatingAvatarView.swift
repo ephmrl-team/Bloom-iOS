@@ -29,7 +29,7 @@ struct ProfileFloatingAvatarView: View {
                     avatarSize: avatarSize,
                     avatarID: avatarID,
                     avatarName: avatarName,
-                    imageBlur: 16 * scrollState.mergeProgress,
+                    imageBlur: 12 * scrollState.mergeProgress,
                     islandCenter: islandCenter,
                     islandSize: scrollState.gooeyIslandSize,
                     mergeProgress: scrollState.mergeProgress
