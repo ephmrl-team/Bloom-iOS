@@ -110,7 +110,11 @@ struct ChatView: View {
                 keyboard.resetContextMenuLock()
                 contextMenu.dismissImmediately()
                 thread.close()
-                Task { await bloomManager.closeChat(id: chatID) }
+                Task {
+                    // A replacement chat view may have taken over the same chat before this task runs.
+                    guard bloomManager.activeMessagesStore?.chatID != chatID else { return }
+                    await bloomManager.closeChat(id: chatID)
+                }
             }
             .onChange(of: store?.chatID) { _, chatID in
                 guard let chatID, chatID > 0 else { return }

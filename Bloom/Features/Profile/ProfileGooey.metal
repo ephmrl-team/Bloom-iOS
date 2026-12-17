@@ -14,8 +14,8 @@ static float profileRoundedBox(float2 p, float2 halfSize, float radius) {
     return min(max(d.x, d.y), 0.0f) + length(max(d, 0.0f)) - radius;
 }
 
-/// The black drop: the cutout and the ball merged into one silhouette, minus the rectangular cutout.
-/// The bridge is the smooth minimum of the two, so the neck stays a liquid connection.
+/// The black drop: the ball and the cutout merged into one silhouette, with the cutout removed.
+/// Only the liquid neck below the cutout is painted, so no black shelf shows above the avatar.
 [[ stitchable ]] half4 profileGooey(
     float2 position,
     half4 color,
@@ -26,12 +26,20 @@ static float profileRoundedBox(float2 p, float2 halfSize, float radius) {
     float gooeyness,
     float edgeSoftness
 ) {
-    /// The cutout and the black rectangle share the same center and size, so changing the mask
-    /// changes the rectangle too.
     float dAvatar = length(position - avatarCenter) - avatarRadius;
     float dIsland = profileRoundedBox(position - islandCenter, islandHalfSize, 0.0f);
-    float merged = profileSmoothMin(dAvatar, dIsland, gooeyness);
-    float alpha = 1.0f - smoothstep(-edgeSoftness, edgeSoftness, merged);
 
-    return half4(0.0h, 0.0h, 0.0h, half(clamp(alpha, 0.0f, 1.0f)));
+    /// Keep the ball from covering the cutout while it flies in.
+    float clipPlane = islandCenter.y + 6.0f - position.y;
+    float dAvatarClipped = max(dAvatar, clipPlane);
+    float merged = profileSmoothMin(dAvatarClipped, dIsland, gooeyness);
+    float alphaMerged = 1.0f - smoothstep(-edgeSoftness, edgeSoftness, merged);
+
+    /// Subtract the cutout itself so the drop is only the bridge below it.
+    float2 cutoutHalfSize = islandHalfSize + float2(6.0f, 0.0f);
+    float dIslandCutout = profileRoundedBox(position - islandCenter, cutoutHalfSize, 0.0f);
+    float alphaIslandCutout = 1.0f - smoothstep(-edgeSoftness, edgeSoftness, dIslandCutout);
+
+    float alpha = clamp(alphaMerged - alphaIslandCutout, 0.0f, 1.0f);
+    return half4(0.0h, 0.0h, 0.0h, half(alpha));
 }

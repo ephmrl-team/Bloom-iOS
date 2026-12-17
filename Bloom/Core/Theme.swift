@@ -57,8 +57,6 @@ enum Theme {
     /// The profile header: the avatar and how far it slides under the navigation bar.
     enum profileHeader {
         static let avatarSize: CGFloat = 120
-        /// The avatar slides this far under the navigation bar at rest.
-        static let avatarOverlap: CGFloat = 30
         static let actionSize: CGFloat = 52
         static let actionIconSize: CGFloat = 32
         /// The collapsed cutout, 1:1 with the React Native app: 95 pt wide, a plain rectangle,

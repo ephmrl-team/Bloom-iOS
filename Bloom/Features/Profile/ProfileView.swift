@@ -119,11 +119,15 @@ extension ProfileView {
                 }
                 .fontDesign(.rounded)
                 .padding(.horizontal, Theme.spacing.lg)
-                .padding(.top, -Theme.profileHeader.avatarOverlap)
                 .padding(.bottom, Theme.spacing.xxxl)
             }
             .scrollIndicators(.hidden)
             .scrollEdgeEffectHidden(true, for: .all)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top
+            } action: { _, offset in
+                scrollState.reportScrollOffset(offset)
+            }
             .navigationDestination(isPresented: $isEditingProfile) {
                 ProfileEditView(user: user)
             }

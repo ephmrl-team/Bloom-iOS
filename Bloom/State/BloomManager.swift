@@ -40,6 +40,10 @@ final class BloomManager {
         backend.bloomRootMemory
     }
 
+    func bloomRootLogURL() -> URL? {
+        backend.bloomRootLogURL()
+    }
+
     func freeMemory() {
         backend.freeMemory()
     }

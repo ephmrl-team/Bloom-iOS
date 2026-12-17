@@ -15,6 +15,7 @@ protocol BloomAPI: AnyObject {
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)? { get set }
     var isConnected: Bool { get }
     var bloomRootMemory: BloomRootMemory { get }
+    func bloomRootLogURL() -> URL?
 
     func initialize() async throws
     func restoreSession() async throws -> Data?
@@ -63,5 +64,9 @@ protocol BloomAPI: AnyObject {
 extension BloomAPI {
     var bloomRootMemory: BloomRootMemory {
         .zero
+    }
+
+    func bloomRootLogURL() -> URL? {
+        nil
     }
 }

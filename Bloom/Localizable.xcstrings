@@ -4186,6 +4186,38 @@
         }
       }
     },
+    "Download Bloom Root Log" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Bloom Root Log"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать Bloom Root Log"
+          }
+        }
+      }
+    },
+    "Bloom Root log is unavailable." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloom Root log is unavailable."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лог Bloom Root недоступен."
+          }
+        }
+      }
+    },
     "By continuing, you agree to our [Privacy Policy](bloom://privacy) & [Terms of Use](bloom://terms)" : {
       "localizations" : {
         "en" : {

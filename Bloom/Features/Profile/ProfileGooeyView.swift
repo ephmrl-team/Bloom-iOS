@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// The avatar melts into the cutout: the shader draws a black drop, and the blurred avatar fills it,
-/// fading into the black edge so the drop keeps its colour and the neck instead of turning orange.
+/// The avatar melts into the cutout: the shader draws a black drop, and the full-size avatar is
+/// clipped to the shrinking ball, so the face is cropped rather than squashed into the drop.
 struct ProfileGooeyView: View {
     let frame: CGSize
     let avatarCenter: CGPoint
@@ -42,66 +42,18 @@ struct ProfileGooeyView: View {
 
             AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
                 .frame(width: avatarSize, height: avatarSize)
-                .overlay { topFade }
-                .mask(avatarFade)
-                .scaleEffect(imageScale)
                 .blur(radius: imageBlur)
                 .opacity(1 - 0.5 * Double(mergeProgress))
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("profileAvatar")
+                .mask {
+                    Circle()
+                        .frame(width: avatarRadius * 2, height: avatarRadius * 2)
+                }
                 .position(avatarCenter)
                 .mask(silhouette)
         }
         .frame(width: frame.width, height: frame.height)
-        .mask(topClip)
-    }
-
-    /// Cuts the black rectangle and everything above it, so the drop flies into nowhere.
-    /// The 2 pt fade keeps the cut edge from showing as a line.
-    private var topClip: some View {
-        let height = max(frame.height, 1)
-        let clip = (islandCenter.y + islandSize.height / 2) / height
-        let fade = 2 / height
-        return LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .clear, location: max(0, clip - fade)),
-                .init(color: .black, location: min(1, clip)),
-                .init(color: .black, location: 1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-    }
-
-    private var imageScale: CGFloat {
-        avatarRadius / (avatarSize / 2)
-    }
-
-    /// The avatar fills the drop, then its outer edge fades into the black silhouette as it melts.
-    private var avatarFade: some View {
-        RadialGradient(
-            stops: [
-                .init(color: .black, location: 0),
-                .init(color: .black, location: 1 - 0.4 * mergeProgress),
-                .init(color: .clear, location: 1),
-            ],
-            center: .center,
-            startRadius: 0,
-            endRadius: avatarSize / 2
-        )
-    }
-
-    /// The top of the avatar darkens into the bridge instead of meeting it with a hard colour edge.
-    private var topFade: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .black.opacity(0.8 * Double(mergeProgress)), location: 0),
-                .init(color: .clear, location: 0.4),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
     }
 
     private var silhouette: some View {

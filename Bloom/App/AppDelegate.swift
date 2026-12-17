@@ -41,18 +41,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
-
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let userInfo = response.notification.request.content.userInfo
-        let chatID = Self.chatID(from: userInfo)
+        let chatID = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+            ? Self.chatID(from: userInfo)
+            : nil
 
-        await MainActor.run {
-            if let chatID {
-                PushNotificationCoordinator.shared.setPendingChatID(chatID)
+        // UIKit updates its state-restoration archive right after the notification callback.
+        // Starting navigation inside the callback asserts there, so defer it to the main queue.
+        if let chatID {
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    PushNotificationCoordinator.shared.setPendingChatID(chatID)
+                }
             }
         }
+        completionHandler()
     }
 
     private func registerIfAuthorized() {

@@ -12,6 +12,7 @@ import UIKit
 import UserNotifications
 
 struct ContentView: View {
+    @Environment(BloomManager.self) private var bloomManager
     @State private var router = Router()
 
     var body: some View {
@@ -26,8 +27,10 @@ struct ContentView: View {
                 router.pushPendingRouteIfNeeded()
             }
             .task {
-                openPendingChat()
                 await requestPushAuthorization()
+            }
+            .task {
+                openPendingChat()
 
                 for await _ in NotificationCenter.default.notifications(named: .openChatFromPush) {
                     openPendingChat()
@@ -37,6 +40,12 @@ struct ContentView: View {
 
     private func openPendingChat() {
         guard let chatID = PushNotificationCoordinator.shared.consumePendingChatID() else { return }
+        // A push for the chat already on screen must not reset its navigation path: tearing the
+        // screen down closes the backend chat subscription after the new one has opened.
+        if bloomManager.activeMessagesStore?.chatID == chatID, router.presentedSheet == nil {
+            router.selectedTab = .chats
+            return
+        }
         router.openChatFromPush(id: chatID)
     }
 

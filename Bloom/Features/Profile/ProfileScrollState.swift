@@ -12,8 +12,8 @@ import UIKit
 @MainActor
 final class ProfileScrollState {
     var avatarMidY: CGFloat?
-    var restMidY: CGFloat?
-    var nameRestMidY: CGFloat?
+    var nameMidY: CGFloat?
+    var scrollOffset: CGFloat = 0
     var statusBarInset: CGFloat = 47
 
     /// The window's status bar inset: 47 pt on a notch, 59 pt or more with a Dynamic Island.
@@ -42,18 +42,17 @@ final class ProfileScrollState {
         hasIsland ? islandHeight / 2 + statusBarInset / 4 : islandHeight / 2
     }
 
-    /// The gooey cutout is a little narrower and taller than the hardware island so the melt reads cleanly.
+    /// The hardware cutout. The shader subtracts it from the drop, so matching it exactly keeps the
+    /// drop attached to the island instead of leaving a gap below it.
     var gooeyIslandSize: CGSize {
-        hasIsland
-            ? CGSize(width: cutoutWidth - 10, height: islandHeight + 7.5)
-            : CGSize(width: cutoutWidth, height: islandHeight + 9)
+        CGSize(width: cutoutWidth, height: islandHeight)
     }
 
-    /// The avatar slot's centre while the screen is at the top. It is captured once at rest: the slot
-    /// does not change its own layout while scrolling, so a per-frame measurement would freeze the
-    /// avatar in place while the content moves under it.
+    /// The avatar slot's centre at rest. The slot moves with the scroll content, so its current
+    /// position plus the offset is the same value at every scroll position and cannot be captured
+    /// too early during the zoom transition.
     var avatarRestMidY: CGFloat {
-        restMidY ?? 0
+        (avatarMidY ?? 0) + scrollOffset
     }
 
     /// How far the avatar flies before it sits inside the cutout.
@@ -67,10 +66,12 @@ final class ProfileScrollState {
                 return forced
             }
         #endif
-        // The slot sits in the scroll content, so its own travel is the scroll offset and needs no
-        // baseline from a scroll event, which used to land before the content insets had settled.
-        let rest = avatarRestMidY
-        return min(max((rest - (avatarMidY ?? rest)) / avatarTravel, 0), 1)
+        return min(max(scrollOffset / avatarTravel, 0), 1)
+    }
+
+    /// The name's centre at rest, derived the same way as the avatar's.
+    var nameRestMidY: CGFloat? {
+        nameMidY.map { $0 + scrollOffset }
     }
 
     /// The ball shrinks faster than it travels and ends below the cutout's height.
@@ -94,16 +95,18 @@ final class ProfileScrollState {
         statusBarInset = value
     }
 
+    func reportScrollOffset(_ value: CGFloat) {
+        guard value.isFinite else { return }
+        scrollOffset = value
+    }
+
     func reportAvatarMidY(_ value: CGFloat) {
         guard value > 0 else { return }
         avatarMidY = value
-        if restMidY == nil {
-            restMidY = value
-        }
     }
 
     func reportNameMidY(_ value: CGFloat) {
-        guard nameRestMidY == nil, value > 0 else { return }
-        nameRestMidY = value
+        guard value > 0 else { return }
+        nameMidY = value
     }
 }
