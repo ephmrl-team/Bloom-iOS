@@ -31,6 +31,28 @@ struct VariableBlurView: View {
     }
 }
 
+struct TopVariableBlurLayer: View {
+    let color: Color
+    /// Height of extra tint painted behind the blur, for the gap a top bounce opens.
+    var fill: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .top) {
+                if fill > 0 {
+                    color
+                        .frame(height: fill)
+                        .ignoresSafeArea(edges: .top)
+                }
+                VariableBlurView(
+                    height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
+                    color: color
+                )
+            }
+        }
+    }
+}
+
 struct TopVariableBlurModifier: ViewModifier, Animatable {
     var color: Color = Theme.colors.background
     /// Height of extra tint painted behind the blur, for the gap a top bounce opens.
@@ -53,19 +75,7 @@ struct TopVariableBlurModifier: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .top) {
-                        if fill > 0 {
-                            resolvedColor
-                                .frame(height: fill)
-                                .ignoresSafeArea(edges: .top)
-                        }
-                        VariableBlurView(
-                            height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
-                            color: resolvedColor
-                        )
-                    }
-                }
+                TopVariableBlurLayer(color: resolvedColor, fill: fill)
             }
     }
 }

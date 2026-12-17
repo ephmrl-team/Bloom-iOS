@@ -5,8 +5,7 @@
 
 import SwiftUI
 
-/// The profile's own top blur: no dimming tint, but the same radius and overlap as the shared
-/// header blur so the merged avatar and name sit on a softer edge than a standard header.
+/// The profile's own top blur: the shared header blur layer, tinted with the profile backdrop color.
 /// It reads the merge progress itself, so the screen's body never invalidates while scrolling.
 struct ProfileToolbarBlur: View {
     let scrollState: ProfileScrollState
@@ -16,14 +15,10 @@ struct ProfileToolbarBlur: View {
     }
 
     var body: some View {
-        VariableBlurView(
-            height: scrollState.statusBarInset + VariableBlurView.overlap,
-            color: nil,
-            dimming: false
-        )
-        .allowsHitTesting(false)
-        .opacity(isVisible ? 1 : 0)
-        .animation(.easeOut(duration: 0.2), value: isVisible)
+        TopVariableBlurLayer(color: Theme.colors.profileBackground)
+            .allowsHitTesting(false)
+            .opacity(isVisible ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: isVisible)
     }
 }
 
