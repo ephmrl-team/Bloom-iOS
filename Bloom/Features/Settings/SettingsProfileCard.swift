@@ -8,7 +8,7 @@ import BlurUIKit
 import SwiftUI
 import UIKit
 
-/// The 16:9 profile header. Without a photo the card is the generated avatar gradient; with one,
+/// The 16:9 profile header. Without a photo the card is the generated blob avatar; with one,
 /// the photo fills the card and its own accent color dims the variable blur under the user data.
 struct SettingsProfileCard: View {
     let user: User
@@ -23,9 +23,9 @@ struct SettingsProfileCard: View {
         nil
     }
 
-    /// The photo's own accent; the generated gradient accent until the photo has been sampled.
+    /// The photo's own accent; neutral dimming until the photo has been sampled.
     private var accent: Color {
-        photoAccent ?? avatarGradient(for: user.id).first ?? Theme.colors.primary
+        photoAccent ?? Theme.colors.black
     }
 
     private var shape: RoundedRectangle {
@@ -50,13 +50,7 @@ struct SettingsProfileCard: View {
     private var content: some View {
         ZStack(alignment: .bottomLeading) {
             background
-
-            if image == nil {
-                avatarInitials
-            } else {
-                photoDimming
-            }
-
+            photoDimming
             footer
         }
     }
@@ -68,27 +62,15 @@ struct SettingsProfileCard: View {
                 AvatarView(size: .xxxxl, square: true, image: image, id: user.id, name: name, fills: true)
             }
         } else {
-            LinearGradient(
-                colors: avatarGradient(for: user.id),
-                startPoint: .bottom,
-                endPoint: .top
+            AvatarView(
+                size: .xxxxl,
+                square: true,
+                id: user.id,
+                name: name,
+                seed: user.username,
+                fills: true
             )
         }
-    }
-
-    private var avatarInitials: some View {
-        Text(initials(from: name))
-            .font(
-                .system(
-                    size: SettingsLayout.profileInitialsFontSize,
-                    weight: .bold,
-                    design: .rounded
-                )
-            )
-            .foregroundStyle(Theme.colors.white.opacity(SettingsLayout.profileInitialsOpacity))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     private var photoDimming: some View {
@@ -104,7 +86,14 @@ struct SettingsProfileCard: View {
 
     private var footer: some View {
         HStack(spacing: SettingsLayout.profileAvatarSpacing) {
-            AvatarView(size: .mdLarge, image: image, id: user.id, name: name)
+            AvatarView(
+                size: .mdLarge,
+                image: image,
+                id: user.id,
+                name: name,
+                seed: user.username,
+                animated: true
+            )
 
             userLabel
 

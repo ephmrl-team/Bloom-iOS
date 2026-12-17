@@ -23,6 +23,10 @@ struct ChatPreviewView: View {
         chat.recipient?.id ?? String(chat.id)
     }
 
+    private var avatarSeed: String {
+        chat.recipient?.username ?? String(chat.id)
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             ScrollView {
@@ -68,7 +72,7 @@ struct ChatPreviewView: View {
             VariableBlurView(height: 76, color: Theme.colors.background)
 
             HStack(spacing: Theme.spacing.md) {
-                AvatarView(size: .md, id: avatarID, name: name)
+                AvatarView(size: .md, id: avatarID, name: name, seed: avatarSeed)
 
                 VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                     Text(name)

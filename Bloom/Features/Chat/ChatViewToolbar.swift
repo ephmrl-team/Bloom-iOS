@@ -79,6 +79,10 @@ struct ChatViewToolbarUser: View {
         chat?.recipient?.id ?? String(chat?.id ?? 0)
     }
 
+    private var avatarSeed: String {
+        chat?.recipient?.username ?? ""
+    }
+
     var body: some View {
         Button {
             keyboard.dismiss()
@@ -98,7 +102,9 @@ struct ChatViewToolbarUser: View {
             AvatarView(
                 size: .md,
                 id: avatarID,
-                name: name
+                name: name,
+                seed: avatarSeed,
+                animated: true
             )
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 onAvatarFrame(frame)

@@ -71,7 +71,8 @@ struct ChatsListRowView: View {
             AvatarView(
                 size: .lg,
                 id: chat.recipient?.id ?? String(chat.id),
-                name: recipientName
+                name: recipientName,
+                seed: chat.recipient?.username ?? String(chat.id)
             )
             .padding(.trailing, Theme.spacing.lg)
             .padding(.vertical, Theme.spacing.md)

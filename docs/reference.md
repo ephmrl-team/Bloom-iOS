@@ -12,8 +12,8 @@ exists so the rules loaded in every session stay short.
 - Debug builds with `-Onone`; Release uses whole-module optimization. The shared scheme's Run action uses
   Debug, so `#if DEBUG` code executes on a normal run; Profile and Archive use Release.
 - Dependencies: `Bip39.swift`, `UncommonCrypto.swift`, `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`,
-  `swift-collections` (`Deque`), and the binary `BloomRoot.xcframework` (not in the repository, must be placed
-  in the repo root to build).
+  `Blobs`, `swift-collections` (`Deque`), and the binary `BloomRoot.xcframework` (not in the repository, must be
+  placed in the repo root to build).
 - `Bloom.xctestplan` holds two configurations: **Default** (unit + UI tests) and **Performance**
   (launch and scroll metrics, disabled by default).
 

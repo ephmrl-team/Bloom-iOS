@@ -11,6 +11,7 @@ struct ProfileFloatingAvatarView: View {
     let scrollState: ProfileScrollState
     let avatarID: String
     let avatarName: String
+    let avatarSeed: String
 
     var body: some View {
         if scrollState.avatarRestMidY != nil, scrollState.mergeProgress < 1 {
@@ -29,6 +30,7 @@ struct ProfileFloatingAvatarView: View {
                     avatarSize: avatarSize,
                     avatarID: avatarID,
                     avatarName: avatarName,
+                    avatarSeed: avatarSeed,
                     imageBlur: 12 * scrollState.mergeProgress,
                     islandCenter: islandCenter,
                     islandSize: scrollState.gooeyIslandSize,

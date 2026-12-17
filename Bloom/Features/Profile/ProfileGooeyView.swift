@@ -14,6 +14,7 @@ struct ProfileGooeyView: View {
     let avatarSize: CGFloat
     let avatarID: String
     let avatarName: String
+    let avatarSeed: String
     let imageBlur: CGFloat
     let islandCenter: CGPoint
     let islandSize: CGSize
@@ -23,12 +24,19 @@ struct ProfileGooeyView: View {
         if mergeProgress <= 0 {
             // Nothing to melt yet: skip the Metal shader and draw the plain avatar.
             ZStack {
-                AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
-                    .frame(width: avatarSize, height: avatarSize)
-                    .clipShape(Circle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityIdentifier("profileAvatar")
-                    .position(avatarCenter)
+                AvatarView(
+                    size: .xxl,
+                    id: avatarID,
+                    name: avatarName,
+                    seed: avatarSeed,
+                    animated: true,
+                    fills: true
+                )
+                .frame(width: avatarSize, height: avatarSize)
+                .clipShape(Circle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityIdentifier("profileAvatar")
+                .position(avatarCenter)
             }
             .frame(width: frame.width, height: frame.height)
         } else {
@@ -40,13 +48,20 @@ struct ProfileGooeyView: View {
         ZStack {
             Theme.colors.black
 
-            EquatableView(content: ProfileGooeyAvatar(id: avatarID, name: avatarName, size: avatarSize))
-                .compositingGroup()
-                .blur(radius: imageBlur)
-                .opacity(1 - 0.5 * Double(easedProgress))
-                .accessibilityElement(children: .ignore)
-                .accessibilityIdentifier("profileAvatar")
-                .position(avatarCenter)
+            EquatableView(
+                content: ProfileGooeyAvatar(
+                    id: avatarID,
+                    name: avatarName,
+                    seed: avatarSeed,
+                    size: avatarSize
+                )
+            )
+            .compositingGroup()
+            .blur(radius: imageBlur)
+            .opacity(1 - 0.5 * Double(easedProgress))
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("profileAvatar")
+            .position(avatarCenter)
 
             neckFade
         }
@@ -99,10 +114,11 @@ struct ProfileGooeyView: View {
 private struct ProfileGooeyAvatar: View, Equatable {
     let id: String
     let name: String
+    let seed: String
     let size: CGFloat
 
     var body: some View {
-        AvatarView(size: .xxl, id: id, name: name, fills: true)
+        AvatarView(size: .xxl, id: id, name: name, seed: seed, fills: true)
             .frame(width: size, height: size)
     }
 }

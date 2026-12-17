@@ -14,6 +14,7 @@
 		DBBEC4D3302CED1C009523BE /* BlurUIKit in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D2302CED1C009523BE /* BlurUIKit */; };
 		A1000001302F1C0000000001 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = A1000002302F1C0000000002 /* Lottie */; };
 		DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4E4302CF133009523BE /* DequeModule */; };
+		B10B0001302F000000000001 /* Blobs in Frameworks */ = {isa = PBXBuildFile; productRef = B10B0002302F000000000002 /* Blobs */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -128,6 +129,7 @@
 				DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */,
 				5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */,
 				5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */,
+				B10B0001302F000000000001 /* Blobs in Frameworks */,
 				A1000001302F1C0000000001 /* Lottie in Frameworks */,
 				B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */,
 			);
@@ -248,6 +250,7 @@
 				DBBEC4E4302CF133009523BE /* DequeModule */,
 				5E9B9A8F302F91DA00C4CD91 /* Bip39 */,
 				5E9B9AA2302F91DA00C4CD91 /* SkulletX */,
+				B10B0002302F000000000002 /* Blobs */,
 				A1000002302F1C0000000002 /* Lottie */,
 			);
 			productName = Bloom;
@@ -284,6 +287,7 @@
 				DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */,
 				5E9B9A8E302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Bip39.swift" */,
 				5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */,
+				B10B0003302F000000000003 /* XCRemoteSwiftPackageReference "blobs" */,
 				A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -764,6 +768,14 @@
 				minimumVersion = 0.3.0;
 			};
 		};
+		B10B0003302F000000000003 /* XCRemoteSwiftPackageReference "blobs" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ephmrl-team/blobs.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
 		DBBEC4CF302CED1C009523BE /* XCRemoteSwiftPackageReference "BlurUIKit" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/TimOliver/BlurUIKit";
@@ -800,6 +812,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */;
 			productName = SkulletX;
+		};
+		B10B0002302F000000000002 /* Blobs */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10B0003302F000000000003 /* XCRemoteSwiftPackageReference "blobs" */;
+			productName = Blobs;
 		};
 		DBBEC4D0302CED1C009523BE /* BlurSwiftUI */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -14,6 +14,7 @@ import UIKit
 struct ProfileBackgroundView: View {
     let id: String
     let name: String
+    let seed: String
 
     @State private var blurredImage: UIImage?
 
@@ -26,44 +27,49 @@ struct ProfileBackgroundView: View {
     private nonisolated static let ciContext = CIContext()
 
     /// A quarter of a 3x Retina screen: crisp enough for a uniform 18 pt blur, ~55x cheaper to blur.
-    private static let sourceSize = CGSize(width: 180, height: 360)
+    private static let sourceSize = CGSize(width: 180, height: 180)
 
-    init(id: String, name: String) {
+    init(id: String, name: String, seed: String) {
         self.id = id
         self.name = name
-        _blurredImage = State(initialValue: Self.cache.object(forKey: Self.cacheKey(id: id, name: name) as NSString))
+        self.seed = seed
+        _blurredImage = State(
+            initialValue: Self.cache.object(
+                forKey: Self.cacheKey(id: id, name: name, seed: seed) as NSString
+            )
+        )
     }
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: avatarGradient(for: id), startPoint: .bottom, endPoint: .top)
-
-            if let blurredImage {
-                Image(uiImage: blurredImage)
-                    .resizable()
-                    .scaledToFill()
+        Theme.colors.profileBackground
+            .overlay {
+                if let blurredImage {
+                    Image(uiImage: blurredImage)
+                        .resizable()
+                        .scaledToFill()
+                }
             }
-
-            LinearGradient(
-                colors: [
-                    Theme.colors.profileBackground.opacity(0.7),
-                    Theme.colors.profileBackground,
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .clipped()
-        .accessibilityHidden(true)
-        .task(id: cacheKey) { await bake() }
+            .overlay {
+                LinearGradient(
+                    colors: [
+                        Theme.colors.profileBackground.opacity(0.7),
+                        Theme.colors.profileBackground,
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .clipped()
+            .accessibilityHidden(true)
+            .task(id: cacheKey) { await bake() }
     }
 
     private var cacheKey: String {
-        Self.cacheKey(id: id, name: name)
+        Self.cacheKey(id: id, name: name, seed: seed)
     }
 
-    private static func cacheKey(id: String, name: String) -> String {
-        "\(id)|\(name)"
+    private static func cacheKey(id: String, name: String, seed: String) -> String {
+        "\(id)|\(name)|\(seed)"
     }
 
     private func bake() async {
@@ -83,8 +89,15 @@ struct ProfileBackgroundView: View {
 
     private func renderSource() -> UIImage? {
         let renderer = ImageRenderer(
-            content: AvatarView(size: .xxl, square: true, id: id, name: name, fills: true)
-                .frame(width: Self.sourceSize.width, height: Self.sourceSize.height)
+            content: AvatarView(
+                size: .xxl,
+                square: true,
+                id: id,
+                name: name,
+                seed: seed,
+                fills: true
+            )
+            .frame(width: Self.sourceSize.width, height: Self.sourceSize.height)
         )
         renderer.scale = 1
         return renderer.uiImage

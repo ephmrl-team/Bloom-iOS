@@ -135,7 +135,8 @@ private struct ChatSearchItemView: View {
                 AvatarView(
                     size: .md,
                     id: chat.recipient?.id ?? String(chat.id),
-                    name: name
+                    name: name,
+                    seed: chat.recipient?.username ?? String(chat.id)
                 )
 
                 Text(name)

@@ -15,7 +15,8 @@ struct NewMessageRowView: View {
                 AvatarView(
                     size: .md,
                     id: user.id,
-                    name: user.displayName ?? user.username
+                    name: user.displayName ?? user.username,
+                    seed: user.username
                 )
                 .padding(.trailing, Theme.spacing.lg)
                 .padding(.vertical, Theme.spacing.md)

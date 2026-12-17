@@ -56,7 +56,7 @@ struct ProfileEditView: View {
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(id: user.id, name: avatarName)
+            ProfileBackgroundView(id: user.id, name: avatarName, seed: user.username)
                 .ignoresSafeArea()
 
             form
@@ -64,7 +64,12 @@ struct ProfileEditView: View {
         }
         .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            ProfileFloatingAvatarView(scrollState: scrollState, avatarID: user.id, avatarName: avatarName)
+            ProfileFloatingAvatarView(
+                scrollState: scrollState,
+                avatarID: user.id,
+                avatarName: avatarName,
+                avatarSeed: user.username
+            )
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)

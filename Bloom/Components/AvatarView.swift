@@ -5,6 +5,7 @@
 //  Created by Аскольд on 11.08.2026.
 //
 
+import Blobs
 import SwiftUI
 
 enum AvatarSize {
@@ -32,6 +33,8 @@ struct AvatarView: View {
     var image: String?
     var id: String = ""
     var name: String = ""
+    var seed: String = ""
+    var animated: Bool = false
     /// Stretches the avatar to the space it is given instead of its fixed `size`.
     var fills: Bool = false
 
@@ -64,21 +67,11 @@ struct AvatarView: View {
     }
 
     private var defaultAvatarView: some View {
-        let colors = avatarGradient(for: id)
-        let initials = initials(from: name)
-
-        return (square ? AnyShape(Rectangle()) : AnyShape(Circle()))
-            .fill(
-                LinearGradient(
-                    colors: colors,
-                    startPoint: .bottom,
-                    endPoint: .top
-                )
-            )
-            .overlay(
-                Text(initials)
-                    .font(.system(size: dimension / 2.25, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.colors.white)
-            )
+        BlobAvatar(
+            seed: seed.isEmpty ? id : seed,
+            size: fills ? nil : dimension,
+            container: square ? .rectangle : .circle,
+            animated: animated
+        )
     }
 }

@@ -71,7 +71,13 @@ struct AppearancePreviewCard: View {
                 }
 
                 HStack(alignment: .bottom, spacing: Theme.spacing.sm) {
-                    AvatarView(size: .xsLarge, id: "appearance-preview", name: "Bloom")
+                    AvatarView(
+                        size: .xsLarge,
+                        id: "appearance-preview",
+                        name: "Bloom",
+                        seed: "bloom",
+                        animated: true
+                    )
                     theirBubble
                     Spacer(minLength: 0)
                 }
