@@ -43,7 +43,9 @@ struct ProfileView: View {
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .skulletReveal(isLoading: resolvedUser == nil && !loadFailed) { ProfileSkeleton(isMe: isMe) }
+                .skulletReveal(isLoading: resolvedUser == nil && !loadFailed) {
+                    ProfileSkeleton(isMe: isMe, topPadding: scrollState.avatarTopPadding)
+                }
         }
         .profileToolbarBlur(scrollState: scrollState)
         .overlay {
@@ -97,29 +99,37 @@ extension ProfileView {
     private var content: some View {
         if let user = resolvedUser {
             ScrollView {
-                VStack(spacing: Theme.spacing.xxl) {
-                    ProfileHeaderView(
-                        user: user,
-                        chat: chat,
-                        isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
-                        isMe: isMe,
-                        scrollState: scrollState
-                    )
-                    ProfileDetailsView(user: user)
-                    ProfileLinksView(
-                        user: user, chat: chat, me: bloomManager.currentUser,
-                        exportBytes: exportBytes, destination: fingerprintDestination,
-                        onExport: isMe ? nil : chat.map { chat in
-                            { router.presentModal(.chatExport(chatID: chat.id)) }
+                VStack(spacing: 0) {
+                    Color.clear
+                        .frame(height: 0)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { minY in
+                            scrollState.reportScrollContentTopY(minY)
                         }
-                    )
-                    if isMe {
-                        ProfileAccountActionsView()
+                    VStack(spacing: Theme.spacing.xxl) {
+                        ProfileHeaderView(
+                            user: user,
+                            chat: chat,
+                            isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
+                            isMe: isMe,
+                            scrollState: scrollState
+                        )
+                        ProfileDetailsView(user: user)
+                        ProfileLinksView(
+                            user: user, chat: chat, me: bloomManager.currentUser,
+                            exportBytes: exportBytes, destination: fingerprintDestination,
+                            onExport: isMe ? nil : chat.map { chat in
+                                { router.presentModal(.chatExport(chatID: chat.id)) }
+                            }
+                        )
+                        if isMe {
+                            ProfileAccountActionsView()
+                        }
                     }
+                    .fontDesign(.rounded)
+                    .padding(.horizontal, Theme.spacing.lg)
+                    .padding(.top, scrollState.avatarTopPadding)
+                    .padding(.bottom, Theme.spacing.xxxl)
                 }
-                .fontDesign(.rounded)
-                .padding(.horizontal, Theme.spacing.lg)
-                .padding(.bottom, Theme.spacing.xxxl)
             }
             .scrollIndicators(.hidden)
             .scrollEdgeEffectHidden(true, for: .all)

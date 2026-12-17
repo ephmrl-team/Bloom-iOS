@@ -59,13 +59,13 @@ enum Theme {
         static let avatarSize: CGFloat = 120
         static let actionSize: CGFloat = 52
         static let actionIconSize: CGFloat = 32
-        /// The collapsed cutout, 1:1 with the React Native app: 95 pt wide, a plain rectangle,
-        /// 32 pt tall on the island phones and 34 pt on the notch ones.
+        /// The collapsed cutout: 95 pt wide, a plain rectangle, 40 pt tall on the island phones and
+        /// 34 pt on the notch ones.
         static let islandWidth: CGFloat = 95
-        static let islandHeight: CGFloat = 32
+        static let islandHeight: CGFloat = 40
         /// The notch is wider than the island and a little lower.
         static let notchWidth: CGFloat = 95
-        static let notchHeight: CGFloat = 30
+        static let notchHeight: CGFloat = 34
         /// How far the avatar melts into the cutout: the smooth-minimum constant of the shader.
         static let gooeyness: Float = 30
         /// The name at rest; it scales to `Theme.toolbarTitle.fontSize` as it flies into the toolbar.

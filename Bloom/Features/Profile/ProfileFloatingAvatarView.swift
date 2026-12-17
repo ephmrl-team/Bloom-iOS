@@ -13,7 +13,7 @@ struct ProfileFloatingAvatarView: View {
     let avatarName: String
 
     var body: some View {
-        if scrollState.avatarMidY != nil, scrollState.mergeProgress < 1 {
+        if scrollState.avatarRestMidY != nil, scrollState.mergeProgress < 1 {
             GeometryReader { proxy in
                 let originY = proxy.frame(in: .global).minY
                 let avatarSize = Theme.profileHeader.avatarSize
@@ -29,7 +29,7 @@ struct ProfileFloatingAvatarView: View {
                     avatarSize: avatarSize,
                     avatarID: avatarID,
                     avatarName: avatarName,
-                    imageBlur: 12 * scrollState.mergeProgress,
+                    imageBlur: 16 * scrollState.mergeProgress,
                     islandCenter: islandCenter,
                     islandSize: scrollState.gooeyIslandSize,
                     mergeProgress: scrollState.mergeProgress

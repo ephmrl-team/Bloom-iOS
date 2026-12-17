@@ -88,26 +88,36 @@ struct ProfileEditView: View {
 
     private var form: some View {
         ScrollView {
-            VStack(spacing: Theme.spacing.xxl) {
+            VStack(spacing: 0) {
                 Color.clear
-                    .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
-                        scrollState.reportAvatarMidY(midY)
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { minY in
+                        scrollState.reportScrollContentTopY(minY)
                     }
+                VStack(spacing: Theme.spacing.xxl) {
+                    Color.clear
+                        .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
+                            scrollState.reportAvatarMidY(midY)
+                        }
 
-                nameSection
-                bioSection
-                usernameSection
+                    nameSection
+                    bioSection
+                    usernameSection
+                }
+                .fontDesign(.rounded)
+                .padding(.horizontal, Theme.spacing.lg)
+                .padding(.top, scrollState.avatarTopPadding)
+                .padding(.bottom, Theme.spacing.xxxl)
             }
-            .fontDesign(.rounded)
-            .padding(.horizontal, Theme.spacing.lg)
-            .padding(.top, Theme.spacing.md)
-            .padding(.bottom, Theme.spacing.xxxl)
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectHidden(true, for: .all)
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+            scrollState.reportScrollOffset(offset)
+        }
     }
 
     private var saveButton: some View {

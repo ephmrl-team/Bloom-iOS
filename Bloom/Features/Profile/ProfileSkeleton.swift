@@ -9,6 +9,7 @@ import SwiftUI
 /// Loading stand-in for the profile: the same header and card stack the real screen shows.
 struct ProfileSkeleton: View {
     let isMe: Bool
+    let topPadding: CGFloat
 
     private static let style = SkeletonStyle.bloom(radius: Theme.radius.full)
 
@@ -24,6 +25,7 @@ struct ProfileSkeleton: View {
                 }
             }
             .padding(.horizontal, Theme.spacing.lg)
+            .padding(.top, topPadding)
             .padding(.bottom, Theme.spacing.xxxl)
         }
         .scrollIndicators(.hidden)
@@ -140,5 +142,5 @@ struct ProfileSkeleton: View {
 }
 
 #Preview {
-    ProfileSkeleton(isMe: false)
+    ProfileSkeleton(isMe: false, topPadding: 0)
 }
