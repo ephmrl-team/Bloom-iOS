@@ -4,13 +4,15 @@ Read this before touching motion, transitions, the composer or anything that rea
 
 ## Motion rules
 
-- Animate compositor-only properties: `opacity`, `offset`, `scale`, `blur`, `rotation`. Never animate a
-  layout size (`frame`, `padding`, text width) — it forces a layout pass every frame and shows as text
-  jumping or re-wrapping.
-- Use one explicit animation per state change (`withAnimation(.smooth(duration: 0.235))`), not several
-  competing implicit ones on the same view.
+- Prefer compositor-only properties: `opacity`, `offset`, `scale`, `blur`, `rotation`. Avoid animating layout
+  sizes (`frame`, `padding`, text width) — they force a layout pass every frame and can make text jump or
+  re-wrap. Existing measured exceptions are the composer's line growth/height and keyboard-driven padding
+  (`ChatFooterView`/`KeyboardTracker`); don't add new layout animations without a measurement.
+- Prefer one explicit animation per state change (`withAnimation(.smooth(duration: 0.235))`). When a container
+  owns multiple independent values (as in `ChatFooterView`), keep each animation scoped to its value and avoid
+  competing animations on the same property.
 - Respect Reduce Motion: read `@Environment(\.accessibilityReduceMotion)` and drop travel/blur, keep opacity.
-  `ChatMessageAppearance` and `WelcomePageView` are the reference implementations.
+  `ChatMessageCell+Appearance`, `WelcomePageView` and `ChatContextMenuOverlay` are the reference implementations.
 - Keep the animated value small and local: put a per-frame value (keyboard progress, audio level) in a tiny
   `@Observable` model that only the animating view reads, so the rest of the screen is not invalidated.
 - Do not start an animation inside `body`. Compute the target in the model, animate from the event handler.
@@ -33,5 +35,6 @@ Read this before touching motion, transitions, the composer or anything that rea
 - Never read `UIResponder.keyboardFrameEndUserInfoKey` in a view and never animate the keyboard yourself: the
   tracker already handles the safe area, the docking check and interruptions.
 - While the keyboard moves, the composer changes only its paddings and the glass position. Text must keep its
-  width — animating `textWidth`/`lineLimit`/`fixedSize` during the transition makes the message jump.
+  width during the keyboard transition; growing between one and five lines happens on typing, not during the
+  keyboard move, because animating `textWidth`/`lineLimit`/`fixedSize` there makes the message jump.
 - `ChatComposerInset` exists so the per-frame keyboard value invalidates the inset only, not `ChatView`.

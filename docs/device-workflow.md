@@ -1,6 +1,7 @@
 # Device workflow (USB iPhone, no simulator)
 
-Everything runs on the physical iPhone. The simulator is broken on this Mac and is never used.
+Local builds, tests and visual checks run on the physical iPhone. The simulator is broken on this Mac and is
+not used locally; CI runs `BloomTests` on a simulator only.
 
 ## One-time setup
 

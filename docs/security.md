@@ -24,8 +24,9 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 ## Screens with secret material
 
 - The recovery phrase screens call `.hidesSensitiveContent()` (`Extensions/View+SensitiveContent.swift`),
-  which covers the content when `scenePhase != .active` or the scene is being captured. Keep it on any new
-  screen that renders a mnemonic, a key or a private message.
+  which visually covers the content when `scenePhase != .active` or the scene is being captured; the cover
+  uses `.allowsHitTesting(false)`, so underlying controls remain tappable. Keep it on any new screen that
+  renders a mnemonic, a key or a private message.
 - Mnemonic inputs disable autocorrect, spell-checking, smart punctuation and predictive text, use
   `keyboardType(.asciiCapable)`, and clear their content when the view disappears.
 
@@ -42,5 +43,7 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
   strict models, bound sizes, and log decode failures instead of `catch {}`.
 - ATS stays on: no `NSAllowsArbitraryLoads`, no per-domain exceptions. No new permission, SDK, endpoint or
   entitlement without maintainer approval.
-- Biometrics are not implemented. Do not describe the app as Face ID protected, and do not add a boolean
-  "isUnlocked" flag as a substitute for `SecAccessControl` when one is added.
+- Recovery phrase reveal is gated by `PhraseUnlock` via `LAContext` and `.deviceOwnerAuthentication`
+  (Face ID with device passcode fallback; returns true when the device has neither). The app itself is not
+  Face ID-locked. Do not describe it as app-wide biometric protection, and do not add an "isUnlocked" flag as
+  a substitute for `SecAccessControl` if an app-wide lock is added.

@@ -4,11 +4,17 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
 
 ## Routes
 
-- Everything goes through `Router` (`Navigation/Router.swift`): `push(_:)`, `pop()`, `presentModal(_:)`,
-  `dismissModal()`. It owns one `NavigationPath` and one `presentedSheet: ModalRoute?`.
+- App-level navigation goes through `Router` (`Navigation/Router.swift`): `push(_:)`, `pop()`,
+  `presentModal(_:)`, `dismissModal()`. It owns `path: NavigationPath` for the Chats tab and
+  `presentedSheet: ModalRoute?`; screen-level sheets are presented in `ContentView`'s single `.sheet`.
 - Add a screen by extending `Route` (push) or `ModalRoute` (sheet) in `Navigation/Route.swift`, then handle it
-  in the single `switch` in `RootView`/`ContentView`. Never add a second navigation mechanism, never present a
-  sheet directly from a child view, never keep a local `isPresented` flag for a screen-level sheet.
+  in the single `switch` in `RootView`/`ContentView`. The Settings tab owns its own `NavigationStack` and
+  `SettingsRoute` stack (`Features/Settings/SettingsRoute.swift`); keep its destinations there. Never add
+  another cross-screen navigation mechanism.
+- Self-contained flows may own local presentation: `AuthFlow` has its own path, `AuthMnemonicRevealView`
+  presents the quiz sheet, `LegalConsentText` presents legal document sheets, and export/forward/legal views
+  wrap their content in their own `NavigationStack`. Do not use local sheet state for a new screen-level modal
+  that belongs in `Router`.
 - Selecting a chat while a sheet is open uses `selectChat(id:)`: it stashes a `pendingRoute` and dismisses the
   sheet, then `pushPendingRouteIfNeeded()` runs after the dismissal. Do not `push` and `dismiss` in parallel —
   the push is dropped by the system.
@@ -17,10 +23,11 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
 
 ## Tabs and stacks
 
-- `MainTabView` uses the native `TabView`; every tab owns its own `NavigationStack` bound to the router's path.
-  Keep the system tab bar — no custom bar, no custom transitions between tabs.
-- Tab titles and icons come from the asset catalog and from `Localizable.xcstrings`; the tab bar is not styled
-  per screen.
+- `MainTabView` uses the native `TabView`. The Chats tab's `NavigationStack` is bound to `router.path`; the
+  Settings tab owns a separate `NavigationStack` with `SettingsRoute`. Keep the system tab bar — no custom bar,
+  no custom transitions between tabs.
+- The tab bar is icons-only: `chat.bubbles` and `gear` are rendered from catalog images at 32 pt with
+  accessibility labels from `Localizable.xcstrings`; the tab bar is not styled per screen.
 
 ## Toolbars
 
@@ -29,7 +36,8 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   (`Theme.chatListTitle`, reference `ChatListTitle`). Every other `.principal` title is 17 pt semibold rounded
   (`Theme.toolbarTitle`, reference `ToolbarTitle`).
 - Toolbar buttons carry an `accessibilityLabel`; icons are catalog images with `.renderingMode(.template)`.
-  Never draw or generate an icon (no hand-made SVGs, no SF Symbols outside the back chevron); ask instead.
+  Never draw or generate an icon; existing system symbols are limited to the uses listed in `AGENTS.md`, so
+  ask before adding a new one.
 
 ## Buttons
 
@@ -39,26 +47,31 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
 
 ## Context menus
 
-- Chat bubbles use the native `.contextMenu`. Give the content its own preview shape with
-  `.contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 22))`: without it the system masks the
-  lifted bubble with the menu's corner radius and cuts a two-line bubble.
-- Never hand `UIContextMenuInteraction` a custom preview for a bubble. Hiding the source view and showing it
-  again outside the system's dismissal animation reads as a teleport, and the preview platter adds a plate
-  behind emoji-only content.
-- Emoji-only bubbles have no background: skip the content shape so the mask follows the glyphs — no plate,
-  no corner clip.
-- Menu icons follow one rule: primary (black in light, white in dark) for normal actions, red for
-  destructive ones — `.tint(.primary)` on the content plus `.tint(Theme.colors.red)` on the destructive
-  button.
+- Chat bubbles use the custom glass menu: `ChatContextMenuOverlay`/`ChatMenuControls` in a window overlay,
+  driven by `ChatContextMenuModel`, `ChatMenuLayoutEngine` and
+  `ChatMessageCollectionController.presentMenu(item:anchor:)`. It lifts the bubble, dims the backdrop and
+  suspends the keyboard through `KeyboardTracker.suspendForContextMenu(viewportBottom:)`, then restores focus
+  when the bubble returns.
+- Menu actions live in `ChatMenuActions` (`copy`, optional `reply`, optional `forward`, optional `delete`).
+  Delete is currently paused in `ChatMessageCollectionController.presentMenu`; reactions exist in
+  `ChatReactionBar`/`ChatMenuConfiguration` but are paused in `ChatMenuControls`/`ChatMenuLayoutEngine`.
+- Do not replace the bubble menu with native `.contextMenu` or hand `UIContextMenuInteraction` a custom
+  preview. The only native `.contextMenu` is on chat list rows (`ChatListRowView`) for Pin/Unpin and
+  Mute/Unmute.
+- Menu icons follow one rule: primary (black in light, white in dark) for normal actions, red for destructive
+  ones — `ChatMenuActionsView` uses `Theme.colors.text` and `Theme.colors.red` accordingly.
 
 ## Floating chrome
 
 - `topVariableBlur()` (`Features/ChatList/ChatListModifiers.swift`, BlurUIKit `VariableBlur`) is required on
   every screen whose header or footer floats over scrolling content: chat list, chat, new message, mnemonic
-  screens, settings. Do not replace it with an opaque fill and do not add a native `scrollEdgeEffectStyle` on
-  top of it.
+  screens, settings. Hide the system edge effects on every SwiftUI `ScrollView`/`List` with
+  `.scrollEdgeEffectHidden(true, for: .all)`; the UIKit message collection view already hides top, bottom,
+  left and right edge effects. Only variable blur is used — do not replace it with an opaque fill or add a
+  native `scrollEdgeEffectStyle`.
 - In a bottom sheet with a toolbar, call `topVariableBlur(color:)` with the sheet's background color
-  (export and forward sheets use `Theme.colors.secondaryBackground`), never the default screen background.
+  (export, forward and legal document sheets use `Theme.colors.secondaryBackground`), never the default screen
+  background.
 - Bottom chrome (composer) belongs in `safeAreaInset(edge: .bottom)`; the scroll view keeps
   `.defaultScrollAnchor(.bottom)` and hides the keyboard on `.onScrollPhaseChange` through
   `KeyboardTracker.dismiss()`. `.scrollDismissesKeyboard` is not used on the chat: its modes drop the

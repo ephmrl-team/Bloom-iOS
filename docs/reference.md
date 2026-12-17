@@ -5,14 +5,15 @@ exists so the rules loaded in every session stay short.
 
 ## Toolchain facts
 
-- Xcode 26+, deployment target iOS 26.0 (project-level setting 26.2, overridden per target), iPhone and iPad
-  (`TARGETED_DEVICE_FAMILY = "1,2"`).
+- Xcode 26+, deployment target iOS 26.0, iPhone-only app target
+  (`TARGETED_DEVICE_FAMILY = 1`; the project default `"1,2"` is overridden on the Bloom target).
 - `SWIFT_VERSION = 5.0`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`,
   `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES`, `ENABLE_USER_SCRIPT_SANDBOXING = YES`.
 - Debug builds with `-Onone`; Release uses whole-module optimization. The shared scheme's Run action uses
-  the Release configuration, so `#if DEBUG` code does not execute on a normal run.
-- Dependencies: `Bip39.swift`, `BlurUIKit`/`BlurSwiftUI`, `swift-collections` (`Deque`), and the binary
-  `BloomRoot.xcframework` (not in the repository, must be placed in the repo root to build).
+  Debug, so `#if DEBUG` code executes on a normal run; Profile and Archive use Release.
+- Dependencies: `Bip39.swift`, `UncommonCrypto.swift`, `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`,
+  `swift-collections` (`Deque`), and the binary `BloomRoot.xcframework` (not in the repository, must be placed
+  in the repo root to build).
 - `Bloom.xctestplan` holds two configurations: **Default** (unit + UI tests) and **Performance**
   (launch and scroll metrics, disabled by default).
 
@@ -55,8 +56,9 @@ grep -rn "<symbolName>" "$SDK/System/Library/Frameworks/UIKit.framework/Headers"
 `.github/workflows/ci.yml` runs on `macos-26`:
 
 1. `static-checks` — `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`, `swiftlint lint --strict`.
-2. `build-and-test` — Debug build, strict-concurrency build, then `BloomTests` on a simulator. The whole job
-   is skipped when `BloomRoot.xcframework/Info.plist` is missing, because the app cannot link without it.
+2. `build-and-test` — Debug build, strict-concurrency build, then `BloomTests` on a simulator. Its build and
+   test steps are skipped when `BloomRoot.xcframework/Info.plist` is missing, because the app cannot link
+   without it.
 
 Simulator use is allowed inside CI only. Locally, every build, test and profile run targets a physical device.
 
@@ -71,9 +73,10 @@ Simulator use is allowed inside CI only. Locally, every build, test and profile 
 | Memory during a 60 s scripted chat scroll | no unbounded growth, no leaks |
 
 Measure with Instruments (SwiftUI, Time Profiler, Hangs, Hitches, Allocations, Leaks) on a physical device in
-Release without a debugger attached, and with `XCTClockMetric`, `XCTCPUMetric`, `XCTMemoryMetric`,
-`XCTHitchMetric`, `XCTOSSignpostMetric` and `XCTApplicationLaunchMetric` in `BloomPerformanceTests`.
-Store baselines in `BloomPerformanceTests/Baselines/` and note device model, OS and Xcode version.
+Release without a debugger attached, and with `XCTHitchMetric`, `XCTCPUMetric`, `XCTMemoryMetric` and
+`XCTApplicationLaunchMetric` in `BloomPerformanceTests` (add `XCTClockMetric`/`XCTOSSignpostMetric` when a
+test needs them). Record baselines with the test results and note device model, OS and Xcode version; there
+is no committed `BloomPerformanceTests/Baselines/` directory yet.
 
 SwiftUI specifics: no sorting, filtering or formatting in `body`; stable `Identifiable` ids in `ForEach`;
 `LazyVStack`/`List` for long collections; no `AnyView`; pass values instead of whole stores; animate
@@ -98,7 +101,8 @@ radius, font or inset for one screen.
 - Type: section headers 17 semibold rounded secondary; rows 17 rounded; values and metadata 16 rounded
   (medium for secondary metadata); captions 15 medium rounded secondary; card titles 20 bold rounded;
   action buttons 18 semibold; keys 16 monospaced.
-- Rows: `SettingsRowView` with `.settingsRowStyle()` (12/16 insets, 30 pt icon badge, 16 pt icon gap).
+- Rows: `SettingsRowView` with `.settingsRowStyle()` (12/16 insets, 30 pt icon badge, 16 pt icon gap). The
+  About links card uses `SettingsRowView` with the optional icon omitted and its own row padding/divider inset.
 - Primary actions: full width, `SettingsLayout.actionButtonHeight` (52), `Theme.colors.foreground` background,
   `Theme.radius.xl`. Key rows use `SettingsLayout.keyRowHeight` (52) and a 24 pt copy icon.
 
@@ -116,12 +120,14 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
 
 ## Security detail
 
-- `Helpers/KeychainHelper.swift` currently writes `kSecClassGenericPassword` items without an explicit
-  accessibility attribute and prints `OSStatus` values. Treat it as a known weakness: any new or modified
-  write must set `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, avoid `kSecAttrSynchronizable`, use
-  `SecItemUpdate` for atomic updates, return typed errors, and use a distinct service name in tests.
-- No biometric gate exists. If one is added: `LAContext`, `INFOPLIST_KEY_NSFaceIDUsageDescription`,
-  `SecAccessControl` with `.biometryCurrentSet`, explicit `LAError` handling, re-lock on backgrounding.
+- `Helpers/KeychainHelper.swift` writes `kSecClassGenericPassword` items with
+  `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, uses `SecItemUpdate` first, throws typed `KeychainError`
+  values and logs only statuses. Never add `kSecAttrSynchronizable` to local items; `ICloudKeychain` is the
+  only synchronizable store and holds only the recovery key.
+- The recovery phrase reveal is gated by `PhraseUnlock` using `LAContext` and
+  `.deviceOwnerAuthentication` (Face ID with device passcode fallback; it returns true when the device has
+  neither). The app itself is not Face ID-locked. Do not add an "isUnlocked" flag as a substitute for
+  `SecAccessControl` if an app-wide lock is added later.
 - Files with user data use `FileProtectionType.complete`; audio recordings live in the temporary directory
   and are deleted after send or cancel.
 - Every change to secrets, storage, networking or input parsing needs tests in `BloomTests/` (Swift Testing):
@@ -132,7 +138,8 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
 - Unit tests are deterministic and fast (< 100 ms), with no network, no production Keychain service name and
   no real clock or randomness — inject small protocols.
 - `BloomRoot` access goes behind a protocol (`Bloom/State/API/BloomAPI.swift`) so tests use `FakeAPI`.
-- UI tests use accessibility identifiers, never display text. Coverage target for new non-UI logic: ≥ 80 %.
+- UI tests prefer accessibility identifiers, but some system/menu/alert controls are queried by visible label
+  (`Report`, `Copy`, `Search`, `Spam`). Coverage target for new non-UI logic: ≥ 80 %.
 
 ## Commit messages
 
@@ -147,5 +154,5 @@ verification commands, before/after numbers, or what was not verified.
   license and a note about the data it can access.
 - Do not commit `DerivedData/`, `build/`, `*.xcuserstate`, `xcuserdata/`, `*.xcresult`, signing material or
   `BloomRoot.xcframework`. Commit `Package.resolved` when it changes.
-- Known stale spots: `README.md` used to claim Swift 6.0 and Face ID protection; the code is Swift 5.0, and
-  the recovery phrase is gated by Face ID or the device passcode, not an app-wide biometric lock.
+- `README.md` is the user-facing setup and limitations reference; update it when behavior or supported
+  devices change.

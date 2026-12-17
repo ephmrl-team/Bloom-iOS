@@ -29,7 +29,7 @@ The current app target is **iPhone-only**. It includes:
 
 - onboarding with a Face ID / recovery-phrase sign-in flow;
 - chats with search, pagination, optimistic sending and a custom glass message
-  menu (reactions, copy, reply, forward);
+  menu (copy, reply, forward);
 - user search and pending-chat creation;
 - settings for profile, appearance, encryption keys and fingerprint, recovery
   phrase, storage, notifications, language, About/legal/contact, logout and
@@ -157,8 +157,8 @@ docs/                   reference notes behind AGENTS.md
 ## Current limitations
 
 - `BloomRoot.xcframework` is distributed outside this repository.
-- Message and chat deletion are currently paused; the UI exposes copy, reply
-  and forward.
+- Message and chat deletion and message reactions are currently paused; the
+  bubble menu exposes copy, reply and forward.
 - Voice-note recording code is parked and its button is disabled.
 - Local tests and profiling require a physical iPhone; CI uses a simulator for
   unit tests only.
