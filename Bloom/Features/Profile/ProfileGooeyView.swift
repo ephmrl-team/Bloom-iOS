@@ -38,22 +38,38 @@ struct ProfileGooeyView: View {
 
     private var merged: some View {
         ZStack {
-            silhouette
+            Theme.colors.black
 
-            AvatarView(size: .xxl, id: avatarID, name: avatarName, fills: true)
-                .frame(width: avatarSize, height: avatarSize)
+            EquatableView(content: ProfileGooeyAvatar(id: avatarID, name: avatarName, size: avatarSize))
+                .compositingGroup()
                 .blur(radius: imageBlur)
                 .opacity(1 - 0.5 * Double(mergeProgress))
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("profileAvatar")
-                .mask {
-                    Circle()
-                        .frame(width: avatarRadius * 2, height: avatarRadius * 2)
-                }
                 .position(avatarCenter)
-                .mask(silhouette)
+
+            neckFade
         }
         .frame(width: frame.width, height: frame.height)
+        .mask(silhouette)
+    }
+
+    /// The bridge stays black at the cutout and dissolves into the blurred avatar over the neck.
+    private var neckFade: some View {
+        let islandBottom = islandCenter.y + islandSize.height / 2
+        let fadeHeight = max(islandSize.height * 0.3, 1)
+        return LinearGradient(
+            stops: [
+                .init(color: Theme.colors.black, location: 0),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: UnitPoint(x: 0.5, y: islandBottom / max(frame.height, 1)),
+            endPoint: UnitPoint(x: 0.5, y: (islandBottom + fadeHeight) / max(frame.height, 1))
+        )
+    }
+
+    private var gooeyness: Float {
+        Theme.profileHeader.gooeyness * Float(min(1, mergeProgress / 0.2))
     }
 
     private var silhouette: some View {
@@ -64,9 +80,21 @@ struct ProfileGooeyView: View {
                     .float(Float(avatarRadius)),
                     .float2(Float(islandCenter.x), Float(islandCenter.y)),
                     .float2(Float(islandSize.width / 2), Float(islandSize.height / 2)),
-                    .float(Theme.profileHeader.gooeyness * Float(min(1, mergeProgress / 0.2))),
+                    .float(gooeyness),
                     .float(0.5)
                 )
             )
+    }
+}
+
+/// Keeps the avatar content from rebuilding on every scroll tick; only the mask and blur change.
+private struct ProfileGooeyAvatar: View, Equatable {
+    let id: String
+    let name: String
+    let size: CGFloat
+
+    var body: some View {
+        AvatarView(size: .xxl, id: id, name: name, fills: true)
+            .frame(width: size, height: size)
     }
 }
