@@ -120,6 +120,7 @@ xcodebuild -project Bloom.xcodeproj -scheme Bloom \
     -configuration "$CONFIGURATION" \
     -destination "id=$UDID" \
     -derivedDataPath "$DERIVED" \
+    COMPILER_INDEX_STORE_ENABLE=NO \
     -allowProvisioningUpdates \
     build
 

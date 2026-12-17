@@ -46,10 +46,12 @@ build() {
     local label=$1
     shift
     local log="build/verify-$label.log"
+    local derived="build/verify-derived-$label"
     step "Build: $label"
     if xcodebuild -project Bloom.xcodeproj -scheme Bloom \
         -destination 'generic/platform=iOS' \
-        -configuration Debug CODE_SIGNING_ALLOWED=NO "$@" build > "$log" 2>&1; then
+        -derivedDataPath "$derived" \
+        -configuration Debug CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO "$@" build > "$log" 2>&1; then
         echo "BUILD SUCCEEDED ($label), log: $log"
         grep -E "warning:" "$log" | grep -v appintentsmetadataprocessor | sort -u | head -10
     else
