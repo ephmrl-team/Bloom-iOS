@@ -45,6 +45,8 @@ final class ChatMessageCollectionController: UIViewController {
     var stickyHideTask: Task<Void, Never>?
     var isStickyVisible = false
     var stickyTitle: String?
+    var stickyDayID: MessageRow.RowID?
+    var occludedDayID: MessageRow.RowID?
     private var isLoadingOlder = false
     var topInset: CGFloat = 0
     private var composerHeight: CGFloat = 0
@@ -132,6 +134,7 @@ final class ChatMessageCollectionController: UIViewController {
         stickyHideTask = nil
         isStickyVisible = false
         stickyDay.hide(animated: false)
+        updateInlineDayOcclusion(animated: false)
     }
 
     override func viewDidLayoutSubviews() {

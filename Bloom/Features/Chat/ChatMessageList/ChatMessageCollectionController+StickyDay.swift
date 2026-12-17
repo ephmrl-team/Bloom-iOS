@@ -13,6 +13,8 @@ extension ChatMessageCollectionController {
         stickyDay.isHidden = true
         stickyDay.isUserInteractionEnabled = false
         stickyTitle = nil
+        stickyDayID = nil
+        occludedDayID = nil
         view.addSubview(stickyDay)
     }
 
@@ -21,6 +23,7 @@ extension ChatMessageCollectionController {
     func updateStickyDay() {
         guard !rows.isEmpty else {
             stickyTitle = nil
+            stickyDayID = nil
             hideStickyDay(animated: isStickyVisible)
             return
         }
@@ -31,12 +34,15 @@ extension ChatMessageCollectionController {
         let probe = collectionView.convert(CGPoint(x: view.bounds.midX, y: probeY), from: view)
         let top = collectionView.indexPathForItem(at: probe)?.item
             ?? collectionView.indexPathsForVisibleItems.max(by: { $0.item < $1.item })?.item
-        guard let top, top < rows.count, let title = stickyDayTitle(from: top) else {
+        guard let top, top < rows.count, let day = stickyDay(from: top) else {
             stickyTitle = nil
+            stickyDayID = nil
             hideStickyDay(animated: isStickyVisible)
             return
         }
-        setStickyTitle(title, animated: isStickyVisible)
+        stickyDayID = day.id
+        setStickyTitle(day.title, animated: isStickyVisible)
+        updateInlineDayOcclusion(animated: isStickyVisible)
     }
 
     /// Cancels a pending hide and brings the pill in when the feed starts moving.
@@ -46,6 +52,30 @@ extension ChatMessageCollectionController {
         guard !isStickyVisible else { return }
         isStickyVisible = true
         stickyDay.show(animated: true)
+        updateInlineDayOcclusion(animated: true)
+    }
+
+    static func inlineOccludedDayID(
+        stickyDayID: MessageRow.RowID?,
+        isStickyVisible: Bool
+    ) -> MessageRow.RowID? {
+        isStickyVisible ? stickyDayID : nil
+    }
+
+    /// Hides the separator that duplicates the pinned date, with the same blur the pill uses.
+    func updateInlineDayOcclusion(animated: Bool) {
+        let target = Self.inlineOccludedDayID(
+            stickyDayID: stickyDayID,
+            isStickyVisible: isStickyVisible
+        )
+        guard target != occludedDayID else { return }
+        occludedDayID = target
+        for case let cell as ChatDayCell in collectionView.visibleCells {
+            guard let indexPath = collectionView.indexPath(for: cell),
+                  indexPath.item < rows.count
+            else { continue }
+            cell.setOccluded(row(at: indexPath.item).id == target, animated: animated)
+        }
     }
 
     /// Starts the three-second timer that fades the pill out once scrolling has stopped.
@@ -61,10 +91,10 @@ extension ChatMessageCollectionController {
 }
 
 private extension ChatMessageCollectionController {
-    func stickyDayTitle(from index: Int) -> String? {
+    func stickyDay(from index: Int) -> (id: MessageRow.RowID, title: String)? {
         for row in rows.dropFirst(index) {
             if case let .day(_, title) = row {
-                return title
+                return (row.id, title)
             }
         }
         return nil
@@ -93,5 +123,6 @@ private extension ChatMessageCollectionController {
         guard isStickyVisible else { return }
         isStickyVisible = false
         stickyDay.hide(animated: animated)
+        updateInlineDayOcclusion(animated: animated)
     }
 }

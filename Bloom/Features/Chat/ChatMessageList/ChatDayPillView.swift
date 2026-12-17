@@ -18,6 +18,9 @@ final class ChatDayPillModel {
 final class ChatDayPillView: UIView {
     static let height: CGFloat = 24
     static let horizontalPadding: CGFloat = 12
+    static let hiddenBlur: CGFloat = 16
+    static let showDuration: TimeInterval = 0.34
+    static let hideDuration: TimeInterval = 0.3
 
     private let model = ChatDayPillModel()
     private let hosting: UIHostingController<ChatDayPillContent>
@@ -75,12 +78,12 @@ final class ChatDayPillView: UIView {
         }
         if wasHidden {
             model.opacity = 0
-            model.blur = 16
+            model.blur = Self.hiddenBlur
         }
         visibilityTask = Task { @MainActor [weak self] in
             await Task.yield()
             guard !Task.isCancelled, let self else { return }
-            withAnimation(.smooth(duration: 0.34)) {
+            withAnimation(.smooth(duration: Self.showDuration)) {
                 self.model.opacity = 1
                 self.model.blur = 0
             }
@@ -92,19 +95,35 @@ final class ChatDayPillView: UIView {
         visibilityTask?.cancel()
         guard animated else {
             model.opacity = 0
-            model.blur = 16
+            model.blur = Self.hiddenBlur
             isHidden = true
             return
         }
-        withAnimation(.smooth(duration: 0.3)) {
+        withAnimation(.smooth(duration: Self.hideDuration)) {
             model.opacity = 0
-            model.blur = 16
+            model.blur = Self.hiddenBlur
         }
         visibilityTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(0.3))
+            try? await Task.sleep(for: .seconds(Self.hideDuration))
             guard !Task.isCancelled else { return }
             self?.isHidden = true
         }
+    }
+
+    func setOccluded(_ occluded: Bool, animated: Bool) {
+        if occluded {
+            hide(animated: animated)
+        } else {
+            show(animated: animated)
+        }
+    }
+
+    func reset() {
+        visibilityTask?.cancel()
+        visibilityTask = nil
+        model.opacity = 1
+        model.blur = 0
+        isHidden = false
     }
 
     private static func width(for title: String) -> CGFloat {

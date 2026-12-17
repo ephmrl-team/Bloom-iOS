@@ -55,7 +55,12 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
         let width = collectionView.bounds.width
         switch (cell, row) {
         case let (cell as ChatDayCell, .day(_, title)):
-            cell.configure(title: title, width: width, height: feed.baseHeight(for: row, width: width))
+            cell.configure(
+                title: title,
+                width: width,
+                height: feed.baseHeight(for: row, width: width),
+                occluded: row.id == occludedDayID
+            )
         case let (cell as ChatMessageCell, .message):
             configure(cell, row: row, width: width, at: index)
         default:

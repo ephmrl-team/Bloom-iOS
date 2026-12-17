@@ -10,6 +10,7 @@ final class ChatDayCell: UICollectionViewCell {
     static let reuseID = "ChatDayCell"
 
     private let pill = ChatDayPillView()
+    private var isOccluded = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -21,7 +22,13 @@ final class ChatDayCell: UICollectionViewCell {
         nil
     }
 
-    func configure(title: String, width: CGFloat, height: CGFloat) {
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        pill.reset()
+        isOccluded = false
+    }
+
+    func configure(title: String, width: CGFloat, height: CGFloat, occluded: Bool) {
         let pillWidth = pill.configure(title: title)
         pill.frame = CGRect(
             x: (width - pillWidth) / 2,
@@ -29,5 +36,15 @@ final class ChatDayCell: UICollectionViewCell {
             width: pillWidth,
             height: ChatDayPillView.height
         )
+        if occluded != isOccluded {
+            isOccluded = occluded
+            pill.setOccluded(occluded, animated: false)
+        }
+    }
+
+    func setOccluded(_ occluded: Bool, animated: Bool) {
+        guard occluded != isOccluded else { return }
+        isOccluded = occluded
+        pill.setOccluded(occluded, animated: animated)
     }
 }
