@@ -16,11 +16,10 @@ struct ProfileEditView: View {
     @State private var bio: String
     @State private var username: String
     @State private var isSaving = false
-    @State private var didFail = false
+    @State private var alert: ProfileEditAlert?
     @State private var scrollState = ProfileScrollState()
 
     private static let bioLimit = 100
-    private static let usernamePattern = "^[a-zA-Z0-9_-]{3,}$"
 
     init(user: User) {
         self.user = user
@@ -37,17 +36,13 @@ struct ProfileEditView: View {
         bio.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var isUsernameValid: Bool {
-        username.range(of: Self.usernamePattern, options: .regularExpression) != nil
-    }
-
     private var hasChanges: Bool {
         trimmedName != (user.displayName ?? "") || trimmedBio != (user.description ?? "")
             || username != user.username
     }
 
     private var canSave: Bool {
-        isUsernameValid && hasChanges && !isSaving
+        hasChanges && !isSaving
     }
 
     private var avatarName: String {
@@ -83,8 +78,12 @@ struct ProfileEditView: View {
                 saveButton
             }
         }
-        .alert("Could not save the profile.", isPresented: $didFail) {
-            Button("OK", role: .cancel) {}
+        .alert(item: $alert) { alert in
+            Alert(
+                title: Text(alert.title),
+                message: alert.message.map { Text($0) },
+                dismissButton: .cancel(Text("OK"))
+            )
         }
         .task {
             scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
@@ -92,6 +91,12 @@ struct ProfileEditView: View {
         .onChange(of: bio) { _, value in
             if value.count > Self.bioLimit {
                 bio = String(value.prefix(Self.bioLimit))
+            }
+        }
+        .onChange(of: username) { _, value in
+            let lowered = value.lowercased()
+            if lowered != value {
+                username = lowered
             }
         }
     }
@@ -162,7 +167,7 @@ struct ProfileEditView: View {
     }
 
     private var usernameSection: some View {
-        section(caption: "Username in Bloom must be at least 3 characters and contain only a-z, A-Z, 0-9, - and _") {
+        section(caption: "Username: 3–30 chars, starts with a letter, ends with a letter or digit, a-z, 0-9, - and _, no --") {
             ProfileEditField(
                 prompt: "Username",
                 text: $username,
@@ -186,6 +191,10 @@ struct ProfileEditView: View {
     }
 
     private func save() async {
+        if let error = UsernameRules.validate(username) {
+            alert = .invalidUsername(error)
+            return
+        }
         isSaving = true
         let saved = await bloomManager.updateProfile(
             username: username,
@@ -197,7 +206,33 @@ struct ProfileEditView: View {
         if saved {
             dismiss()
         } else {
-            didFail = true
+            alert = .saveFailed
+        }
+    }
+}
+
+private enum ProfileEditAlert: Identifiable {
+    case invalidUsername(UsernameRules.ValidationError)
+    case saveFailed
+
+    var id: String {
+        switch self {
+        case let .invalidUsername(error): "invalid-\(error.rawValue)"
+        case .saveFailed: "saveFailed"
+        }
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .invalidUsername: "Invalid username"
+        case .saveFailed: "Could not save the profile."
+        }
+    }
+
+    var message: LocalizedStringKey? {
+        switch self {
+        case let .invalidUsername(error): error.message
+        case .saveFailed: nil
         }
     }
 }

@@ -4666,18 +4666,146 @@
         }
       }
     },
-    "Username in Bloom must be at least 3 characters and contain only a-z, A-Z, 0-9, - and _" : {
+    "Username: 3–30 chars, starts with a letter, ends with a letter or digit, a-z, 0-9, - and _, no --" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Username in Bloom must be at least 3 characters and contain only a-z, A-Z, 0-9, - and _"
+            "value" : "Username: 3–30 chars, starts with a letter, ends with a letter or digit, a-z, 0-9, - and _, no --"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Username в Bloom — минимум 3 символа, только a-z, A-Z, 0-9, - и _"
+            "value" : "Имя пользователя: 3–30 символов, начинается с буквы, заканчивается буквой или цифрой, a-z, 0-9, - и _, без --"
+          }
+        }
+      }
+    },
+    "Invalid username" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid username"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некорректное имя пользователя"
+          }
+        }
+      }
+    },
+    "Username must be at least 3 characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username must be at least 3 characters."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя должно содержать минимум 3 символа."
+          }
+        }
+      }
+    },
+    "Username must be at most 30 characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username must be at most 30 characters."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя должно содержать не больше 30 символов."
+          }
+        }
+      }
+    },
+    "Username can only use Latin letters a-z." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username can only use Latin letters a-z."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя может содержать только латинские буквы a-z."
+          }
+        }
+      }
+    },
+    "Username can only contain lowercase Latin letters a-z, digits 0-9, - and _." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username can only contain lowercase Latin letters a-z, digits 0-9, - and _."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя может содержать только строчные латинские буквы a-z, цифры 0-9, - и _."
+          }
+        }
+      }
+    },
+    "Username must start with a letter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username must start with a letter."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя должно начинаться с буквы."
+          }
+        }
+      }
+    },
+    "Username must end with a letter or digit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username must end with a letter or digit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя должно заканчиваться буквой или цифрой."
+          }
+        }
+      }
+    },
+    "Username cannot contain --." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Username cannot contain --."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя пользователя не может содержать --."
           }
         }
       }
