@@ -10,7 +10,8 @@ extension ChatMessageCell {
         let swipe = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
         swipe.delegate = self
         swipe.maximumNumberOfTouches = 1
-        bubble.addGestureRecognizer(swipe)
+        // The cell spans the full feed width, so the swipe starts anywhere on the row, not just on the bubble.
+        contentView.addGestureRecognizer(swipe)
     }
 
     @objc func handleSwipe(_ gesture: UIPanGestureRecognizer) {
