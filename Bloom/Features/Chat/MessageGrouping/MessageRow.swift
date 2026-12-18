@@ -32,3 +32,11 @@ nonisolated enum MessageRow: Identifiable, Equatable, Sendable {
         return false
     }
 }
+
+extension MessageRow {
+    /// A changed row with the spacing context the feed measures it in.
+    nonisolated struct Update: Sendable {
+        let row: MessageRow
+        let afterDay: Bool
+    }
+}

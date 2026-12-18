@@ -116,7 +116,8 @@ extension MessagesStore {
 
     /// A bulk load keeps the typing bubble unless it also brought the message that ended it.
     private func typingPlaceholder(for messages: [DecryptedMessageWithReply]) -> MessageItem? {
-        guard let typing = data.first(where: { $0.isTyping }) else { return nil }
+        guard let typingIndex = dataIndexByID[Self.typingItemID], data[typingIndex].isTyping else { return nil }
+        let typing = data[typingIndex]
         let existingIDs = Set(data.lazy.filter { !$0.isTyping }.map(\.id))
         let hasNewerIncoming = messages.contains {
             $0.authorId != currentUserID && !existingIDs.contains($0.id) && $0.date >= typing.sentAt

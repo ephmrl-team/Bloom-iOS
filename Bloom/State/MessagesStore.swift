@@ -11,9 +11,20 @@ import OSLog
 @Observable
 @MainActor
 final class MessagesStore {
-    private(set) var data: Deque<MessageItem> = []
-    /// `data` grouped for the list. Rebuilt on every change, so the view never groups in its body.
-    private(set) var rows: [MessageRow] = []
+    var data: Deque<MessageItem> = []
+    /// `data` grouped for the list. Kept in sync incrementally, so the view never groups in its body.
+    var rows: [MessageRow] = []
+    var hasMessages = false
+    /// Bumped on every row change; `rowUpdates` is nil for a full rebuild.
+    var rowsRevision = 0
+    var rowUpdates: [MessageRow.Update]?
+    var removedRowIDs: [MessageRow.RowID] = []
+    var rowsStructureChanged = false
+    var rowsTypingMorph = false
+    var rowIndexByRenderID: [UUID: Int] = [:]
+    var dataIndexByID: [Int: Int] = [:]
+    var clientIndexByID: [String: Int] = [:]
+    var lastIncomingID = 0
     private(set) var appearingMessageIDs: Set<UUID> = []
     var isLoading = false
     var isLoadingOlder = false
@@ -79,7 +90,7 @@ final class MessagesStore {
         if resolveOwnEcho(message) {
             return
         }
-        if let index = data.firstIndex(where: { $0.id == message.id }) {
+        if let index = dataIndexByID[message.id] {
             replaceItem(at: index, with: data[index].merging(message, currentUserID: currentUserID))
             noteSeen(message)
             markIncomingAsSeen()
@@ -97,9 +108,7 @@ final class MessagesStore {
         // Match by client id alone: the pending row is ours, and a server echo carrying its
         // client id is that same send even if the author id is missing or mapped differently.
         guard let clientMessageId = message.clientMessageId, !clientMessageId.isEmpty,
-              let index = data.firstIndex(where: {
-                  $0.clientMessageId == clientMessageId && $0.id < 0
-              })
+              let index = clientIndexByID[clientMessageId], data[index].id < 0
         else { return false }
         // Keep the pending bubble's identity: replacing it in place keeps the cell that is
         // already playing the send reveal, and the appearing flag must survive the echo.
@@ -123,7 +132,7 @@ final class MessagesStore {
     /// let the cell morph its content into the message instead of deleting and inserting.
     private func morphTyping(into message: DecryptedMessageWithReply) -> Bool {
         guard message.authorId != currentUserID,
-              let index = data.firstIndex(where: { $0.isTyping })
+              let index = dataIndexByID[Self.typingItemID], data[index].isTyping
         else { return false }
         let renderID = data[index].renderID
         typingRemovalTask?.cancel()
@@ -147,61 +156,5 @@ final class MessagesStore {
 
     func clearAppearing(_ id: UUID) {
         appearingMessageIDs.remove(id)
-    }
-
-    // MARK: - Data mutations
-
-    func replaceAll(_ items: [MessageItem]) {
-        data = Deque(items)
-        rebuildRows()
-    }
-
-    func appendItem(_ item: MessageItem) {
-        // The typing bubble stays under a message sent while the peer is typing.
-        if !item.isTyping, data.last?.isTyping == true {
-            data.insert(item, at: data.count - 1)
-            rebuildRows()
-            return
-        }
-        data.append(item)
-        rebuildRows()
-    }
-
-    func prependItems(_ items: [MessageItem]) {
-        data.prepend(contentsOf: items)
-        rebuildRows()
-    }
-
-    func removeItem(at index: Int) {
-        data.remove(at: index)
-        rebuildRows()
-    }
-
-    func removeItems(where predicate: (MessageItem) -> Bool) {
-        data.removeAll(where: predicate)
-        rebuildRows()
-    }
-
-    func replaceItem(at index: Int, with item: MessageItem) {
-        let old = data[index]
-        data[index] = item
-        // shortcut: pending→confirmed keeps the day and author, so its group edges do not move.
-        guard old.me == item.me,
-              old.replyToID == item.replyToID, old.threadRootID == item.threadRootID,
-              Calendar.current.isDate(old.sentAt, inSameDayAs: item.sentAt),
-              let rowIndex = rows.firstIndex(where: { $0.id == .message(old.renderID) }),
-              case let .message(_, isGroupStart, isGroupEnd) = rows[rowIndex]
-        else {
-            rebuildRows()
-            return
-        }
-        rows[rowIndex] = .message(item: item, isGroupStart: isGroupStart, isGroupEnd: isGroupEnd)
-    }
-
-    func rebuildRows() {
-        if let resolved = resolvedThreadRoots(data) {
-            data = resolved
-        }
-        rows = MessageGrouping.rows(from: data)
     }
 }

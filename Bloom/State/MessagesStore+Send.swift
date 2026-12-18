@@ -49,7 +49,7 @@ extension MessagesStore {
         let targetID = target.flatMap { $0.id > 0 ? $0.id : nil }
         let rootID = targetID.map { threadRoot(for: $0) } ?? threadRootID
         let replyToID = targetID ?? threadRootID
-        let rootItem = rootID.flatMap { id in data.first { $0.id == id } }
+        let rootItem = rootID.flatMap { message(withID: $0) }
         let preview = targetID == nil
             ? (replyToID == rootID ? rootItem?.content : nil)
             : target?.content
@@ -80,7 +80,7 @@ extension MessagesStore {
     private func deliverMessage(_ item: MessageItem, backend: any BloomAPI) async {
         let parentID = item.replyToID ?? -1
         for attempt in 0 ..< Self.sendAttempts {
-            guard data.contains(where: { $0.id == item.id }) else { return }
+            guard dataIndexByID[item.id] != nil else { return }
             do {
                 let message = try await backend.sendMessage(
                     chatID: chatID,
@@ -117,7 +117,7 @@ extension MessagesStore {
         defer { isRetryingUnsent = false }
         let pendingIDs = unsentMessageIDs
         for id in pendingIDs {
-            guard let item = data.first(where: { $0.id == id }) else {
+            guard let item = message(withID: id) else {
                 unsentMessageIDs.remove(id)
                 continue
             }
@@ -133,11 +133,11 @@ extension MessagesStore {
     func threadRoot(for id: Int) -> Int {
         var current = id
         var seen = Set<Int>()
-        while seen.insert(current).inserted, let item = data.first(where: { $0.id == current }) {
+        while seen.insert(current).inserted, let item = message(withID: current) {
             guard let parent = item.replyToID, parent != current else {
                 return item.threadRootID ?? current
             }
-            guard data.contains(where: { $0.id == parent }) else {
+            guard dataIndexByID[parent] != nil else {
                 return item.threadRootID ?? parent
             }
             current = parent
@@ -165,9 +165,10 @@ extension MessagesStore {
     }
 
     private func resolvePending(_ item: MessageItem, message: DecryptedMessageWithReply) {
-        let pendingIndex = data.firstIndex { $0.id == item.id }
-            ?? data.firstIndex { $0.id < 0 && $0.clientMessageId == item.clientMessageId }
-        let existingIndex = data.firstIndex { $0.id == message.id }
+        let pendingIndex = dataIndexByID[item.id]
+            ?? item.clientMessageId.flatMap { clientIndexByID[$0] }
+            .flatMap { data.indices.contains($0) && data[$0].id < 0 ? $0 : nil }
+        let existingIndex = dataIndexByID[message.id]
         unsentMessageIDs.remove(item.id)
         // The WebSocket echo can land before this HTTP response. It is already in `data`, but it
         // was built without the pending fallbacks. Merge those in and keep the bubble the user

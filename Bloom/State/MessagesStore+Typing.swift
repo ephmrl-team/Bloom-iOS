@@ -1,3 +1,4 @@
+import DequeModule
 import OSLog
 
 @MainActor
@@ -19,7 +20,7 @@ extension MessagesStore {
         guard !peerIsTyping else { return }
         peerIsTyping = true
         // A stop event keeps the bubble for a moment; a message can still morph it.
-        guard !data.contains(where: { $0.isTyping }) else { return }
+        guard dataIndexByID[Self.typingItemID] == nil else { return }
         let item = MessageItem(
             id: Self.typingItemID,
             content: "",
@@ -45,7 +46,7 @@ extension MessagesStore {
 
     private func removeTypingItem() {
         typingRemovalTask = nil
-        guard !peerIsTyping, let index = data.firstIndex(where: { $0.isTyping }) else { return }
+        guard !peerIsTyping, let index = dataIndexByID[Self.typingItemID], data[index].isTyping else { return }
         if let renderID = typingRenderID {
             clearAppearing(renderID)
         }

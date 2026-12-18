@@ -10,10 +10,7 @@ import OSLog
 @MainActor
 extension MessagesStore {
     func markIncomingAsSeen() {
-        guard chatID > 0,
-              let lastIncomingID = data.reversed().first(where: { !$0.me && $0.id > 0 })?.id,
-              !sentSeenIDs.contains(lastIncomingID)
-        else {
+        guard chatID > 0, lastIncomingID > 0, !sentSeenIDs.contains(lastIncomingID) else {
             return
         }
 
@@ -27,11 +24,24 @@ extension MessagesStore {
         guard event.chatId == chatID, event.lastReadMessageId > lastSeenId else { return }
 
         lastSeenId = event.lastReadMessageId
+        var updates: [MessageRow.Update] = []
         for index in data.indices
             where data[index].me && data[index].id <= lastSeenId && data[index].seenAt == nil
         {
-            replaceItem(at: index, with: data[index].withSeenAt(event.seenAt))
+            let old = data[index]
+            let item = old.withSeenAt(event.seenAt)
+            data[index] = item
+            guard let rowIndex = rowIndexByRenderID[old.renderID],
+                  case let .message(_, isGroupStart, isGroupEnd) = rows[rowIndex]
+            else {
+                rebuildRows()
+                return
+            }
+            rows[rowIndex] = .message(item: item, isGroupStart: isGroupStart, isGroupEnd: isGroupEnd)
+            updates.append(rowUpdate(at: rowIndex))
         }
+        guard !updates.isEmpty else { return }
+        publish(updates: updates)
     }
 
     private func scheduleSeenFlush() {

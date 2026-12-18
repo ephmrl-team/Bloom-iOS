@@ -52,9 +52,8 @@ extension MessagesStore {
         _ messages: [DecryptedMessageWithReply],
         fromNetwork: Bool
     ) -> Bool {
-        let existing = Set(data.map(\.id))
         let older = messages
-            .filter { !existing.contains($0.id) }
+            .filter { dataIndexByID[$0.id] == nil }
             .sorted { $0.id < $1.id }
         if fromNetwork, messages.count < 20 || older.isEmpty {
             hasMore = false
