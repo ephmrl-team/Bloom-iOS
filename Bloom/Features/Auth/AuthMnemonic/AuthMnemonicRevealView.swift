@@ -108,12 +108,14 @@ private struct MnemonicWordsGrid: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        AuthMnemonicRevealView(
-            phrase: "abandon ability able about above absent absorb abstract absurd abuse access accident",
-            path: .constant(NavigationPath())
-        )
-        .environment(BloomManager(backend: MockAPI()))
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            AuthMnemonicRevealView(
+                phrase: "abandon ability able about above absent absorb abstract absurd abuse access accident",
+                path: .constant(NavigationPath())
+            )
+            .environment(BloomManager(backend: MockAPI()))
+        }
     }
-}
+#endif

@@ -49,8 +49,10 @@ struct AuthSuccessView: View {
     }
 }
 
-#Preview {
-    AuthSuccessView(isNewAccount: true)
-        .environment(AppState())
-        .environment(BloomManager(backend: MockAPI()))
-}
+#if DEBUG
+    #Preview {
+        AuthSuccessView(isNewAccount: true)
+            .environment(AppState())
+            .environment(BloomManager(backend: MockAPI()))
+    }
+#endif
