@@ -7,39 +7,13 @@
 
 import SwiftUI
 
+/// The chat-list preview bubble. The live feed draws UIKit bubbles instead.
 struct ChatRowView: View, Equatable {
     let item: MessageItem
     let isSeen: Bool
-    var isLifted = false
-    var isGroupStart = true
-    var isGroupEnd = true
-
-    var onCopy: (Int) -> Void = { _ in }
-    var onReply: (Int) -> Void = { _ in }
-    var onForward: (Int) -> Void = { _ in }
-    var onDelete: (Int) -> Void = { _ in }
-
-    static func == (lhs: ChatRowView, rhs: ChatRowView) -> Bool {
-        lhs.item == rhs.item
-            && lhs.isSeen == rhs.isSeen
-            && lhs.isLifted == rhs.isLifted
-            && lhs.isGroupStart == rhs.isGroupStart
-            && lhs.isGroupEnd == rhs.isGroupEnd
-    }
 
     private enum Layout {
         static let sideSpacer: CGFloat = 55
-    }
-
-    private var actions: ChatMenuActions {
-        var menu = ChatMenuActions()
-        menu.copy = { onCopy(item.id) }
-        menu.reply = { onReply(item.id) }
-        menu.forward = { onForward(item.id) }
-        if item.me {
-            menu.delete = { onDelete(item.id) }
-        }
-        return menu
     }
 
     var body: some View {
@@ -50,13 +24,12 @@ struct ChatRowView: View, Equatable {
 
             VStack(alignment: item.me ? .trailing : .leading, spacing: 0) {
                 ChatBubbleContent(item: item)
-                    .chatBubbleLift(item: item, isLifted: isLifted, actions: actions)
 
-                if item.me, isGroupEnd {
+                if item.me {
                     readReceipt
                 }
             }
-            .padding(.top, isGroupStart ? Theme.spacing.lg : 6)
+            .padding(.top, Theme.spacing.lg)
 
             if !item.me {
                 Spacer(minLength: Layout.sideSpacer)

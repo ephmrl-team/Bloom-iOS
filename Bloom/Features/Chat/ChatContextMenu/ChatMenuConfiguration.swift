@@ -67,9 +67,9 @@ struct ChatMenuConfiguration {
         )
     }
 
-    func actionsSize(rows: Int) -> CGSize {
-        // Only Delete is ruled off, and four rows is the own-message menu that has it.
-        let dividers = rows > 3 ? 1 : 0
+    func actionsSize(rows: Int, showsDeleteDivider: Bool) -> CGSize {
+        // Only Delete is ruled off; its row count varies with the optional Reply row.
+        let dividers = showsDeleteDivider ? 1 : 0
         let gaps = rows - 1 + dividers
         return CGSize(
             width: menuWidth,

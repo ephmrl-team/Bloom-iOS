@@ -121,7 +121,8 @@ struct ChatMenuActionsView: View {
     private func top(of index: Int) -> CGFloat {
         let step = configuration.rowHeight + configuration.rowSpacing
         let rule = configuration.dividerHeight + configuration.dividerSpacing * 2
-        return CGFloat(index) * step + (index > 2 ? rule + configuration.rowSpacing : 0)
+        let dividers = rows.prefix(index + 1).filter { $0 == .delete }.count
+        return CGFloat(index) * step + CGFloat(dividers) * (rule + configuration.rowSpacing)
     }
 
     private func title(for action: ChatMenuAction) -> LocalizedStringKey {

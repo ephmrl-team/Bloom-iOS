@@ -5,8 +5,7 @@
 
 import SwiftUI
 
-/// The message bubble itself. Shared by the row and by the lifted layer of the context menu, so the
-/// transfer is identical for every content type (text, emoji, future media).
+/// The message bubble used by the chat-list and appearance previews.
 struct ChatBubbleContent: View {
     let item: MessageItem
     var accentOverride: AppAccent?

@@ -13,6 +13,7 @@ struct ChatMenuLayoutRequest {
     let configuration: ChatMenuConfiguration
     let isMine: Bool
     let actionRows: Int
+    let showsDeleteDivider: Bool
     let scale: CGFloat
 }
 
@@ -26,6 +27,7 @@ extension ChatMenuLayoutRequest {
             configuration: model.configuration,
             isMine: item.me,
             actionRows: model.actions.rows.count,
+            showsDeleteDivider: model.actions.rows.contains(.delete),
             scale: scale
         )
     }
@@ -43,7 +45,10 @@ enum ChatMenuLayoutEngine {
         // Reactions are paused for now: keep the layout free of their bar.
         // let reactionsSize = request.configuration.reactionBarSize(count: request.configuration.reactions.count)
         let reactionsSize = CGSize.zero
-        let actionsSize = request.configuration.actionsSize(rows: request.actionRows)
+        let actionsSize = request.configuration.actionsSize(
+            rows: request.actionRows,
+            showsDeleteDivider: request.showsDeleteDivider
+        )
         let content = contentRect(request, reactions: reactionsSize, actions: actionsSize, limits: limits)
         let reactions = rect(
             content: content,
