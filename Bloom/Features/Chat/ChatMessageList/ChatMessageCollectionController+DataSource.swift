@@ -103,7 +103,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
                 title: title,
                 width: width,
                 height: feed.baseHeight(for: row, width: width),
-                occluded: row.id == occludedDayID
+                occluded: row.id == sticky.occludedDayID
             )
         case let (cell as ChatMessageCell, .message):
             configure(cell, row: row, width: width, at: index)

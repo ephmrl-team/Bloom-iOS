@@ -12,9 +12,8 @@ extension ChatMessageCollectionController {
         view.addSubview(collectionView)
         stickyDay.isHidden = true
         stickyDay.isUserInteractionEnabled = false
-        stickyTitle = nil
-        stickyDayID = nil
-        occludedDayID = nil
+        sticky.clearDay()
+        sticky.occludedDayID = nil
         view.addSubview(stickyDay)
         installReplySwipe()
     }
@@ -23,9 +22,8 @@ extension ChatMessageCollectionController {
     /// only while the feed scrolls and fades back out three seconds after the scroll settles.
     func updateStickyDay() {
         guard !rows.isEmpty else {
-            stickyTitle = nil
-            stickyDayID = nil
-            hideStickyDay(animated: isStickyVisible)
+            sticky.clearDay()
+            hideStickyDay(animated: sticky.isVisible)
             return
         }
         // Probe the content under the sticky pill, not the viewport top: the title must change
@@ -36,22 +34,21 @@ extension ChatMessageCollectionController {
         let top = collectionView.indexPathForItem(at: probe)?.item
             ?? collectionView.indexPathsForVisibleItems.max(by: { $0.item < $1.item })?.item
         guard let top, top < rows.count, let day = stickyDay(from: top) else {
-            stickyTitle = nil
-            stickyDayID = nil
-            hideStickyDay(animated: isStickyVisible)
+            sticky.clearDay()
+            hideStickyDay(animated: sticky.isVisible)
             return
         }
-        stickyDayID = day.id
-        setStickyTitle(day.title, animated: isStickyVisible)
-        updateInlineDayOcclusion(animated: isStickyVisible)
+        sticky.dayID = day.id
+        setStickyTitle(day.title, animated: sticky.isVisible)
+        updateInlineDayOcclusion(animated: sticky.isVisible)
     }
 
     /// Cancels a pending hide and brings the pill in when the feed starts moving.
     func showStickyDay() {
-        guard stickyTitle != nil else { return }
-        stickyHideTask?.cancel()
-        guard !isStickyVisible else { return }
-        isStickyVisible = true
+        guard sticky.title != nil else { return }
+        sticky.cancelHide()
+        guard !sticky.isVisible else { return }
+        sticky.isVisible = true
         stickyDay.show(animated: true)
         updateInlineDayOcclusion(animated: true)
     }
@@ -66,11 +63,11 @@ extension ChatMessageCollectionController {
     /// Hides the separator that duplicates the pinned date, with the same blur the pill uses.
     func updateInlineDayOcclusion(animated: Bool) {
         let target = Self.inlineOccludedDayID(
-            stickyDayID: stickyDayID,
-            isStickyVisible: isStickyVisible
+            stickyDayID: sticky.dayID,
+            isStickyVisible: sticky.isVisible
         )
-        guard target != occludedDayID else { return }
-        occludedDayID = target
+        guard target != sticky.occludedDayID else { return }
+        sticky.occludedDayID = target
         for case let cell as ChatDayCell in collectionView.visibleCells {
             guard let indexPath = collectionView.indexPath(for: cell),
                   indexPath.item < rows.count
@@ -81,9 +78,9 @@ extension ChatMessageCollectionController {
 
     /// Starts the three-second timer that fades the pill out once scrolling has stopped.
     func scheduleStickyHide() {
-        stickyHideTask?.cancel()
-        guard isStickyVisible else { return }
-        stickyHideTask = Task { @MainActor [weak self] in
+        sticky.cancelHide()
+        guard sticky.isVisible else { return }
+        sticky.hideTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             self?.hideStickyDay(animated: true)
@@ -102,8 +99,8 @@ private extension ChatMessageCollectionController {
     }
 
     func setStickyTitle(_ title: String, animated: Bool) {
-        let width = stickyDay.configure(title: title, animated: animated && title != stickyTitle)
-        stickyTitle = title
+        let width = stickyDay.configure(title: title, animated: animated && title != sticky.title)
+        sticky.title = title
         let frame = CGRect(
             x: (view.bounds.width - width) / 2,
             y: topInset + Theme.spacing.sm,
@@ -121,8 +118,8 @@ private extension ChatMessageCollectionController {
     }
 
     func hideStickyDay(animated: Bool) {
-        guard isStickyVisible else { return }
-        isStickyVisible = false
+        guard sticky.isVisible else { return }
+        sticky.isVisible = false
         stickyDay.hide(animated: animated)
         updateInlineDayOcclusion(animated: animated)
     }

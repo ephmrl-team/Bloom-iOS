@@ -13,6 +13,48 @@ final class KeyboardTracker: NSObject {
     static let hiddenPadding: CGFloat = 28
     static let visiblePadding: CGFloat = 16
 
+    enum ContextMenuHold: Equatable {
+        case idle
+        case suspended(viewportBottom: CGFloat, restoresKeyboard: Bool)
+        case restoring(viewportBottom: CGFloat)
+
+        var lockedViewportBottom: CGFloat? {
+            switch self {
+            case .idle:
+                return nil
+            case let .suspended(viewportBottom, _):
+                return viewportBottom
+            case let .restoring(viewportBottom):
+                return viewportBottom
+            }
+        }
+
+        mutating func suspend(viewportBottom: CGFloat, restoresKeyboard: Bool) {
+            self = .suspended(viewportBottom: viewportBottom, restoresKeyboard: restoresKeyboard)
+        }
+
+        /// Returns whether the composer should take the keyboard back.
+        mutating func resume() -> Bool {
+            guard case let .suspended(viewportBottom, restoresKeyboard) = self else { return false }
+            guard restoresKeyboard else {
+                self = .idle
+                return false
+            }
+            self = .restoring(viewportBottom: viewportBottom)
+            return true
+        }
+
+        mutating func reset() {
+            self = .idle
+        }
+
+        mutating func keyboardDidRestore() {
+            if case .restoring = self {
+                self = .idle
+            }
+        }
+    }
+
     private(set) var progress: CGFloat = 0
     /// Bumped when the back swipe takes the keyboard away, so the composer drops its focus state too.
     private(set) var focusResets = 0
@@ -22,13 +64,8 @@ final class KeyboardTracker: NSObject {
     @ObservationIgnored private weak var window: UIWindow?
     @ObservationIgnored private var safeAreaBottom: CGFloat = 0
     @ObservationIgnored private var keyboardHeight: CGFloat = 0
-    @ObservationIgnored private var keyboardDocked = false
-    /// Screen position of the content's bottom edge when the menu opened; `nil` when nothing is held.
-    @ObservationIgnored private var lockedViewportBottom: CGFloat?
-    @ObservationIgnored private var shouldRestoreAfterMenu = false
-    /// Set when the menu closed and the composer is bringing the keyboard back; the hold is dropped
-    /// as soon as the keyboard is fully up, so a later keyboard open/close cannot leave a pit.
-    @ObservationIgnored private var awaitingKeyboardRestore = false
+    /// The menu's hold on the keyboard's room; dropped once the keyboard is fully back or the screen goes.
+    @ObservationIgnored private var contextMenuHold = ContextMenuHold.idle
     /// The keyboard's own animation, so the feed moves on the same curve instead of a hardcoded one.
     @ObservationIgnored private var animationDuration: TimeInterval = 0.25
     @ObservationIgnored private var animationCurve: UIView.AnimationCurve = .easeInOut
@@ -103,36 +140,27 @@ final class KeyboardTracker: NSObject {
     /// the content's bottom edge drops back down and closes again as the keyboard returns, so the
     /// messages never move.
     func frozenPadding(viewportBottom: CGFloat) -> CGFloat {
-        guard let lockedViewportBottom else { return 0 }
+        guard let lockedViewportBottom = contextMenuHold.lockedViewportBottom else { return 0 }
         return max(0, viewportBottom - lockedViewportBottom)
     }
 
     /// Drops the keyboard without moving the messages: the room it frees is handed to the scroll
     /// content, so the menu backdrop can cover the whole screen.
     func suspendForContextMenu(viewportBottom: CGFloat) {
-        shouldRestoreAfterMenu = visibleHeight != nil
-        awaitingKeyboardRestore = false
-        lockedViewportBottom = viewportBottom
+        contextMenuHold.suspend(viewportBottom: viewportBottom, restoresKeyboard: visibleHeight != nil)
         resetFocus()
     }
 
     /// Called once the bubble is back in the list: the composer takes the keyboard back.
     func resumeAfterContextMenu() {
-        guard shouldRestoreAfterMenu else {
-            // The menu opened over a hidden keyboard: nothing holds the messages, drop the lock.
-            lockedViewportBottom = nil
-            return
+        if contextMenuHold.resume() {
+            focusRestores &+= 1
         }
-        shouldRestoreAfterMenu = false
-        awaitingKeyboardRestore = true
-        focusRestores &+= 1
     }
 
     /// The screen is going away: drop the hold without bringing the keyboard back.
     func resetContextMenuLock() {
-        lockedViewportBottom = nil
-        shouldRestoreAfterMenu = false
-        awaitingKeyboardRestore = false
+        contextMenuHold.reset()
     }
 
     /// Runs the animation with the duration and curve the keyboard is using right now.
@@ -180,7 +208,6 @@ final class KeyboardTracker: NSObject {
         }
         let frameInWindow = window.convert(frame, from: window.screen.coordinateSpace)
         let height = Self.dockedHeight(for: frameInWindow, in: window.bounds)
-        keyboardDocked = height > 0
         if height > 0 {
             keyboardHeight = height
         }
@@ -204,9 +231,8 @@ final class KeyboardTracker: NSObject {
             restingInset: window.safeAreaInsets.bottom,
             keyboardHeight: keyboardHeight
         )
-        if awaitingKeyboardRestore, target >= 1 {
-            awaitingKeyboardRestore = false
-            lockedViewportBottom = nil
+        if target >= 1 {
+            contextMenuHold.keyboardDidRestore()
         }
         guard progress != target else { return }
         progress = target

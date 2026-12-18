@@ -7,8 +7,8 @@ import UIKit
 
 extension ChatMessageCollectionController {
     func apply(_ state: ApplyState) {
-        if isMorphingTyping {
-            pendingMorphUpdate = PendingMorphUpdate(state: state)
+        if typingMorph.isActive {
+            typingMorph.coalesce(state)
             return
         }
         appearing = state.appearing
@@ -33,11 +33,10 @@ extension ChatMessageCollectionController {
         let status = Self.statusIDs(in: newRows, seenID: state.seenID)
         lastOwnID = status.lastOwn
         lastReadOwnID = status.lastReadOwn
-        if isRemovingTyping, typingRemovalIndex(old: rows, new: newRows, change: change) == nil {
+        if typingRemoval.isRemoving, typingRemovalIndex(old: rows, new: newRows, change: change) == nil {
             // The feed changed under the fade (typing resumed or a message landed): drop the
             // pending delete and take the new state instead of deleting a stale row.
-            isRemovingTyping = false
-            pendingTypingRemoval = nil
+            typingRemoval.cancel()
         }
         return change
     }
@@ -126,8 +125,7 @@ extension ChatMessageCollectionController {
             if morphing {
                 // A scroll or an insert is in flight: animating the transform without the row
                 // height reads as a snap at the end, so the whole morph waits for it to settle.
-                isMorphingTyping = true
-                pendingMorphStart = true
+                typingMorph.wait()
                 refreshVisibleCells(invalidate: false)
                 return
             }
@@ -136,7 +134,7 @@ extension ChatMessageCollectionController {
             refreshVisibleCells(invalidate: insertDepth == 0)
             return
         }
-        isMorphingTyping = true
+        typingMorph.startAnimating()
         refreshVisibleCells(invalidate: false)
         // One frame so the new row height and the message's metrics are measured before the
         // transform starts; starting both in the same pass let the layout race the morph.

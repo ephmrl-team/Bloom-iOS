@@ -1,0 +1,23 @@
+//
+//  ChatStickyDayState.swift
+//  Bloom
+//
+
+/// The pinned day pill and the inline day cell it hides while visible.
+struct ChatStickyDayState {
+    var hideTask: Task<Void, Never>?
+    var isVisible = false
+    var title: String?
+    var dayID: MessageRow.RowID?
+    var occludedDayID: MessageRow.RowID?
+
+    mutating func cancelHide() {
+        hideTask?.cancel()
+        hideTask = nil
+    }
+
+    mutating func clearDay() {
+        title = nil
+        dayID = nil
+    }
+}

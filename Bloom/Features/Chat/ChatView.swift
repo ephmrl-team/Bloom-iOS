@@ -14,7 +14,7 @@ struct ChatView: View {
     @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var store: MessagesStore?
+    @State private var lifecycle = ChatLifecycle()
     @State private var keyboard = KeyboardTracker()
     @State private var contextMenu = ChatContextMenuModel()
     @State private var thread = ChatThreadModel()
@@ -25,6 +25,10 @@ struct ChatView: View {
     @State private var scroll = ChatScrollModel()
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+
+    private var store: MessagesStore? {
+        lifecycle.store
+    }
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
@@ -88,91 +92,42 @@ struct ChatView: View {
             .bottomSafeAreaGradient()
             .topVariableBlur()
             .onAppear {
-                guard let store else { return }
-                bloomManager.activateMessagesStore(store)
-                store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
-                guard store.chatID > 0 else { return }
-                Task {
-                    await bloomManager.openChat(id: store.chatID)
-                    if store.data.isEmpty {
-                        await store.load()
-                    } else {
-                        await store.sync()
-                    }
-                }
+                lifecycle.appear(chatID: chatId, manager: bloomManager)
             }
             .onDisappear {
-                let chatID = store?.chatID ?? chatId
-                store?.setPeerTyping(false)
-                if let store {
-                    bloomManager.deactivateMessagesStore(store)
-                }
                 keyboard.dismiss()
                 keyboard.resetContextMenuLock()
                 contextMenu.dismissImmediately()
                 thread.close()
-                Task {
-                    // A replacement chat view may have taken over the same chat before this task runs.
-                    guard bloomManager.activeMessagesStore?.chatID != chatID else { return }
-                    await bloomManager.closeChat(id: chatID)
-                }
+                lifecycle.disappear(manager: bloomManager, fallbackChatID: chatId)
             }
             .onChange(of: store?.chatID) { _, chatID in
-                guard let chatID, chatID > 0 else { return }
-                Task { await bloomManager.openChat(id: chatID) }
+                lifecycle.chatIDChanged(chatID, manager: bloomManager)
             }
             .onChange(of: bloomManager.isTyping(chatID: store?.chatID ?? chatId)) { _, typing in
                 store?.setPeerTyping(typing)
             }
             .onChange(of: thread.parentID) { _, id in
-                store?.threadRootID = id
-                if id == nil {
-                    store?.cancelReply()
-                } else if store?.replyTarget != nil {
-                    // Reply opens the thread with the composer already up, ready to type.
-                    keyboard.focusComposer()
-                } else {
-                    keyboard.dismiss()
-                }
+                threadDidChange(id)
             }
             .onChange(of: scenePhase) { _, phase in
-                guard let store else { return }
-
-                switch phase {
-                case .active:
-                    Task {
-                        await bloomManager.openChat(id: store.chatID)
-                        await store.sync()
-                        await store.retryUnsentMessages()
-                    }
-                case .inactive, .background:
-                    Task { await bloomManager.closeChat(id: store.chatID) }
-                @unknown default:
-                    break
-                }
+                lifecycle.scenePhaseChanged(phase, manager: bloomManager)
             }
             .onChange(of: networkMonitor.isOnline) { _, online in
-                guard online, let store else { return }
+                lifecycle.networkChanged(isOnline: online)
+            }
+    }
 
-                Task {
-                    await store.sync()
-                    if store.hasMore {
-                        await store.loadOlder()
-                    }
-                    await store.retryUnsentMessages()
-                }
-            }
-            .task {
-                guard store == nil else { return }
-                let store = bloomManager.makeMessagesStore(chatID: chatId)
-                self.store = store
-                bloomManager.activateMessagesStore(store)
-                store.setPeerTyping(bloomManager.isTyping(chatID: store.chatID))
-                if store.chatID > 0 {
-                    await bloomManager.openChat(id: store.chatID)
-                }
-                await store.load()
-            }
+    private func threadDidChange(_ id: Int?) {
+        store?.threadRootID = id
+        if id == nil {
+            store?.cancelReply()
+        } else if store?.replyTarget != nil {
+            // Reply opens the thread with the composer already up, ready to type.
+            keyboard.focusComposer()
+        } else {
+            keyboard.dismiss()
+        }
     }
 
     @ToolbarContentBuilder

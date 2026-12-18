@@ -15,7 +15,7 @@ extension ChatMessageCollectionController {
     /// the message transform and the row-height animation in the same pass.
     func animateTypingMorph(wasAtBottom: Bool) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.isMorphingTyping else { return }
+            guard let self, self.typingMorph.isAnimating else { return }
             self.startVisibleTypingMorphs()
             UIView.animate(
                 withDuration: ChatBubbleLayout.typingMorphDuration,
@@ -27,7 +27,7 @@ extension ChatMessageCollectionController {
                 self.collectionView.collectionViewLayout.invalidateLayout()
                 self.collectionView.layoutIfNeeded()
             } completion: { _ in
-                self.isMorphingTyping = false
+                self.typingMorph.finishAnimating()
                 if wasAtBottom {
                     self.collectionView.setContentOffset(
                         CGPoint(x: 0, y: -self.collectionView.contentInset.top),
@@ -48,30 +48,18 @@ extension ChatMessageCollectionController {
     /// A push keeps the feed alive in the stack: settle an in-flight or pending morph so updates
     /// are not stuck coalescing while the screen is hidden.
     func cancelTypingMorphOnDisappear() {
-        isMorphingTyping = false
-        pendingMorphStart = false
-        for cell in collectionView.visibleCells {
-            guard let cell = cell as? ChatMessageCell, cell.isTypingMorphing else { continue }
-            cell.cancelTypingMorph()
-        }
-        collectionView.collectionViewLayout.invalidateLayout()
-        collectionView.layoutIfNeeded()
+        typingMorph.cancel()
+        cancelVisibleTypingMorphs()
         flushMorphUpdate()
-        guard isMorphingTyping else { return }
-        isMorphingTyping = false
-        pendingMorphStart = false
-        for cell in collectionView.visibleCells {
-            guard let cell = cell as? ChatMessageCell, cell.isTypingMorphing else { continue }
-            cell.cancelTypingMorph()
-        }
-        collectionView.collectionViewLayout.invalidateLayout()
-        collectionView.layoutIfNeeded()
+        guard typingMorph.isActive else { return }
+        typingMorph.cancel()
+        cancelVisibleTypingMorphs()
     }
 
     /// Runs a morph that waited for a scroll or an insert to settle.
     func startPendingMorphIfPossible() {
-        guard pendingMorphStart, !isScrolling, insertDepth == 0 else { return }
-        pendingMorphStart = false
+        guard typingMorph.isWaiting, !isScrolling, insertDepth == 0 else { return }
+        typingMorph.startAnimating()
         let wasAtBottom = !hasPositioned
             || collectionView.contentOffset.y <= -collectionView.contentInset.top + 4
         animateTypingMorph(wasAtBottom: wasAtBottom)
@@ -79,7 +67,7 @@ extension ChatMessageCollectionController {
 
     /// The scroll settled: apply a layout invalidation that was skipped mid-scroll.
     func finishScrolling() {
-        if pendingMorphStart {
+        if typingMorph.isWaiting {
             // The morph's own animation invalidates the layout; invalidating here would snap the
             // row height first and leave the transform without a layout animation.
             needsRelayout = false
@@ -91,9 +79,17 @@ extension ChatMessageCollectionController {
         scheduleStickyHide()
     }
 
+    private func cancelVisibleTypingMorphs() {
+        for cell in collectionView.visibleCells {
+            guard let cell = cell as? ChatMessageCell, cell.isTypingMorphing else { continue }
+            cell.cancelTypingMorph()
+        }
+        collectionView.collectionViewLayout.invalidateLayout()
+        collectionView.layoutIfNeeded()
+    }
+
     private func flushMorphUpdate() {
-        guard let pending = pendingMorphUpdate else { return }
-        pendingMorphUpdate = nil
+        guard let pending = typingMorph.takePendingUpdate() else { return }
         apply(pending.state)
     }
 }

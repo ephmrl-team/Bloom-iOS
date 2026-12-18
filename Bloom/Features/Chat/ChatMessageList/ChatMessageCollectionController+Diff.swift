@@ -53,26 +53,36 @@ extension ChatMessageCollectionController {
         at index: Int,
         change: ChatFeedUpdate.RowChange
     ) {
-        pendingTypingRemoval = PendingTypingRemoval(
+        let pending = ChatTypingRemoval.Pending(
             rows: newRows,
             index: index,
             removedID: row(at: index).id,
             change: change
         )
-        guard !isRemovingTyping else { return }
-        isRemovingTyping = true
+        switch typingRemoval {
+        case .fading:
+            typingRemoval = .fading(pending)
+            return
+        case .removing:
+            typingRemoval = .removing(pending)
+            return
+        case .idle:
+            break
+        }
         let commit: @MainActor () -> Void = { [weak self] in self?.commitTypingRemoval() }
         if let cell = collectionView.cellForItem(at: IndexPath(item: index, section: 0)) as? ChatMessageCell {
+            typingRemoval = .fading(pending)
             cell.fadeOut(completion: commit)
         } else {
+            typingRemoval = .removing(pending)
             commit()
         }
     }
 
     func commitTypingRemoval() {
-        isRemovingTyping = false
-        guard let pending = pendingTypingRemoval else { return }
-        pendingTypingRemoval = nil
+        let pending = typingRemoval.pending
+        typingRemoval = .idle
+        guard let pending else { return }
         let change = ChatFeedUpdate.RowChange(
             revision: pending.change.revision,
             updates: pending.change.updates,
@@ -95,7 +105,7 @@ extension ChatMessageCollectionController {
         }
     }
 
-    private func typingRemovalIDs(for pending: PendingTypingRemoval) -> [MessageRow.RowID] {
+    private func typingRemovalIDs(for pending: ChatTypingRemoval.Pending) -> [MessageRow.RowID] {
         var removed = pending.change.removed
         if let removedID = pending.removedID, !removed.contains(removedID) {
             removed.append(removedID)

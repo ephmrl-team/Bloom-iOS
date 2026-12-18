@@ -33,4 +33,30 @@ struct KeyboardTrackerTests {
         #expect(KeyboardTracker.progress(safeArea: 400, restingInset: 34, keyboardHeight: 328) == 1)
         #expect(KeyboardTracker.progress(safeArea: 0, restingInset: 34, keyboardHeight: 0) == 0)
     }
+
+    @Test func contextMenuHoldTracksKeyboardRestore() {
+        var hold = KeyboardTracker.ContextMenuHold.idle
+        #expect(hold.lockedViewportBottom == nil)
+        var restores = hold.resume()
+        #expect(!restores)
+
+        hold.suspend(viewportBottom: 500, restoresKeyboard: false)
+        #expect(hold.lockedViewportBottom == 500)
+        restores = hold.resume()
+        #expect(!restores)
+        #expect(hold.lockedViewportBottom == nil)
+
+        hold.suspend(viewportBottom: 500, restoresKeyboard: true)
+        restores = hold.resume()
+        #expect(restores)
+        #expect(hold.lockedViewportBottom == 500)
+        restores = hold.resume()
+        #expect(!restores)
+        hold.keyboardDidRestore()
+        #expect(hold.lockedViewportBottom == nil)
+
+        hold.suspend(viewportBottom: 400, restoresKeyboard: true)
+        hold.reset()
+        #expect(hold == .idle)
+    }
 }

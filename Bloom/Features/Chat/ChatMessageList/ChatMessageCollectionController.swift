@@ -32,24 +32,12 @@ final class ChatMessageCollectionController: UIViewController {
     var returnSources: [Int: CGRect] = [:]
     /// Only the thread list animates its bubbles in.
     var animatesEntrance = false
-    struct PendingTypingRemoval {
-        let rows: Rows
-        let index: Int
-        let removedID: MessageRow.RowID?
-        let change: ChatFeedUpdate.RowChange
-    }
-
-    var pendingTypingRemoval: PendingTypingRemoval?
-    var isRemovingTyping = false
+    var typingRemoval = ChatTypingRemoval.idle
     var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
     var clearGlass = false
     private var statusTask: Task<Void, Never>?
-    var stickyHideTask: Task<Void, Never>?
-    var isStickyVisible = false
-    var stickyTitle: String?
-    var stickyDayID: MessageRow.RowID?
-    var occludedDayID: MessageRow.RowID?
+    var sticky = ChatStickyDayState()
     let replySwipeIndicator = ChatReplyIndicatorView()
     var replySwipeTriggered = false
     private var isLoadingOlder = false
@@ -71,11 +59,7 @@ final class ChatMessageCollectionController: UIViewController {
     /// Insert animations in flight; re-laying out during one snaps the shift.
     var insertDepth = 0
     var needsRelayout = false
-    /// A typing morph is animating: updates are coalesced so a second layout pass cannot snap it.
-    var isMorphingTyping = false
-    var pendingMorphUpdate: PendingMorphUpdate?
-    /// The morph waited for a scroll or an insert to settle.
-    var pendingMorphStart = false
+    var typingMorph = ChatTypingMorphState()
 
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?
@@ -136,9 +120,8 @@ final class ChatMessageCollectionController: UIViewController {
         super.viewWillDisappear(animated)
         flight.cancel()
         cancelTypingMorphOnDisappear()
-        stickyHideTask?.cancel()
-        stickyHideTask = nil
-        isStickyVisible = false
+        sticky.cancelHide()
+        sticky.isVisible = false
         stickyDay.hide(animated: false)
         updateInlineDayOcclusion(animated: false)
         cancelReplySwipe()
