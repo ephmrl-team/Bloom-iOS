@@ -9,12 +9,20 @@ import UIKit
 
 /// The reply arrow that fades in and sharpens as the swipe progresses.
 final class ChatReplyArrowView: UIView {
-    private static let ciContext = CIContext()
+    private nonisolated static let ciContext = CIContext()
+    /// Room around the icon for the widest blur to fade out before the image edge.
+    private static let blurMargin = ChatReplySwipeMetrics.arrowMaxBlurRadius * 3
+    private static let canvasSize = ChatReplySwipeMetrics.iconSize + blurMargin * 2
+    private static let maxBlurLevel = Int(
+        (ChatReplySwipeMetrics.arrowMaxBlurRadius / ChatReplySwipeMetrics.arrowBlurStep).rounded()
+    )
 
     private let sourceImage = UIImage(named: "arrowshape.turn.left")
     private let arrowImage = UIImage(named: "arrowshape.turn.left")?.withRenderingMode(.alwaysTemplate)
     private let imageView = UIImageView()
     private var blurredImages: [Int: UIImage] = [:]
+    private var currentLevel = 0
+    private var hasRenderedImages = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -25,6 +33,7 @@ final class ChatReplyArrowView: UIView {
         imageView.image = arrowImage
         imageView.contentMode = .scaleAspectFit
         addSubview(imageView)
+        prepareImages()
     }
 
     required init?(coder: NSCoder) {
@@ -40,34 +49,88 @@ final class ChatReplyArrowView: UIView {
         alpha = clamped
         let scale = 0.6 + 0.4 * clamped
         transform = CGAffineTransform(scaleX: scale, y: scale)
-        imageView.image = image(for: ChatReplySwipeMetrics.arrowBlurRadius(progress: clamped))
+        let radius = ChatReplySwipeMetrics.arrowBlurRadius(progress: clamped)
+        currentLevel = Int((radius / ChatReplySwipeMetrics.arrowBlurStep).rounded())
+        imageView.image = image(for: currentLevel)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        imageView.frame = bounds
+        imageView.frame = hasRenderedImages
+            ? bounds.insetBy(dx: -Self.blurMargin, dy: -Self.blurMargin)
+            : bounds
     }
 
-    private func image(for radius: CGFloat) -> UIImage? {
-        let level = Int((radius / ChatReplySwipeMetrics.arrowBlurStep).rounded())
-        guard level > 0 else { return arrowImage }
-        if let cached = blurredImages[level] {
-            return cached
+    private func prepareImages() {
+        guard let sourceImage else { return }
+        let scale = max(2, UITraitCollection.current.displayScale)
+        let base = makeBaseImage(from: sourceImage, scale: scale)
+        let maxLevel = Self.maxBlurLevel
+        let blurStep = ChatReplySwipeMetrics.arrowBlurStep
+        Task { [weak self] in
+            let images = await Task.detached(priority: .userInitiated) {
+                Self.renderLevels(from: base, scale: scale, maxLevel: maxLevel, blurStep: blurStep)
+            }.value
+            guard let self, !Task.isCancelled, !images.isEmpty else { return }
+            self.applyRenderedImages(images)
         }
-        guard let sourceImage, let input = CIImage(image: sourceImage) else {
-            return arrowImage
+    }
+
+    private func makeBaseImage(from sourceImage: UIImage, scale: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        let size = Self.canvasSize
+        let iconSize = ChatReplySwipeMetrics.iconSize
+        let iconRect = CGRect(
+            x: (size - iconSize) / 2,
+            y: (size - iconSize) / 2,
+            width: iconSize,
+            height: iconSize
+        )
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format)
+        return renderer.image { _ in
+            sourceImage.withTintColor(.black, renderingMode: .alwaysOriginal).draw(in: iconRect)
         }
-        let filter = CIFilter.gaussianBlur()
-        filter.inputImage = input.clampedToExtent()
-        filter.radius = Float(CGFloat(level) * ChatReplySwipeMetrics.arrowBlurStep)
-        guard let output = filter.outputImage?.cropped(to: input.extent),
-              let cgImage = Self.ciContext.createCGImage(output, from: input.extent)
-        else {
-            return arrowImage
+    }
+
+    private func applyRenderedImages(_ images: [Int: UIImage]) {
+        blurredImages = images
+        hasRenderedImages = true
+        imageView.image = image(for: currentLevel)
+        setNeedsLayout()
+        layoutIfNeeded()
+    }
+
+    /// Blurs every level once off the main thread; the canvas already has room for the halo.
+    private nonisolated static func renderLevels(
+        from source: UIImage,
+        scale: CGFloat,
+        maxLevel: Int,
+        blurStep: CGFloat
+    ) -> [Int: UIImage] {
+        guard let input = CIImage(image: source) else { return [:] }
+        let extent = input.extent
+        var images: [Int: UIImage] = [:]
+        for level in 0 ... maxLevel {
+            let output: CIImage
+            if level == 0 {
+                output = input
+            } else {
+                let filter = CIFilter.gaussianBlur()
+                filter.inputImage = input.clampedToExtent()
+                filter.radius = Float(CGFloat(level) * blurStep * scale)
+                guard let blurred = filter.outputImage?.cropped(to: extent) else { continue }
+                output = blurred
+            }
+            guard let cgImage = ciContext.createCGImage(output, from: extent) else { continue }
+            images[level] = UIImage(cgImage: cgImage, scale: scale, orientation: .up)
+                .withRenderingMode(.alwaysTemplate)
         }
-        let blurred = UIImage(cgImage: cgImage, scale: sourceImage.scale, orientation: .up)
-            .withRenderingMode(.alwaysTemplate)
-        blurredImages[level] = blurred
-        return blurred
+        return images
+    }
+
+    private func image(for level: Int) -> UIImage? {
+        blurredImages[level] ?? arrowImage
     }
 }

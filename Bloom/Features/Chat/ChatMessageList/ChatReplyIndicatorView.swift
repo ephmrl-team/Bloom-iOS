@@ -128,7 +128,8 @@ final class ChatReplyIndicatorView: UIView {
         indicatorGlass.isUserInteractionEnabled = false
         indicatorGlass.clipsToBounds = true
         indicatorGlass.layer.cornerCurve = .continuous
-        indicatorGlass.contentView.addSubview(arrowView)
+        // Sibling of the glass so the blur halo can extend past the capsule edge.
+        glassContainer.contentView.addSubview(arrowView)
     }
 
     private func updateGlassEffects(force: Bool) {
@@ -201,7 +202,7 @@ final class ChatReplyIndicatorView: UIView {
             progress: displayed
         )
         layoutContainer(seedFrame: seedFrame, indicatorFrame: indicatorFrame)
-        layoutArrow(side: indicatorFrame.width, progress: displayed)
+        layoutArrow(progress: displayed)
     }
 
     private func layoutContainer(seedFrame: CGRect, indicatorFrame: CGRect) {
@@ -214,11 +215,12 @@ final class ChatReplyIndicatorView: UIView {
         indicatorGlass.layer.cornerRadius = indicatorFrame.width / 2
     }
 
-    private func layoutArrow(side: CGFloat, progress: CGFloat) {
+    private func layoutArrow(progress: CGFloat) {
         let iconSize = ChatReplySwipeMetrics.iconSize
+        let center = CGPoint(x: indicatorGlass.frame.midX, y: indicatorGlass.frame.midY)
         arrowView.frame = CGRect(
-            x: (side - iconSize) / 2,
-            y: (side - iconSize) / 2,
+            x: center.x - iconSize / 2,
+            y: center.y - iconSize / 2,
             width: iconSize,
             height: iconSize
         )
