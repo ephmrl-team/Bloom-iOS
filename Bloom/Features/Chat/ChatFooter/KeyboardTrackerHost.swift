@@ -22,15 +22,18 @@ struct KeyboardTrackerHost: UIViewRepresentable {
     final class ProbeView: UIView {
         var onWindow: ((UIWindow) -> Void)?
         var onPopHideKeyboard: (() -> Void)?
+        private let popDelegate = PopGestureDelegate()
         private weak var popGesture: UIGestureRecognizer?
-        private weak var navigation: UINavigationController?
+        private var originalPopDelegate: UIGestureRecognizerDelegate?
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             if let window {
                 onWindow?(window)
+                attachPopGesture()
+            } else {
+                detachPopGesture()
             }
-            attachPopGesture()
         }
 
         /// Dismiss the keyboard as soon as the interactive back swipe starts, before the pop completes.
@@ -38,46 +41,42 @@ struct KeyboardTrackerHost: UIViewRepresentable {
             var responder: UIResponder? = self
             while let current = responder {
                 if let navigation = current as? UINavigationController {
-                    let gesture = navigation.interactivePopGestureRecognizer
-                    if let gesture, popGesture == nil {
-                        gesture.addTarget(self, action: #selector(popGestureChanged))
+                    guard let gesture = navigation.interactivePopGestureRecognizer else {
+                        detachPopGesture()
+                        return
+                    }
+                    if popGesture !== gesture {
+                        detachPopGesture()
+                        originalPopDelegate = gesture.delegate
                         popGesture = gesture
                     }
                     // The system delegate limits the swipe to the screen edge.
-                    PopGestureDelegate.shared.navigation = navigation
-                    PopGestureDelegate.shared.onWillPop = { [weak self] in self?.onPopHideKeyboard?() }
-                    gesture?.delegate = PopGestureDelegate.shared
-                    self.navigation = navigation
+                    popDelegate.navigation = navigation
+                    popDelegate.onWillPop = { [weak self] in self?.onPopHideKeyboard?() }
+                    if gesture.delegate !== popDelegate {
+                        gesture.delegate = popDelegate
+                    }
                     return
                 }
                 responder = current.next
             }
+            detachPopGesture()
         }
 
-        @objc private func popGestureChanged() {
-            switch popGesture?.state {
-            case .began:
-                onPopHideKeyboard?()
-            case .ended, .cancelled:
-                // Lifting the finger without completing the pop ends the gesture and only then makes the
-                // transition cancel; UIKit brings the first responder back with it.
-                onPopHideKeyboard?()
-                navigation?.transitionCoordinator?.animate(alongsideTransition: { [weak self] _ in
-                    self?.onPopHideKeyboard?()
-                }, completion: { [weak self] _ in
-                    self?.onPopHideKeyboard?()
-                    Task { @MainActor in self?.onPopHideKeyboard?() }
-                })
-            default:
-                break
+        private func detachPopGesture() {
+            if let gesture = popGesture, gesture.delegate === popDelegate {
+                gesture.delegate = originalPopDelegate
             }
+            popDelegate.navigation = nil
+            popDelegate.onWillPop = nil
+            originalPopDelegate = nil
+            popGesture = nil
         }
     }
 }
 
 /// Makes the system interactive pop gesture work from anywhere, not only the screen edge.
 final class PopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
-    static let shared = PopGestureDelegate()
     weak var navigation: UINavigationController?
     var onWillPop: (() -> Void)?
 
