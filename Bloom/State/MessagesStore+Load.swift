@@ -10,7 +10,7 @@ import OSLog
 @MainActor
 extension MessagesStore {
     func load() async {
-        guard chatID >= 0, let backend else { return }
+        guard chatID >= 0, let backend, !isLoading else { return }
 
         isLoading = true
         loadFailed = false
@@ -20,7 +20,7 @@ extension MessagesStore {
         await loadCached(backend)
         hasMore = data.count >= 20
         if hasMore {
-            Task { await loadOlder(cacheOnly: true) }
+            await loadOlder(cacheOnly: true)
         }
         await loadLatest(backend)
         await loadNewer(backend)
@@ -146,9 +146,10 @@ extension MessagesStore {
             dropTyping()
         }
 
-        let pending = items.filter { $0.id < 0 }
+        let typing = items.filter(\.isTyping)
+        let pending = items.filter { $0.id < 0 && !$0.isTyping }
         let confirmed = items.filter { $0.id >= 0 }.sorted { $0.id < $1.id }
-        replaceAll(confirmed + pending)
+        replaceAll(confirmed + pending + typing)
     }
 
     private func merge(
@@ -171,7 +172,7 @@ extension MessagesStore {
     }
 
     func sync() async {
-        guard let backend, chatID > 0, !isLoading, !isLoadingOlder, !isSyncing else { return }
+        guard let backend, chatID > 0, !isLoading, !isSyncing else { return }
 
         let newestID = data.map(\.id).filter { $0 > 0 }.max() ?? 0
         guard newestID > 0 else { return }

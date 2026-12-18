@@ -83,7 +83,7 @@ enum MnemonicPhrase {
 
         if !trimmed.contains(where: \.isWhitespace) {
             let key = trimmed.lowercased()
-            guard key.count.isMultiple(of: 2), key.allSatisfy(\.isHexDigit) else {
+            guard !key.isEmpty, key.count.isMultiple(of: 2), key.allSatisfy(\.isHexDigit) else {
                 throw ConversionError.invalidKey
             }
             return key

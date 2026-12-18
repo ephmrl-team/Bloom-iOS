@@ -19,7 +19,7 @@ extension BloomManager {
                 guard let self else { return }
                 pendingChats.removeValue(forKey: oldID)
                 if !conversations.contains(where: { $0.id == created.id }) {
-                    conversations.insert(created, at: 0)
+                    conversations = ChatOrdering.sorted(conversations + [created])
                 }
             },
             onMessageSent: { [weak self] chatID, message in

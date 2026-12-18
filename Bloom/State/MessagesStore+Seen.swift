@@ -25,8 +25,8 @@ extension MessagesStore {
 
         lastSeenId = event.lastReadMessageId
         var updates: [MessageRow.Update] = []
-        for index in data.indices
-            where data[index].me && data[index].id <= lastSeenId && data[index].seenAt == nil
+        for index in data.indices where data[index].me && data[index].id > 0
+            && data[index].id <= lastSeenId && data[index].seenAt == nil
         {
             let old = data[index]
             let item = old.withSeenAt(event.seenAt)

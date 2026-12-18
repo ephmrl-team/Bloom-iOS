@@ -48,6 +48,8 @@ extension BloomManager {
     }
 
     private func isPinLimitError(_ error: Error) -> Bool {
-        error.localizedDescription.lowercased().contains("pinned chat limit")
+        let description = error.localizedDescription.lowercased()
+        return description.contains("pinned chat limit")
+            || description.contains("pin limit reached")
     }
 }

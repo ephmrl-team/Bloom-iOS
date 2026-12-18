@@ -11,7 +11,11 @@ enum BloomRootError: LocalizedError {
     /// while creating the schema instead of opening.
     nonisolated static func isDatabaseFailure(_ error: Error) -> Bool {
         let text = error.localizedDescription.lowercased()
-        return text.contains("sqlite") || text.contains("schema") || text.contains("database")
+        let transient = ["locked", "busy", "full", "readonly", "read-only", "disk i/o", "unable to open"]
+        if transient.contains(where: text.contains) {
+            return false
+        }
+        return text.contains("no such table") || text.contains("no such column") || text.contains("schema")
     }
 
     var errorDescription: String? {
