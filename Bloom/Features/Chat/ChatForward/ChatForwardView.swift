@@ -22,6 +22,7 @@ struct ChatForwardView: View {
     @State private var content: String?
     @State private var isSending = false
     @State private var hasLoaded = false
+    @State private var isSendErrorPresented = false
 
     var body: some View {
         NavigationStack {
@@ -56,6 +57,11 @@ struct ChatForwardView: View {
             bottomBlur
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        .alert("Could Not Forward", isPresented: $isSendErrorPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The message wasn't sent. Check your connection and try again.")
+        }
     }
 
     @ViewBuilder
@@ -115,11 +121,18 @@ struct ChatForwardView: View {
                 isSending = false
                 return
             }
+            let store: MessagesStore
             if let active = bloomManager.activeMessagesStore, active.chatID == chatID {
                 // The target chat is on screen: reuse its store so the message lands in the same list.
-                active.send(content, asReply: false)
+                store = active
             } else {
-                bloomManager.makeMessagesStore(chatID: chatID).send(content, asReply: false)
+                store = bloomManager.makeMessagesStore(chatID: chatID)
+            }
+            let sent = await store.send(content, asReply: false).value
+            guard sent else {
+                isSending = false
+                isSendErrorPresented = true
+                return
             }
             router.dismissModal()
         }

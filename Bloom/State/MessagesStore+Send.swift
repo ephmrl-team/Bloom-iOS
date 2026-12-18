@@ -13,9 +13,10 @@ extension MessagesStore {
         date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
-    func send(_ text: String, asReply: Bool = true) {
+    @discardableResult
+    func send(_ text: String, asReply: Bool = true) -> Task<Bool, Never> {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, let backend else { return }
+        guard !body.isEmpty, let backend else { return Task { false } }
 
         let pendingID = nextPendingID
         nextPendingID -= 1
@@ -23,7 +24,7 @@ extension MessagesStore {
         markAppearing(item.renderID)
         appendItem(item)
 
-        Task {
+        return Task {
             await deliver(item, backend: backend)
         }
     }
@@ -65,22 +66,22 @@ extension MessagesStore {
         )
     }
 
-    private func deliver(_ item: MessageItem, backend: any BloomAPI) async {
+    private func deliver(_ item: MessageItem, backend: any BloomAPI) async -> Bool {
         do {
             try await createPendingChatIfNeeded(backend)
         } catch {
             await finishSendFailure(item, error: error)
-            return
+            return false
         }
-        await deliverMessage(item, backend: backend)
+        return await deliverMessage(item, backend: backend)
     }
 
     /// A lost response must not erase a bubble the server already stored: retry with the same
     /// client id (the backend dedupes on it) and keep the row on screen if every attempt fails.
-    private func deliverMessage(_ item: MessageItem, backend: any BloomAPI) async {
+    private func deliverMessage(_ item: MessageItem, backend: any BloomAPI) async -> Bool {
         let parentID = item.replyToID ?? -1
         for attempt in 0 ..< Self.sendAttempts {
-            guard dataIndexByID[item.id] != nil else { return }
+            guard dataIndexByID[item.id] != nil else { return true }
             do {
                 let message = try await backend.sendMessage(
                     chatID: chatID,
@@ -91,15 +92,16 @@ extension MessagesStore {
                 resolvePending(item, message: message)
                 unsentMessageIDs.remove(item.id)
                 onMessageSent?(chatID, message)
-                return
+                return true
             } catch {
                 guard attempt + 1 < Self.sendAttempts else {
                     await finishSendFailure(item, error: error)
-                    return
+                    return false
                 }
                 try? await Task.sleep(for: .milliseconds(Self.sendRetryDelay * (attempt + 1)))
             }
         }
+        return false
     }
 
     private func finishSendFailure(_ item: MessageItem, error: any Error) async {
@@ -121,7 +123,7 @@ extension MessagesStore {
                 unsentMessageIDs.remove(id)
                 continue
             }
-            await deliver(item, backend: backend)
+            _ = await deliver(item, backend: backend)
         }
     }
 

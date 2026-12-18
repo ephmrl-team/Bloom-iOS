@@ -9,7 +9,9 @@ struct AuthMnemonicRevealView: View {
     let phrase: String
     @Binding var path: NavigationPath
 
+    @Environment(BloomManager.self) private var bloomManager
     @State private var isQuizPresented = false
+    @State private var isKeySaveAlertPresented = false
 
     private var words: [String] {
         phrase.split(separator: " ").map(String.init)
@@ -56,6 +58,19 @@ struct AuthMnemonicRevealView: View {
             .presentationDragIndicator(.hidden)
             .presentationBackground(Theme.colors.background)
         }
+        .onAppear {
+            guard bloomManager.recoveryKeySaveFailed else { return }
+            bloomManager.acknowledgeRecoveryKeySaveFailure()
+            isKeySaveAlertPresented = true
+        }
+        .alert("Could Not Save Recovery Key", isPresented: $isKeySaveAlertPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                "Your recovery key wasn't saved to iCloud Keychain. "
+                    + "Face ID sign-in won't be available on this device."
+            )
+        }
     }
 }
 
@@ -98,5 +113,6 @@ private struct MnemonicWordsGrid: View {
             phrase: "abandon ability able about above absent absorb abstract absurd abuse access accident",
             path: .constant(NavigationPath())
         )
+        .environment(BloomManager(backend: MockAPI()))
     }
 }

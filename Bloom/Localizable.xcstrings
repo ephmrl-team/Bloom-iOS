@@ -4697,6 +4697,86 @@
           }
         }
       }
+    },
+    "Could Not Forward" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Forward"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось переслать"
+          }
+        }
+      }
+    },
+    "The message wasn't sent. Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message wasn't sent. Check your connection and try again."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщение не отправлено. Проверьте подключение и попробуйте снова."
+          }
+        }
+      }
+    },
+    "Could Not Save Recovery Key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Save Recovery Key"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить ключ восстановления"
+          }
+        }
+      }
+    },
+    "Your recovery key wasn't saved to iCloud Keychain. Face ID sign-in won't be available on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery key wasn't saved to iCloud Keychain. Face ID sign-in won't be available on this device."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ восстановления не сохранён в связке ключей iCloud. Вход по Face ID на этом устройстве будет недоступен."
+          }
+        }
+      }
+    },
+    "Your recovery key wasn't saved to iCloud Keychain. Use your recovery phrase to sign in next time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your recovery key wasn't saved to iCloud Keychain. Use your recovery phrase to sign in next time."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ восстановления не сохранён в связке ключей iCloud. В следующий раз войдите по фразе восстановления."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
