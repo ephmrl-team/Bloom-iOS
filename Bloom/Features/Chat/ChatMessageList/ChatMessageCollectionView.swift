@@ -7,6 +7,14 @@ import SwiftUI
 
 /// Everything the feed needs from SwiftUI in one value, so the bridge has a single update call.
 struct ChatFeedUpdate {
+    struct RowChange {
+        let revision: Int
+        let updates: [MessageRow.Update]?
+        let removed: [MessageRow.RowID]
+        let structureChanged: Bool
+        let typingMorph: Bool
+    }
+
     let rows: [MessageRow]
     let appearing: Set<UUID>
     let seenID: Int
@@ -18,6 +26,7 @@ struct ChatFeedUpdate {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let rowChange: RowChange
 }
 
 /// SwiftUI bridge for the UIKit message feed. Only the feed is UIKit; the composer and overlays stay.
@@ -112,7 +121,14 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             returnSources: thread.returnSources,
             accent: accent,
             topInset: topInset,
-            composerHeight: composerHeight
+            composerHeight: composerHeight,
+            rowChange: ChatFeedUpdate.RowChange(
+                revision: store.rowsRevision,
+                updates: store.rowUpdates,
+                removed: store.removedRowIDs,
+                structureChanged: store.rowsStructureChanged,
+                typingMorph: store.rowsTypingMorph
+            )
         ))
     }
 

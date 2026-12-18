@@ -10,22 +10,66 @@ import UIKit
 extension ChatMessageCollectionController {
     /// Older rows are appended at the far end, so the offset does not move and the scroll keeps its
     /// inertia. New messages are inserted at index 0 only while the list sits at the bottom.
-    func insertionIndexes<Old: Collection, New: Collection>(
-        old: Old,
-        new: New,
-        wasAtBottom: Bool
-    ) -> [IndexPath]? where Old.Element == MessageRow, New.Element == MessageRow {
+    func insertionIndexes(
+        old: Rows,
+        new: Rows,
+        wasAtBottom: Bool,
+        change: ChatFeedUpdate.RowChange
+    ) -> [IndexPath]? {
         guard new.count > old.count else { return nil }
         let insertedCount = new.count - old.count
+        guard let start = fastInsertionStart(
+            old: old,
+            new: new,
+            insertedCount: insertedCount,
+            change: change
+        ) ?? scannedInsertionStart(old: old, new: new, insertedCount: insertedCount) else { return nil }
+        // Older pages land at the far end: the shift is offscreen and the offset never moves.
+        guard start == old.count || wasAtBottom else { return nil }
+        return (start ..< (start + insertedCount)).map { IndexPath(item: $0, section: 0) }
+    }
+
+    private func scannedInsertionStart(old: Rows, new: Rows, insertedCount: Int) -> Int? {
         let oldRows = Array(old)
         let newRows = Array(new)
         // Compare ids, not rows: the boundary row changes its grouping flags on every page.
         let start = (0 ..< oldRows.count).first { newRows[$0].id != oldRows[$0].id } ?? oldRows.count
         guard zip(newRows[(start + insertedCount)...], oldRows[start...]).allSatisfy({ $0.id == $1.id })
         else { return nil }
-        // Older pages land at the far end: the shift is offscreen and the offset never moves.
-        guard start == oldRows.count || wasAtBottom else { return nil }
-        return (start ..< (start + insertedCount)).map { IndexPath(item: $0, section: 0) }
+        return start
+    }
+
+    private func fastInsertionStart(
+        old: Rows,
+        new: Rows,
+        insertedCount: Int,
+        change: ChatFeedUpdate.RowChange
+    ) -> Int? {
+        guard change.updates != nil, change.structureChanged, change.removed.isEmpty, !old.isEmpty else { return nil }
+        if rowID(old, at: 0) == rowID(new, at: 0) {
+            if old.count > 1, rowID(new, at: 1) != rowID(old, at: 1) {
+                // A message landed just under the typing bubble at index 0.
+                return rowID(new, at: old.count) == rowID(old, at: old.count - 1) ? 1 : nil
+            }
+            let lastOldID = rowID(old, at: old.count - 1)
+            if rowID(new, at: old.count - 1) == lastOldID {
+                return old.count
+            }
+            let lastIndex = old.count - 1 + insertedCount
+            if lastIndex < new.count, rowID(new, at: lastIndex) == lastOldID {
+                return old.count - 1
+            }
+            return nil
+        }
+        guard insertedCount < new.count, rowID(new, at: insertedCount) == rowID(old, at: 0) else { return nil }
+        if old.count > 1, rowID(new, at: insertedCount + 1) != rowID(old, at: 1) {
+            return nil
+        }
+        return 0
+    }
+
+    private func rowID(_ rows: Rows, at index: Int) -> MessageRow.RowID {
+        rows[rows.index(rows.startIndex, offsetBy: index)].id
     }
 }
 

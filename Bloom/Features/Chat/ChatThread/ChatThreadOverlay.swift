@@ -20,9 +20,9 @@ struct ChatThreadOverlay: View {
         ZStack {
             if let parentID = thread.parentID {
                 ChatThreadList(
-                    items: items(parentID: parentID),
+                    store: store,
+                    parentID: parentID,
                     accent: accent,
-                    seenID: store.lastSeenId,
                     topInset: topInset,
                     composerHeight: composerHeight,
                     keyboard: keyboard,
@@ -36,12 +36,5 @@ struct ChatThreadOverlay: View {
         }
         .allowsHitTesting(thread.parentID != nil)
         .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: thread.parentID)
-    }
-
-    private func items(parentID: Int) -> [MessageItem] {
-        let parent = store.data.first { $0.id == parentID }
-        // The server stores threads flat: every reply points at the root, even a reply to a reply.
-        let replies = store.data.filter { $0.threadID == parentID && $0.id != parentID && !$0.isTyping }
-        return (parent.map { [$0] } ?? []) + replies
     }
 }

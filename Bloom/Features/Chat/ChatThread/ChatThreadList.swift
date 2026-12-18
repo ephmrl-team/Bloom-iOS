@@ -8,9 +8,9 @@ import UIKit
 
 /// One thread in the feed's own UIKit list, so the replies look exactly like the chat.
 struct ChatThreadList: UIViewControllerRepresentable {
-    let items: [MessageItem]
+    let store: MessagesStore
+    let parentID: Int
     let accent: AppAccent
-    let seenID: Int
     let topInset: CGFloat
     let composerHeight: CGFloat
     let keyboard: KeyboardTracker
@@ -54,6 +54,12 @@ struct ChatThreadList: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
         context.coordinator.onClose = onClose
+        configureCallbacks(controller)
+        refreshRows(context)
+        controller.update(makeUpdate(context))
+    }
+
+    private func configureCallbacks(_ controller: ChatMessageCollectionController) {
         controller.contextMenu = contextMenu
         controller.transferSources = sources
         controller.onReply = { item in
@@ -63,17 +69,45 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.onForward = { [weak router] item in
             forward(item, router: router)
         }
-        controller.update(ChatFeedUpdate(
-            rows: MessageGrouping.rows(from: items),
+    }
+
+    private func refreshRows(_ context: Context) {
+        let revision = store.rowsRevision
+        guard context.coordinator.appliedRevision != revision || context.coordinator.parentID != parentID else {
+            return
+        }
+        context.coordinator.appliedRevision = revision
+        context.coordinator.parentID = parentID
+        context.coordinator.rows = MessageGrouping.rows(from: items(parentID: parentID))
+        context.coordinator.localRevision += 1
+    }
+
+    private func makeUpdate(_ context: Context) -> ChatFeedUpdate {
+        ChatFeedUpdate(
+            rows: context.coordinator.rows,
             appearing: [],
-            seenID: seenID,
+            seenID: store.lastSeenId,
             hasMore: false,
             isLoadingOlder: false,
             lifted: contextMenu.liftedRenderID,
             accent: accent,
             topInset: topInset,
-            composerHeight: composerHeight
-        ))
+            composerHeight: composerHeight,
+            rowChange: ChatFeedUpdate.RowChange(
+                revision: context.coordinator.localRevision,
+                updates: nil,
+                removed: [],
+                structureChanged: true,
+                typingMorph: false
+            )
+        )
+    }
+
+    private func items(parentID: Int) -> [MessageItem] {
+        let parent = store.data.first { $0.id == parentID }
+        // The server stores threads flat: every reply points at the root, even a reply to a reply.
+        let replies = store.data.filter { $0.threadID == parentID && $0.id != parentID && !$0.isTyping }
+        return (parent.map { [$0] } ?? []) + replies
     }
 
     private func forward(_ item: MessageItem, router: Router?) {
@@ -86,6 +120,10 @@ struct ChatThreadList: UIViewControllerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var onClose: () -> Void
         weak var collectionView: UICollectionView?
+        var appliedRevision = Int.min
+        var parentID: Int?
+        var rows: [MessageRow] = []
+        var localRevision = 0
 
         init(onClose: @escaping () -> Void) {
             self.onClose = onClose

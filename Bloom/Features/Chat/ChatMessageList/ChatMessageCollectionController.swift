@@ -19,6 +19,7 @@ final class ChatMessageCollectionController: UIViewController {
     var feed = ChatFeedMetrics()
     let flight = ChatScrollFlight()
     var seenID = 0
+    var appliedRowRevision = Int.min
     var lastOwnID = 0
     var lastReadOwnID = 0
     var appearing: Set<UUID> = []
@@ -33,8 +34,9 @@ final class ChatMessageCollectionController: UIViewController {
     var animatesEntrance = false
     struct PendingTypingRemoval {
         let rows: Rows
-        let seenID: Int
         let index: Int
+        let removedID: MessageRow.RowID?
+        let change: ChatFeedUpdate.RowChange
     }
 
     var pendingTypingRemoval: PendingTypingRemoval?
@@ -162,12 +164,13 @@ final class ChatMessageCollectionController: UIViewController {
         applyHiddenMessages(update.hiddenMessages)
         let accentChanged = update.accent != accent
         accent = update.accent
-        apply(
+        apply(ApplyState(
             rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
-            force: accentChanged
-        )
+            force: accentChanged,
+            rowChange: update.rowChange
+        ))
     }
 
     // MARK: - Insets and lift

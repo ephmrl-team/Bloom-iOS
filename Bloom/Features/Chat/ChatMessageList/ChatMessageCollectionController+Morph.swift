@@ -7,10 +7,7 @@ import UIKit
 
 /// An update that arrived while the typing morph was animating; replayed when it finishes.
 struct PendingMorphUpdate {
-    let rows: [MessageRow]
-    let appearing: Set<UUID>
-    let seenID: Int
-    let force: Bool
+    let state: ChatMessageCollectionController.ApplyState
 }
 
 extension ChatMessageCollectionController {
@@ -74,11 +71,6 @@ extension ChatMessageCollectionController {
     private func flushMorphUpdate() {
         guard let pending = pendingMorphUpdate else { return }
         pendingMorphUpdate = nil
-        apply(
-            rows: pending.rows,
-            appearing: pending.appearing,
-            seenID: pending.seenID,
-            force: pending.force
-        )
+        apply(pending.state)
     }
 }
