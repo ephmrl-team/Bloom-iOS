@@ -66,13 +66,14 @@ extension ChatMessageCollectionController {
             stickyDayID: sticky.dayID,
             isStickyVisible: sticky.isVisible
         )
-        guard target != sticky.occludedDayID else { return }
         sticky.occludedDayID = target
         for case let cell as ChatDayCell in collectionView.visibleCells {
             guard let indexPath = collectionView.indexPath(for: cell),
                   indexPath.item < rows.count
             else { continue }
-            cell.setOccluded(row(at: indexPath.item).id == target, animated: animated)
+            let occluded = target != nil
+                && (row(at: indexPath.item).id == target || isDayCellAtOrAboveSticky(cell))
+            cell.setOccluded(occluded, animated: animated)
         }
     }
 
@@ -89,6 +90,12 @@ extension ChatMessageCollectionController {
 }
 
 private extension ChatMessageCollectionController {
+    func isDayCellAtOrAboveSticky(_ cell: ChatDayCell) -> Bool {
+        let frame = cell.convert(cell.bounds, to: view)
+        let pillMinY = frame.minY + (frame.height - ChatDayPillView.height) / 2
+        return pillMinY <= stickyDay.frame.maxY
+    }
+
     func stickyDay(from index: Int) -> (id: MessageRow.RowID, title: String)? {
         for row in rows.dropFirst(index) {
             if case let .day(_, title) = row {
