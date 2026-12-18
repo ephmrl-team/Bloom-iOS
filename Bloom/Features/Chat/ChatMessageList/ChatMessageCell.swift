@@ -14,6 +14,7 @@ struct ChatCellState {
     /// Its bubble is flying into the thread, so the row stays empty in the feed behind.
     let isTransferred: Bool
     let accent: AppAccent
+    let clearGlass: Bool
     let width: CGFloat
     let appearing: Set<UUID>
     let isStatusExpanded: Bool
@@ -35,7 +36,7 @@ final class ChatMessageCell: UICollectionViewCell {
     let threadView = ChatThreadBadgeView()
     let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     let statusPill = ChatStatusPillModel()
-    lazy var statusHost = ChatStatusHostView(model: statusPill)
+    private(set) var statusHost: ChatStatusHostView?
     var item: MessageItem?
     var onLongPress: ((MessageItem, CGRect) -> Void)?
     var onStatusTap: ((UUID) -> Void)?
@@ -79,7 +80,6 @@ final class ChatMessageCell: UICollectionViewCell {
         blurView.isUserInteractionEnabled = false
         blurView.isHidden = true
         contentView.addSubview(blurView)
-        contentView.addSubview(statusHost)
 
         let press = UILongPressGestureRecognizer(target: self, action: #selector(handlePress(_:)))
         press.minimumPressDuration = 0.32
@@ -165,7 +165,7 @@ final class ChatMessageCell: UICollectionViewCell {
         if isSwiping, self.item?.renderID != item.renderID {
             cancelSwipe(animated: false)
         }
-        statusHost.isHidden = item.isTyping
+        statusHost?.isHidden = item.isTyping
         self.item = item
         renderID = item.renderID
         return previous
@@ -194,8 +194,19 @@ final class ChatMessageCell: UICollectionViewCell {
         hasThread = false
     }
 
+    @discardableResult
+    func ensureStatusHost() -> ChatStatusHostView {
+        if let statusHost {
+            return statusHost
+        }
+        let host = ChatStatusHostView(model: statusPill)
+        contentView.addSubview(host)
+        statusHost = host
+        return host
+    }
+
     func setStatusOnTop(_ onTop: Bool) {
-        contentView.bringSubviewToFront(onTop ? statusHost : bubble)
+        contentView.bringSubviewToFront(onTop ? (statusHost ?? bubble) : bubble)
     }
 
     private func handleStatusLayerChange(_ onTop: Bool) {

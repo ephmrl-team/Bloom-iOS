@@ -43,6 +43,7 @@ final class ChatMessageCollectionController: UIViewController {
     var isRemovingTyping = false
     var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
+    var clearGlass = false
     private var statusTask: Task<Void, Never>?
     var stickyHideTask: Task<Void, Never>?
     var isStickyVisible = false
@@ -134,6 +135,7 @@ final class ChatMessageCollectionController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         flight.cancel()
+        cancelTypingMorphOnDisappear()
         stickyHideTask?.cancel()
         stickyHideTask = nil
         isStickyVisible = false
@@ -164,11 +166,13 @@ final class ChatMessageCollectionController: UIViewController {
         applyHiddenMessages(update.hiddenMessages)
         let accentChanged = update.accent != accent
         accent = update.accent
+        let clearGlassChanged = update.clearGlass != clearGlass
+        clearGlass = update.clearGlass
         apply(ApplyState(
             rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
-            force: accentChanged,
+            force: accentChanged || clearGlassChanged,
             rowChange: update.rowChange
         ))
     }
@@ -185,7 +189,9 @@ final class ChatMessageCollectionController: UIViewController {
         let frame = collectionView.convert(collectionView.bounds, to: nil)
         keyboard?.suspendForContextMenu(viewportBottom: frame.maxY - collectionView.contentInset.top)
         var actions = ChatMenuActions()
-        actions.copy = { UIPasteboard.general.string = item.content }
+        actions.copy = {
+            UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: item.content]], options: [.localOnly: true])
+        }
         if let onReply {
             actions.reply = { onReply(item) }
         }

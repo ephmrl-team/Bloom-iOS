@@ -128,6 +128,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             isLifted: lifted == item.renderID,
             isTransferred: hiddenMessages.contains(item.id),
             accent: accent,
+            clearGlass: clearGlass,
             width: width,
             appearing: appearing,
             isStatusExpanded: expandedStatus.contains(item.renderID),
@@ -139,12 +140,8 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             onStatusTap: { [weak self] renderID in
                 self?.toggleStatus(renderID)
             },
-            onOpenThread: { [weak self] id in
-                self?.onOpenThread?(id)
-            },
-            onReplySwipe: { [weak self] event in
-                self?.handleReplySwipe(event)
-            }
+            onOpenThread: { [weak self] id in self?.onOpenThread?(id) },
+            onReplySwipe: { [weak self] event in self?.handleReplySwipe(event) }
         )
     }
 }
@@ -179,7 +176,10 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
         let renderID = item.renderID
         // The cell is not in the window yet; an animator started here would snap to its end state.
         DispatchQueue.main.async { [weak self, weak cell] in
-            guard let cell, cell.window != nil, cell.renderID == renderID else { return }
+            guard let cell, cell.window != nil, cell.renderID == renderID else {
+                self?.onDidShow?(renderID)
+                return
+            }
             cell.animateAppearance { [weak self] in
                 self?.onDidShow?(renderID)
             }

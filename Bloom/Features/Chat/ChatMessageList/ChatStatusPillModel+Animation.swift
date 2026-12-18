@@ -7,22 +7,16 @@ import SwiftUI
 import UIKit
 
 extension ChatStatusPillModel {
-    /// On an emoji-only bubble the receipt matches the time badge: same height, square when collapsed.
     func configure(
         phase: Phase,
         text: String,
         accent: AppAccent,
-        readTime: String? = nil,
-        emojiBadgeHeight: CGFloat? = nil,
-        morphOffset: CGPoint = .zero
+        readTime: String? = nil
     ) {
         let changed = self.phase != phase
         self.accent = accent
         self.phase = phase
         self.text = text
-        isEmoji = emojiBadgeHeight != nil
-        collapsedSize = emojiBadgeHeight ?? Self.size
-        self.morphOffset = morphOffset
         updateExpandedText(readTime)
         if changed {
             updateDraw(animated: isVisible && isSettled)
@@ -39,7 +33,6 @@ extension ChatStatusPillModel {
         rise = 0
         flightProgress = hidden ? 0 : 1
         scaleProgress = hidden ? 0 : 1
-        morphProgress = hidden ? 0 : 1
         opacity = hidden ? 0 : 1
         blur = 0
         isSettled = !hidden
@@ -54,11 +47,7 @@ extension ChatStatusPillModel {
         isHiding = false
         onLayerChange?(false)
         prepareAppearance(rise: rise)
-        if isEmoji {
-            startEmojiMorph()
-        } else {
-            startOrbit()
-        }
+        startOrbit()
         flightTask = Task { @MainActor [weak self] in await self?.runAppearance() }
     }
 
@@ -66,26 +55,12 @@ extension ChatStatusPillModel {
         self.rise = rise
         flightProgress = 0
         scaleProgress = 0
-        morphProgress = 1
         opacity = 0
-        blur = isEmoji ? 0 : Self.flightBlur
+        blur = Self.flightBlur
         isSettled = false
         firstDrawn = false
         secondDrawn = false
         updateInteractive()
-    }
-
-    /// The emoji receipt is the same size as the time badge, so it slides out of it.
-    private func startEmojiMorph() {
-        flightProgress = 1
-        scaleProgress = 1
-        morphProgress = 0
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
-            morphProgress = 1
-            opacity = 1
-            firstDrawn = phase != .sending
-            secondDrawn = phase == .read
-        }
     }
 
     private func startOrbit() {
@@ -112,7 +87,7 @@ extension ChatStatusPillModel {
         updateInteractive()
     }
 
-    /// Fades and shrinks the pill in place, or slides it back into the emoji time badge.
+    /// Fades and shrinks the pill in place.
     func hide(animated: Bool) {
         guard isVisible else { return }
         isVisible = false
@@ -126,19 +101,8 @@ extension ChatStatusPillModel {
         }
         rise = Self.hideRise
         flightProgress = 1
-        if isEmoji {
-            hideEmoji()
-        } else {
-            hideStandard()
-        }
+        hideStandard()
         flightTask = Task { @MainActor [weak self] in await self?.runHide() }
-    }
-
-    private func hideEmoji() {
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
-            morphProgress = 0
-            opacity = 0
-        }
     }
 
     private func hideStandard() {
@@ -157,14 +121,12 @@ extension ChatStatusPillModel {
         opacity = 0
         blur = 0
         rise = 0
-        morphProgress = 1
     }
 
     private func clearHiddenState() {
         rise = 0
         flightProgress = 0
         scaleProgress = 0
-        morphProgress = 0
         opacity = 0
         blur = 0
     }
@@ -207,9 +169,6 @@ extension ChatStatusPillModel {
         accent = .blue
         isExpanded = false
         expandedWidth = Self.size
-        collapsedSize = Self.size
-        isEmoji = false
-        morphOffset = .zero
         clearFlightState()
         firstDrawn = false
         secondDrawn = false
@@ -223,7 +182,7 @@ extension ChatStatusPillModel {
         expandedText = readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read")
         let font: UIFont = ChatBubbleLayout.statusFont
         let labelWidth = ceil((expandedText as NSString).size(withAttributes: [.font: font]).width)
-        expandedWidth = max(collapsedSize, labelWidth + 20)
+        expandedWidth = max(Self.size, labelWidth + 20)
     }
 
     private func updateDraw(animated: Bool) {

@@ -6,8 +6,8 @@
 import UIKit
 
 extension ChatMessageCollectionController {
-    /// The feed's bottom in window space, ignoring its own layer transform, so scaling the list
-    /// (a thread opened on top of it) never moves the insets.
+    /// The feed's bottom in window space, ignoring its own layer transform so the insets follow
+    /// its layout frame rather than any presentation transform.
     var viewportBottom: CGFloat {
         guard let superview = view.superview else { return view.bounds.maxY }
         let size = view.bounds.size

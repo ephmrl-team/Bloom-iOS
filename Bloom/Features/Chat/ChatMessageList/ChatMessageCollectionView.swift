@@ -24,6 +24,7 @@ struct ChatFeedUpdate {
     var hiddenMessages: Set<Int> = []
     var returnSources: [Int: CGRect] = [:]
     let accent: AppAccent
+    let clearGlass: Bool
     let topInset: CGFloat
     let composerHeight: CGFloat
     let rowChange: RowChange
@@ -33,6 +34,7 @@ struct ChatFeedUpdate {
 struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let store: MessagesStore
     let accent: AppAccent
+    let clearGlass: Bool
     let topInset: CGFloat
     let composerHeight: CGFloat
     let scroll: ChatScrollModel
@@ -120,6 +122,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             hiddenMessages: Set(thread.sources.keys),
             returnSources: thread.returnSources,
             accent: accent,
+            clearGlass: clearGlass,
             topInset: topInset,
             composerHeight: composerHeight,
             rowChange: ChatFeedUpdate.RowChange(

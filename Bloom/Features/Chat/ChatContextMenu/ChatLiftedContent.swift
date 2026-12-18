@@ -16,13 +16,15 @@ struct ChatLiftedContent: View {
     let shadowOpacity: Double
 
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     var body: some View {
         let metrics = ChatBubbleLayout.metrics(for: item, width: width)
         ChatBubbleViewRepresentable(
             item: item,
             metrics: metrics,
-            accent: AppAccent(rawValue: accentRaw) ?? .blue
+            accent: AppAccent(rawValue: accentRaw) ?? .blue,
+            clearGlass: clearGlass
         )
         .frame(width: metrics.size.width, height: metrics.size.height)
         .scaleEffect(scale)
@@ -41,14 +43,25 @@ private struct ChatBubbleViewRepresentable: UIViewRepresentable {
     let item: MessageItem
     let metrics: ChatBubbleMetrics
     let accent: AppAccent
+    let clearGlass: Bool
 
     func makeUIView(context: Context) -> ChatBubbleView {
         let view = ChatBubbleView()
-        view.apply(item: item, metrics: metrics, accent: accent, glass: false)
+        view.apply(
+            item: item,
+            metrics: metrics,
+            accent: accent,
+            glass: .init(incoming: false, clear: clearGlass)
+        )
         return view
     }
 
     func updateUIView(_ view: ChatBubbleView, context: Context) {
-        view.apply(item: item, metrics: metrics, accent: accent, glass: false)
+        view.apply(
+            item: item,
+            metrics: metrics,
+            accent: accent,
+            glass: .init(incoming: false, clear: clearGlass)
+        )
     }
 }

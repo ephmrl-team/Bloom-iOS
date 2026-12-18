@@ -54,7 +54,7 @@ extension ChatMessageCollectionController {
         guard target.width > 0, target.height > 0 else { return }
         let transform = Self.flightTransform(from: source, to: target)
         bubble.transform = transform
-        cell.statusHost.transform = transform
+        cell.statusHost?.transform = transform
         UIView.animate(
             withDuration: 0.5,
             delay: 0,
@@ -63,7 +63,7 @@ extension ChatMessageCollectionController {
             options: [.beginFromCurrentState]
         ) {
             bubble.transform = .identity
-            cell.statusHost.transform = .identity
+            cell.statusHost?.transform = .identity
         }
     }
 
@@ -73,7 +73,7 @@ extension ChatMessageCollectionController {
         // Parked invisible for the first frame: a bubble still waiting for its flight must never
         // show up at its destination.
         cell.bubble.alpha = 0
-        cell.statusHost.alpha = 0
+        cell.statusHost?.alpha = 0
         if source == nil {
             // No twin on screen: the bubble grows in instead of flying.
             cell.bubble.transform = CGAffineTransform(scaleX: 1.2, y: 1.2)
@@ -101,10 +101,10 @@ extension ChatMessageCollectionController {
             let transform = Self.flightTransform(from: source, to: target)
             bubble.transform = transform
             // The receipt hangs outside the bubble, so it needs the same map to travel along.
-            cell.statusHost.transform = transform
+            cell.statusHost?.transform = transform
             // No fade on the flight: the bubble was parked invisible for one frame only.
             bubble.alpha = 1
-            cell.statusHost.alpha = 1
+            cell.statusHost?.alpha = 1
         }
         UIView.animate(
             withDuration: 0.5,
@@ -115,16 +115,16 @@ extension ChatMessageCollectionController {
         ) {
             bubble.transform = .identity
             bubble.alpha = 1
-            cell.statusHost.transform = .identity
-            cell.statusHost.alpha = 1
+            cell.statusHost?.transform = .identity
+            cell.statusHost?.alpha = 1
         }
     }
 
     private func resetEntrance(_ cell: ChatMessageCell) {
         cell.bubble.alpha = 1
         cell.bubble.transform = .identity
-        cell.statusHost.alpha = 1
-        cell.statusHost.transform = .identity
+        cell.statusHost?.alpha = 1
+        cell.statusHost?.transform = .identity
     }
 
     /// Starts the bubble exactly where its twin in the feed sits.

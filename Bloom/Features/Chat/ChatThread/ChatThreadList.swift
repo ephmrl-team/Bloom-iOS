@@ -23,6 +23,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
     @Environment(Router.self) private var router
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onClose: onClose)
@@ -91,6 +92,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
             isLoadingOlder: false,
             lifted: contextMenu.liftedRenderID,
             accent: accent,
+            clearGlass: clearGlass,
             topInset: topInset,
             composerHeight: composerHeight,
             rowChange: ChatFeedUpdate.RowChange(

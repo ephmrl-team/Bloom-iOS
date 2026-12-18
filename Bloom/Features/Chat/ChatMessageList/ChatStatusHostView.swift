@@ -51,8 +51,8 @@ final class ChatStatusHostView: UIView {
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard model.isInteractive else { return nil }
-        let width = model.isExpanded ? model.expandedWidth : model.collapsedSize
-        let height = model.isExpanded ? model.expandedHeight : model.collapsedSize
+        let width = model.isExpanded ? model.expandedWidth : ChatStatusPillModel.size
+        let height = model.isExpanded ? model.expandedHeight : ChatStatusPillModel.size
         let pill = CGRect(
             x: ChatStatusPillView.rightInset - width,
             y: ChatStatusPillView.bottomInset - height,

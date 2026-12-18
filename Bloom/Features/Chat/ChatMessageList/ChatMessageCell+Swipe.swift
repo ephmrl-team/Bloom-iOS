@@ -99,7 +99,7 @@ extension ChatMessageCell {
         quoteView.transform = transform
         threadView.transform = transform
         blurView.transform = transform
-        statusHost.transform = transform
+        statusHost?.transform = transform
     }
 
     private func event(

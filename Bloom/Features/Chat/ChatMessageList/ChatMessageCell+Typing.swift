@@ -51,7 +51,12 @@ extension ChatMessageCell {
         }
         bubble.isHidden = false
         layoutBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
-        bubble.apply(item: item, metrics: metrics, accent: state.accent, glass: state.glassIncoming)
+        bubble.apply(
+            item: item,
+            metrics: metrics,
+            accent: state.accent,
+            glass: .init(incoming: state.glassIncoming, clear: state.clearGlass)
+        )
         configureReplyViews(metrics: metrics, item: item)
         allowsBlur = !metrics.emoji
         if !isAppearing {

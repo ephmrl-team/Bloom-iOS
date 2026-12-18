@@ -56,7 +56,7 @@ extension ChatMessageCollectionController {
         pendingTypingRemoval = PendingTypingRemoval(
             rows: newRows,
             index: index,
-            removedID: rows.first?.id,
+            removedID: row(at: index).id,
             change: change
         )
         guard !isRemovingTyping else { return }
@@ -73,11 +73,10 @@ extension ChatMessageCollectionController {
         isRemovingTyping = false
         guard let pending = pendingTypingRemoval else { return }
         pendingTypingRemoval = nil
-        let removed = pending.change.removed + (pending.removedID.map { [$0] } ?? [])
         let change = ChatFeedUpdate.RowChange(
             revision: pending.change.revision,
             updates: pending.change.updates,
-            removed: removed,
+            removed: typingRemovalIDs(for: pending),
             structureChanged: pending.change.structureChanged,
             typingMorph: pending.change.typingMorph
         )
@@ -94,6 +93,14 @@ extension ChatMessageCollectionController {
                 self.loadOlderIfNeeded()
             }
         }
+    }
+
+    private func typingRemovalIDs(for pending: PendingTypingRemoval) -> [MessageRow.RowID] {
+        var removed = pending.change.removed
+        if let removedID = pending.removedID, !removed.contains(removedID) {
+            removed.append(removedID)
+        }
+        return removed
     }
 
     func insert(

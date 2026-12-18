@@ -27,17 +27,14 @@ struct ChatStatusPillView: View {
 
     var body: some View {
         let width = model.expandedWidth
-        let collapsed = model.collapsedSize
-        let visibleWidth = model.isExpanded ? width : collapsed
-        let height = model.isExpanded ? model.expandedHeight : collapsed
+        let visibleWidth = model.isExpanded ? width : Self.size
+        let height = model.isExpanded ? model.expandedHeight : Self.size
         let hitInset = max(0, (Self.hitSize - visibleWidth) / 2)
         let hitY = Self.bottomInset - height - (Self.hitSize - height) / 2
         let hitX = Self.rightInset - visibleWidth - hitInset
         let pillX = Self.rightInset - width
         let pillY = Self.bottomInset - height
         let anchorX = width > 0 ? (width - 10.5) / width : 1
-        let morphX = model.morphOffset.x * (1 - model.morphProgress)
-        let morphY = model.morphOffset.y * (1 - model.morphProgress)
 
         ZStack(alignment: .topLeading) {
             pill(width: width, visibleWidth: visibleWidth, height: height)
@@ -50,7 +47,7 @@ struct ChatStatusPillView: View {
                         anchorX: anchorX
                     )
                 )
-                .offset(x: pillX + morphX, y: pillY + morphY)
+                .offset(x: pillX, y: pillY)
                 .blur(radius: reduceMotion ? 0 : model.blur)
                 .opacity(model.opacity)
                 .allowsHitTesting(false)
@@ -87,7 +84,7 @@ struct ChatStatusPillView: View {
                     .progressViewStyle(.circular)
                     .tint(model.accent.contentColor)
                     .scaleEffect(0.55)
-                    .frame(width: model.collapsedSize, height: model.collapsedSize)
+                    .frame(width: Self.size, height: Self.size)
             }
         }
     }

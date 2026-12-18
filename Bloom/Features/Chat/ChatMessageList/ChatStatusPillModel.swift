@@ -29,10 +29,6 @@ final class ChatStatusPillModel {
     var expandedWidth = ChatBubbleLayout.statusPillSize
     var isVisible = false
     var isHiding = false
-    var collapsedSize = ChatBubbleLayout.statusPillSize
-    var isEmoji = false
-    var morphOffset: CGPoint = .zero
-    var morphProgress: CGFloat = 1
     var flightProgress: CGFloat = 0
     var scaleProgress: CGFloat = 0
     var opacity: Double = 0
@@ -50,7 +46,7 @@ final class ChatStatusPillModel {
     @ObservationIgnored var onLayerChange: ((Bool) -> Void)?
 
     var expandedHeight: CGFloat {
-        max(29, collapsedSize)
+        max(29, Self.size)
     }
 
     /// The single tick sits a little left; the pair sits centered so the two overlap cleanly.

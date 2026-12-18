@@ -8,6 +8,11 @@ import UIKit
 
 /// The message bubble drawn with plain views. Every frame arrives precomputed from `ChatBubbleLayout`.
 final class ChatBubbleView: UIView {
+    struct GlassStyle {
+        let incoming: Bool
+        let clear: Bool
+    }
+
     private let background = UIView()
     private let glassBackground = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
     private let textLabel = UILabel()
@@ -62,14 +67,14 @@ final class ChatBubbleView: UIView {
         nil
     }
 
-    func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: Bool) {
+    func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: GlassStyle) {
         let textColor = item.me ? UIColor(accent.contentColor) : UIColor(Theme.colors.text)
         self.metrics = metrics
         setNeedsLayout()
-        updateGlass()
+        updateGlass(clearGlass: glass.clear)
 
         // Peer bubbles are liquid glass in a thread; the main feed keeps the plain fill.
-        applyBackground(item: item, metrics: metrics, accent: accent, glass: glass)
+        applyBackground(item: item, metrics: metrics, accent: accent, glass: glass.incoming)
 
         textLabel.textAlignment = .left
         timeLabel.font = ChatBubbleLayout.timeFont
@@ -109,12 +114,12 @@ final class ChatBubbleView: UIView {
         addSubview(glassBackground)
     }
 
-    private func updateGlass() {
-        let clear = UserDefaults.standard.bool(forKey: ClearGlassSetting.storageKey)
-        guard isClearGlass != clear else { return }
-        isClearGlass = clear
-        pill.effect = UIGlassEffect(style: clear ? .clear : .regular)
-        glassBackground.effect = UIGlassEffect(style: clear ? .clear : .regular)
+    private func updateGlass(clearGlass: Bool) {
+        guard isClearGlass != clearGlass else { return }
+        isClearGlass = clearGlass
+        let style: UIGlassEffect.Style = clearGlass ? .clear : .regular
+        pill.effect = UIGlassEffect(style: style)
+        glassBackground.effect = UIGlassEffect(style: style)
     }
 
     /// Emoji bubbles have no room for a separate receipt: the state lives inside the time pill.

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The replies to one message, drawn by the feed's own list over the blurred and scaled chat behind it.
+/// The replies to one message, drawn by the feed's own list over the blurred chat behind it.
 struct ChatThreadOverlay: View {
     let store: MessagesStore
     let accent: AppAccent

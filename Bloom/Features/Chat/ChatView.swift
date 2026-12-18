@@ -24,6 +24,7 @@ struct ChatView: View {
     @State private var avatarFrame: CGRect = .zero
     @State private var scroll = ChatScrollModel()
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
+    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
@@ -229,6 +230,7 @@ extension ChatView {
             ChatMessageCollectionView(
                 store: store,
                 accent: accent,
+                clearGlass: clearGlass,
                 topInset: topInset,
                 composerHeight: composerHeight,
                 scroll: scroll
@@ -236,8 +238,7 @@ extension ChatView {
             .ignoresSafeArea()
             .accessibilityIdentifier("chatMessageList")
             .scrollEdgeEffectHidden(true, for: .all)
-            // The chat behind a thread is blurred, darkened and pushed back; no extra backdrop layer.
-            // The scale lives in the UIKit feed (a layer transform) so the list never re-wraps.
+            // The chat behind a thread is blurred and darkened; no extra backdrop layer.
             .blur(radius: threadOpen ? 11 : 0)
             .opacity(threadOpen ? 0.5 : 1)
             .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: threadOpen)

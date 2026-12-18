@@ -14,7 +14,7 @@ extension ChatMessageCollectionController {
     /// Waits one frame so the new row height and the message's metrics are measured, then starts
     /// the message transform and the row-height animation in the same pass.
     func animateTypingMorph(wasAtBottom: Bool) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in
+        DispatchQueue.main.async { [weak self] in
             guard let self, self.isMorphingTyping else { return }
             self.startVisibleTypingMorphs()
             UIView.animate(
@@ -43,6 +43,29 @@ extension ChatMessageCollectionController {
         for cell in collectionView.visibleCells {
             (cell as? ChatMessageCell)?.startTypingMorph()
         }
+    }
+
+    /// A push keeps the feed alive in the stack: settle an in-flight or pending morph so updates
+    /// are not stuck coalescing while the screen is hidden.
+    func cancelTypingMorphOnDisappear() {
+        isMorphingTyping = false
+        pendingMorphStart = false
+        for cell in collectionView.visibleCells {
+            guard let cell = cell as? ChatMessageCell, cell.isTypingMorphing else { continue }
+            cell.cancelTypingMorph()
+        }
+        collectionView.collectionViewLayout.invalidateLayout()
+        collectionView.layoutIfNeeded()
+        flushMorphUpdate()
+        guard isMorphingTyping else { return }
+        isMorphingTyping = false
+        pendingMorphStart = false
+        for cell in collectionView.visibleCells {
+            guard let cell = cell as? ChatMessageCell, cell.isTypingMorphing else { continue }
+            cell.cancelTypingMorph()
+        }
+        collectionView.collectionViewLayout.invalidateLayout()
+        collectionView.layoutIfNeeded()
     }
 
     /// Runs a morph that waited for a scroll or an insert to settle.
