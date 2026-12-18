@@ -1,6 +1,6 @@
 import Foundation
 
-struct RawMessageWithReply: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct RawMessageWithReply: Codable, Identifiable, Hashable, Sendable {
     var rawMessage: RawMessage
     var replyToMessage: RawMessage?
 

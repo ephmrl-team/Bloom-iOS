@@ -1,6 +1,6 @@
 import Foundation
 
-struct RawMessage: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct RawMessage: Codable, Identifiable, Hashable, Sendable {
     var id: Int
     var version: String
     var ciphertext: String

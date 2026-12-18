@@ -14,7 +14,7 @@ protocol BloomAPI: AnyObject {
     var onMessagesSeen: (@MainActor (MessageSeenEvent) -> Void)? { get set }
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)? { get set }
     var isConnected: Bool { get }
-    var bloomRootMemory: BloomRootMemory { get }
+    func bloomRootMemory() async -> BloomRootMemory
     func bloomRootLogURL() -> URL?
 
     func initialize() async throws
@@ -49,6 +49,8 @@ protocol BloomAPI: AnyObject {
     func deleteAccount() async throws
     func savedRecoveryKey() -> String?
     func recoveryPhrase() -> String?
+    var recoveryKeySaveFailed: Bool { get }
+    func clearRecoveryKeySaveFailure()
     func clearCredentials()
     func clearRecoveryKey()
     func registerPushToken(token: String, environment: String) async throws
@@ -62,7 +64,13 @@ protocol BloomAPI: AnyObject {
 }
 
 extension BloomAPI {
-    var bloomRootMemory: BloomRootMemory {
+    var recoveryKeySaveFailed: Bool {
+        false
+    }
+
+    func clearRecoveryKeySaveFailure() {}
+
+    func bloomRootMemory() async -> BloomRootMemory {
         .zero
     }
 

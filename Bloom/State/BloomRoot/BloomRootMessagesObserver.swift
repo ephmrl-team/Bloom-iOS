@@ -12,13 +12,14 @@ final class BloomRootMessagesObserver: NSObject, ClientMessagesListenerProtocol,
     func onNewMessage(_ messageJSON: Data?) {
         guard let messageJSON else { return }
 
-        Task { @MainActor in
+        let update = onUpdate
+        Task {
             do {
-                let message = try BloomRootJSON.makeDecoder().decode(
+                let message = try await BloomRootJSON.decode(
                     DecryptedMessageWithReply.self,
                     from: messageJSON
                 )
-                onUpdate(message)
+                await MainActor.run { update(message) }
             } catch {
                 Logger.bloom.error("message listener decode failed: \(error, privacy: .public)")
             }

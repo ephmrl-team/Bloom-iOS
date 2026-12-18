@@ -6,28 +6,28 @@ extension BloomRootClient {
         let data = try await run { client in
             try client.getMe(nil)
         }
-        return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        return try await BloomRootJSON.decode(User.self, from: data)
     }
 
     func getOrFetchMe() async throws -> User {
         let data = try await run { client in
             try client.getOrFetchMe(nil)
         }
-        return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        return try await BloomRootJSON.decode(User.self, from: data)
     }
 
     func getUser(id: String) async throws -> User {
         let data = try await run { client in
             try client.getUser(nil, userID: id)
         }
-        return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        return try await BloomRootJSON.decode(User.self, from: data)
     }
 
     func getOrFetchUser(id: String) async throws -> User {
         let data = try await run { client in
             try client.getOrFetchUser(nil, userID: id)
         }
-        return try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        return try await BloomRootJSON.decode(User.self, from: data)
     }
 
     func editUser(_ request: EditRequest) async throws -> EditUserResponse {
@@ -41,7 +41,7 @@ extension BloomRootClient {
             sdkRequest.hasDescription = request.hasDescription
             return try client.editUser(nil, req: sdkRequest)
         }
-        let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)
+        let user = try await BloomRootJSON.decode(User.self, from: data)
         return EditUserResponse(success: true, user: user)
     }
 
@@ -49,7 +49,7 @@ extension BloomRootClient {
         let data = try await run { client in
             try client.searchUsers(nil, query: query)
         }
-        return try BloomRootJSON.makeDecoder().decode([User].self, from: data)
+        return try await BloomRootJSON.decode([User].self, from: data)
     }
 
     func registerUserListener(_ listener: ClientUserListenerProtocol?) {

@@ -1,3 +1,4 @@
+@preconcurrency import BloomRoot
 import Foundation
 import OSLog
 
@@ -11,21 +12,31 @@ final class BloomRootAPI: BloomAPI {
     var onTypingUpdate: (@MainActor (TypingUpdateEvent) -> Void)?
 
     let client: BloomRootClient
+    var cachedConnected = false
+    private(set) var recoveryKeySaveFailed = false
     /// False until the first chat payload arrives, so a late connection can refill a skeleton screen.
-    private var hasReceivedChats = false
-    private var chatsObserver: BloomRootChatsObserver?
-    private var userObserver: BloomRootUserObserver?
-    private var connectionObserver: BloomRootConnectionListener?
-    private var messagesObserver: BloomRootMessagesObserver?
-    private var messagesSeenObserver: BloomRootMessagesSeenObserver?
-    private var typingObserver: BloomRootTypingObserver?
+    var hasReceivedChats = false
+    var chatsObserver: BloomRootChatsObserver?
+    var userObserver: BloomRootUserObserver?
+    var connectionObserver: BloomRootConnectionListener?
+    var messagesObserver: BloomRootMessagesObserver?
+    var messagesSeenObserver: BloomRootMessagesSeenObserver?
+    var typingObserver: BloomRootTypingObserver?
 
     var isConnected: Bool {
-        client.isWebSocketConnected()
+        cachedConnected
     }
 
-    var bloomRootMemory: BloomRootMemory {
-        client.memoryUsage()
+    func bloomRootMemory() async -> BloomRootMemory {
+        do {
+            return try await client.run { client in
+                let data = try client.memoryUsageJSON()
+                return try BloomRootJSON.makeDecoder().decode(BloomRootMemory.self, from: data)
+            }
+        } catch {
+            Logger.bloom.error("bloom-root memory stats failed: \(error, privacy: .public)")
+            return .zero
+        }
     }
 
     func bloomRootLogURL() -> URL? {
@@ -128,116 +139,37 @@ final class BloomRootAPI: BloomAPI {
 
     func clearRecoveryKey() {
         ICloudKeychain.delete()
+        recoveryKeySaveFailed = false
+    }
+
+    func clearRecoveryKeySaveFailure() {
+        recoveryKeySaveFailed = false
     }
 
     func freeMemory() {
-        client.freeMemory()
+        Task { [client] in
+            _ = try? await client.run { $0.freeMemory() }
+        }
     }
 
     static func isNotFound(_ error: Error) -> Bool {
-        let description = String(describing: error).lowercased()
-        return description.contains("404") || description.contains("not found")
+        if (error as NSError).code == 404 {
+            return true
+        }
+        let description = error.localizedDescription.lowercased()
+        return description.contains("not found")
+            || description.contains("status 404")
+            || description.contains("status code 404")
+            || description.contains("http 404")
     }
 
     private func saveRecoveryKey(_ rawKey: String) {
         do {
             try ICloudKeychain.save(rawKey)
+            recoveryKeySaveFailed = false
         } catch {
+            recoveryKeySaveFailed = true
             Logger.bloom.error("icloud keychain save failed: \(error, privacy: .public)")
-        }
-    }
-}
-
-extension BloomRootAPI {
-    func startUserUpdates() {
-        guard userObserver == nil else { return }
-
-        let observer = BloomRootUserObserver { [weak self] user in
-            self?.onUserUpdate?(user)
-        }
-        userObserver = observer
-        client.registerUserListener(observer)
-    }
-
-    func stopUserUpdates() {
-        client.unregisterUserListener()
-        userObserver = nil
-    }
-
-    func startSync() {
-        onConnectionUpdate?(client.isWebSocketConnected())
-        guard chatsObserver == nil else { return }
-
-        let connection = BloomRootConnectionListener { [weak self] connected in
-            guard let self else { return }
-            onConnectionUpdate?(connected)
-            // Connected after a failed first fetch: ask again instead of leaving the list on its skeleton.
-            if connected, !hasReceivedChats {
-                refreshChats()
-            }
-        }
-        connectionObserver = connection
-        client.registerConnectionListener(connection)
-
-        let observer = BloomRootChatsObserver { [weak self] in self?.deliverChats($0) }
-        chatsObserver = observer
-        client.registerChatsListener(observer)
-
-        let messages = BloomRootMessagesObserver { [weak self] in self?.onMessageUpdate?($0) }
-        messagesObserver = messages
-        client.registerMessagesListener(messages)
-
-        registerMessagesSeenUpdates()
-
-        let typing = BloomRootTypingObserver { [weak self] in self?.onTypingUpdate?($0) }
-        typingObserver = typing
-        client.registerTypingListener(typing)
-
-        client.startChatsSync()
-        onConnectionUpdate?(client.isWebSocketConnected())
-        refreshChats()
-    }
-
-    func stopSync() {
-        client.stopChatsSync()
-        hasReceivedChats = false
-        client.unregisterChatsListener()
-        chatsObserver = nil
-        client.unregisterMessagesListener()
-        messagesObserver = nil
-        client.unregisterMessagesSeenListener()
-        messagesSeenObserver = nil
-        client.unregisterTypingListener()
-        typingObserver = nil
-        client.unregisterConnectionListener()
-        connectionObserver = nil
-        onConnectionUpdate?(false)
-    }
-
-    private func registerMessagesSeenUpdates() {
-        let seen = BloomRootMessagesSeenObserver { [weak self] event in
-            self?.onMessagesSeen?(event)
-        }
-        messagesSeenObserver = seen
-        client.registerMessagesSeenListener(seen)
-    }
-
-    private func deliverChats(_ data: Data) {
-        hasReceivedChats = true
-        onChatsUpdate?(data)
-    }
-
-    private func refreshChats() {
-        Task { [weak self] in
-            guard let self else { return }
-
-            do {
-                let data = try await self.client.getChatsData()
-                self.deliverChats(data)
-            } catch {
-                guard Self.isNotFound(error) else { return }
-                self.deliverChats(Data("[]".utf8))
-            }
         }
     }
 }

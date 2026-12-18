@@ -1,6 +1,6 @@
 import Foundation
 
-struct MessageSeenEvent: Codable, Hashable, Sendable {
+nonisolated struct MessageSeenEvent: Codable, Hashable, Sendable {
     var type: String
     var userId: String
     var chatId: Int

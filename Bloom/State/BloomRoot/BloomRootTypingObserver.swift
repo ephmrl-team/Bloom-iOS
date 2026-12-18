@@ -12,10 +12,11 @@ final class BloomRootTypingObserver: NSObject, ClientTypingListenerProtocol, @un
     func onTypingUpdated(_ typingJSON: Data?) {
         guard let typingJSON else { return }
 
-        Task { @MainActor in
+        let update = onUpdate
+        Task {
             do {
-                let event = try BloomRootJSON.makeDecoder().decode(TypingUpdateEvent.self, from: typingJSON)
-                onUpdate(event)
+                let event = try await BloomRootJSON.decode(TypingUpdateEvent.self, from: typingJSON)
+                await MainActor.run { update(event) }
             } catch {
                 Logger.bloom.error("typing listener decode failed: \(error, privacy: .public)")
             }

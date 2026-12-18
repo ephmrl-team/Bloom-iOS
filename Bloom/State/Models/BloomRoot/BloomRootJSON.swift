@@ -1,6 +1,15 @@
 import Foundation
 
 enum BloomRootJSON {
+    nonisolated static func decode<T: Decodable & Sendable>(
+        _ type: T.Type,
+        from data: Data
+    ) async throws -> T {
+        try await Task.detached(priority: .userInitiated) {
+            try makeDecoder().decode(T.self, from: data)
+        }.value
+    }
+
     nonisolated static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in

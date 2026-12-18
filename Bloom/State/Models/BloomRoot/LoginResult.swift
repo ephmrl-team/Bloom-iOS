@@ -1,6 +1,6 @@
 import Foundation
 
-struct LoginResult: Codable, Hashable, Sendable {
+nonisolated struct LoginResult: Codable, Hashable, Sendable {
     var userJSON: Data?
 
     enum CodingKeys: String, CodingKey {

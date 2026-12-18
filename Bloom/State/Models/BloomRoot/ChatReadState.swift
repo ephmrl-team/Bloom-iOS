@@ -1,6 +1,6 @@
 import Foundation
 
-struct ChatReadState: Codable, Hashable, Sendable {
+nonisolated struct ChatReadState: Codable, Hashable, Sendable {
     var lastReadMessageId: Int
     var lastReadAt: Date?
 

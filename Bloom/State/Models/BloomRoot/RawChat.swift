@@ -1,6 +1,6 @@
 import Foundation
 
-struct RawChat: Codable, Hashable, Sendable {
+nonisolated struct RawChat: Codable, Hashable, Sendable {
     var id: Int
     var members: [User]?
     var handshake: Handshake?

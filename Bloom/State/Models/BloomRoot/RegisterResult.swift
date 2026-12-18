@@ -1,6 +1,6 @@
 import Foundation
 
-struct RegisterResult: Codable, Hashable, Sendable {
+nonisolated struct RegisterResult: Codable, Hashable, Sendable {
     var userJSON: Data?
     var rawRecoveryKey: String
 

@@ -8,7 +8,7 @@ extension BloomRootClient {
             sdkRequest.userID = request.userId
             return try client.createChat(nil, receiverUser: sdkRequest)
         }
-        return try BloomRootJSON.makeDecoder().decode(ChatResponse.self, from: data)
+        return try await BloomRootJSON.decode(ChatResponse.self, from: data)
     }
 
     func getChatsData() async throws -> Data {
@@ -19,14 +19,14 @@ extension BloomRootClient {
 
     func getChats() async throws -> [ChatResponse] {
         let data = try await getChatsData()
-        return try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
+        return try await BloomRootJSON.decode([ChatResponse].self, from: data)
     }
 
     func getLocalChats() async throws -> [ChatResponse] {
         let data = try await run { client in
             try client.getLocalChats()
         }
-        return try BloomRootJSON.makeDecoder().decode([ChatResponse].self, from: data)
+        return try await BloomRootJSON.decode([ChatResponse].self, from: data)
     }
 
     func setChatMuted(chatID: Int, isMuted: Bool) async throws {

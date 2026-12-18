@@ -1,6 +1,6 @@
 import Foundation
 
-struct Chat: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct Chat: Codable, Identifiable, Hashable, Sendable {
     var rawChat: RawChat
     var lastMessage: RawMessageWithReply?
     var lastReadMessage: RawMessageWithReply?

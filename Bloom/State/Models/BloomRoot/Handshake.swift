@@ -1,6 +1,6 @@
 import Foundation
 
-struct Handshake: Codable, Hashable, Sendable {
+nonisolated struct Handshake: Codable, Hashable, Sendable {
     var version: String
     var receiverCiphertext: String
     var senderEphemeralX448: String

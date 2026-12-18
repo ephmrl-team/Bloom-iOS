@@ -1,6 +1,6 @@
 import Foundation
 
-struct BloomRootMemory: Decodable, Equatable, Sendable {
+nonisolated struct BloomRootMemory: Decodable, Equatable, Sendable {
     var heapAlloc: UInt64
     var heapInuse: UInt64
     var heapIdle: UInt64

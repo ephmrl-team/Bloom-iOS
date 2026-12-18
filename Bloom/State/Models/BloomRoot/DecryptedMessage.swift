@@ -1,6 +1,6 @@
 import Foundation
 
-struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
     var id: Int
     var chatId: Int?
     var clientMessageId: String?
@@ -67,7 +67,7 @@ struct DecryptedMessage: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-struct MessageThreadInfo: Codable, Hashable, Sendable {
+nonisolated struct MessageThreadInfo: Codable, Hashable, Sendable {
     var rootId: Int
     var replyCount: Int
     var lastReplyId: Int?

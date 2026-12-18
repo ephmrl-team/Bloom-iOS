@@ -1,6 +1,6 @@
 import Foundation
 
-struct EditRequest: Sendable {
+nonisolated struct EditRequest: Sendable {
     var username: String
     var hasUsername: Bool
     var displayName: String

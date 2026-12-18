@@ -23,7 +23,7 @@ extension BloomRootClient {
         let data = try await run { client in
             try client.isUserBlocked(nil, userID: userID)
         }
-        return try BloomRootJSON.makeDecoder().decode(UserBlockState.self, from: data).isBlocked
+        return try await BloomRootJSON.decode(UserBlockState.self, from: data).isBlocked
     }
 
     func reportUser(userID: String, reason: String) async throws {

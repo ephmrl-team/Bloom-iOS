@@ -1,6 +1,6 @@
 import Foundation
 
-struct UserBlockState: Decodable, Equatable, Sendable {
+nonisolated struct UserBlockState: Decodable, Equatable, Sendable {
     var userID: String
     var isBlocked: Bool
 

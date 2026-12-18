@@ -1,5 +1,5 @@
 import Foundation
 
-struct CreateChatRequest: Sendable {
+nonisolated struct CreateChatRequest: Sendable {
     let userId: String
 }

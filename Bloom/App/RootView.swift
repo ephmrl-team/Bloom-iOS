@@ -43,7 +43,7 @@ struct RootView: View {
             #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
                 if arguments.contains("-DebugOverlay") {
-                    DebugOverlayWindow.shared.show(bloomRootMemory: { bloomManager.bloomRootMemory })
+                    DebugOverlayWindow.shared.show(bloomRootMemory: { await bloomManager.bloomRootMemory() })
                 }
                 if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
                     || arguments.contains("-OpenMockFingerprint") || arguments.contains("-OpenMockForward")

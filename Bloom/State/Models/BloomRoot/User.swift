@@ -1,6 +1,6 @@
 import Foundation
 
-struct User: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct User: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var username: String
     var displayName: String?
@@ -25,7 +25,7 @@ struct User: Codable, Identifiable, Hashable, Sendable {
 }
 
 extension User {
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(
             id: container.decode(String.self, forKey: .id),

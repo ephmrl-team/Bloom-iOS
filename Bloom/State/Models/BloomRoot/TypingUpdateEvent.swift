@@ -1,6 +1,6 @@
 import Foundation
 
-struct TypingUpdateEvent: Codable, Hashable, Sendable {
+nonisolated struct TypingUpdateEvent: Codable, Hashable, Sendable {
     var type: String
     var chatId: Int
     var userId: String

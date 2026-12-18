@@ -13,7 +13,7 @@
     struct DebugOverlay: View {
         @State private var metrics: DebugMetrics
 
-        init(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
+        init(bloomRootMemory: @escaping @MainActor () async -> BloomRootMemory) {
             _metrics = State(initialValue: DebugMetrics(bloomRootMemory: bloomRootMemory))
         }
 
@@ -81,7 +81,7 @@
         static let shared = DebugOverlayWindow()
         private var window: UIWindow?
 
-        func show(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
+        func show(bloomRootMemory: @escaping @MainActor () async -> BloomRootMemory) {
             guard window == nil,
                   let scene = UIApplication.shared.connectedScenes
                       .compactMap({ $0 as? UIWindowScene })
@@ -118,7 +118,7 @@
         private(set) var samples: [Double] = []
         private(set) var droppedFrames = 0
 
-        @ObservationIgnored private let bloomRootMemory: @MainActor () -> BloomRootMemory
+        @ObservationIgnored private let bloomRootMemory: @MainActor () async -> BloomRootMemory
         @ObservationIgnored private let target = DisplayLinkTarget()
         @ObservationIgnored private var link: CADisplayLink?
         @ObservationIgnored private var lastTimestamp: CFTimeInterval = 0
@@ -126,8 +126,9 @@
         @ObservationIgnored private var pendingDrops = 0
         @ObservationIgnored private var lastPublish: CFTimeInterval = 0
         @ObservationIgnored private var lastMemoryUpdate: CFTimeInterval = 0
+        @ObservationIgnored private var isFetchingMemory = false
 
-        init(bloomRootMemory: @escaping @MainActor () -> BloomRootMemory) {
+        init(bloomRootMemory: @escaping @MainActor () async -> BloomRootMemory) {
             self.bloomRootMemory = bloomRootMemory
         }
 
@@ -174,17 +175,25 @@
         }
 
         private func updateMemory() {
-            let memory = DebugMemory(totalBytes: Self.footprintBytes(), goMemory: bloomRootMemory())
-            processMegabytes = memory.processMB
-            memorySummary = String(
-                format: "App %.0f MB   Go used %.0f MB",
-                memory.appMB,
-                memory.goUsedMB
-            )
-            goSummary = String(
-                format: "Go reserved %.0f MB",
-                memory.goReservedMB
-            )
+            guard !isFetchingMemory else { return }
+            isFetchingMemory = true
+            let footprint = Self.footprintBytes()
+            Task { [weak self] in
+                guard let self else { return }
+                let goMemory = await bloomRootMemory()
+                isFetchingMemory = false
+                let memory = DebugMemory(totalBytes: footprint, goMemory: goMemory)
+                processMegabytes = memory.processMB
+                memorySummary = String(
+                    format: "App %.0f MB   Go used %.0f MB",
+                    memory.appMB,
+                    memory.goUsedMB
+                )
+                goSummary = String(
+                    format: "Go reserved %.0f MB",
+                    memory.goReservedMB
+                )
+            }
         }
 
         private static func footprintBytes() -> UInt64 {

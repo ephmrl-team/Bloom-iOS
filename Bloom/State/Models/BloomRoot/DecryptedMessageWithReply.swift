@@ -1,6 +1,6 @@
 import Foundation
 
-struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
+nonisolated struct DecryptedMessageWithReply: Codable, Identifiable, Hashable, Sendable {
     var message: DecryptedMessage
     var replyTo: DecryptedMessage?
     /// When the other side read an own message; absent for incoming ones.

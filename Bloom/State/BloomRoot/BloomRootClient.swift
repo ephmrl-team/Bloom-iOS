@@ -53,17 +53,6 @@ final class BloomRootClient {
         client.logFilePath()
     }
 
-    /// Go runtime memory used by bloom-root, for the debug overlay. Zero when the stats payload fails.
-    func memoryUsage() -> BloomRootMemory {
-        do {
-            let data = try client.memoryUsageJSON()
-            return try BloomRootJSON.makeDecoder().decode(BloomRootMemory.self, from: data)
-        } catch {
-            Logger.bloom.error("bloom-root memory stats failed: \(error, privacy: .public)")
-            return .zero
-        }
-    }
-
     func run<T: Sendable>(_ operation: @escaping @Sendable (ClientBloomClient) throws -> T) async throws -> T {
         let client = client
         return try await Task.detached(priority: .userInitiated) { @Sendable in

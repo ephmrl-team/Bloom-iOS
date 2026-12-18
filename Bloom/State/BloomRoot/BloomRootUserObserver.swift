@@ -12,10 +12,11 @@ final class BloomRootUserObserver: NSObject, ClientUserListenerProtocol, @unchec
     func onUserUpdated(_ userJSON: Data?) {
         guard let data = userJSON else { return }
 
-        Task { @MainActor in
+        let update = onUpdate
+        Task {
             do {
-                let user = try BloomRootJSON.makeDecoder().decode(User.self, from: data)
-                self.onUpdate(user)
+                let user = try await BloomRootJSON.decode(User.self, from: data)
+                await MainActor.run { update(user) }
             } catch {
                 Logger.bloom.error("user update decode failed: \(error, privacy: .public)")
             }
