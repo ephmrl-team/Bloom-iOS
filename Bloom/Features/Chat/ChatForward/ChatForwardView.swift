@@ -24,38 +24,36 @@ struct ChatForwardView: View {
     @State private var hasLoaded = false
 
     var body: some View {
-        GeometryReader { _ in
-            NavigationStack {
-                contentView
-                    .navigationBarTitleDisplayMode(.inline)
-                    .navigationBarBackButtonHidden(true)
-                    .toolbarBackground(.hidden, for: .navigationBar)
-                    .toolbar {
-                        ToolbarItem(placement: .principal) {
-                            ToolbarTitle(title: "Forward")
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                router.dismissModal()
-                            } label: {
-                                Image("x.mark")
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: Layout.closeIconSize, height: Layout.closeIconSize)
-                                    .foregroundStyle(Theme.colors.text)
-                            }
-                            .tint(Theme.colors.text)
-                            .accessibilityLabel("Close")
-                            .accessibilityIdentifier("chatForwardCloseButton")
-                        }
+        NavigationStack {
+            contentView
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationBarBackButtonHidden(true)
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        ToolbarTitle(title: "Forward")
                     }
-                    .topVariableBlur(color: Theme.colors.secondaryBackground)
-                    .task { load() }
-            }
-            .overlay(alignment: .bottom) {
-                bottomBlur
-            }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            router.dismissModal()
+                        } label: {
+                            Image("x.mark")
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: Layout.closeIconSize, height: Layout.closeIconSize)
+                                .foregroundStyle(Theme.colors.text)
+                        }
+                        .tint(Theme.colors.text)
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("chatForwardCloseButton")
+                    }
+                }
+                .topVariableBlur(color: Theme.colors.secondaryBackground)
+                .task { load() }
+        }
+        .overlay(alignment: .bottom) {
+            bottomBlur
         }
         .ignoresSafeArea(.container, edges: .bottom)
     }

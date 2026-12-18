@@ -45,4 +45,18 @@ struct ChatExportTests {
         #expect(messages?.count == 1)
         #expect(messages?.first?["text"] as? String == "hello")
     }
+
+    @Test("Each export gets its own file that can be removed independently")
+    func exportFilesAreIsolated() throws {
+        let messages = [MessageItem(Fixtures.message(id: 1), currentUserID: "user_me")]
+        let first = try ChatExport.file(title: "Chat", format: .json, messages: messages)
+        let second = try ChatExport.file(title: "Chat", format: .text, messages: messages)
+
+        #expect(first != second)
+        ChatExport.removeFile(at: first)
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+        #expect(!FileManager.default.fileExists(atPath: first.deletingLastPathComponent().path))
+        #expect(FileManager.default.fileExists(atPath: second.path))
+        ChatExport.removeFile(at: second)
+    }
 }

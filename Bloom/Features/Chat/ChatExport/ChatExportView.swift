@@ -29,6 +29,7 @@ struct ChatExportView: View {
     @State private var messageCount: Int?
     @State private var fileSize: Int?
     @State private var generatedFile: URL?
+    @State private var prepareGeneration = 0
 
     private var accent: AppAccent {
         AppAccent(rawValue: accentRaw) ?? .blue
@@ -40,29 +41,29 @@ struct ChatExportView: View {
     }
 
     var body: some View {
-        GeometryReader { _ in
-            NavigationStack {
-                VStack(spacing: 0) {
-                    ScrollView {
-                        content
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollEdgeEffectHidden(true, for: .all)
-                    action
-                        .padding(.horizontal, Theme.spacing.xxxl)
-                        .padding(.top, Theme.spacing.md)
-                        .padding(.bottom, Theme.spacing.xxxl)
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollView {
+                    content
                 }
-                .fontDesign(.rounded)
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationBarBackButtonHidden(true)
-                .toolbarBackground(.hidden, for: .navigationBar)
-                .toolbar { toolbar }
-                .topVariableBlur(color: Theme.colors.secondaryBackground)
-                .task { await prepare() }
-                .onChange(of: format) { Task { await prepare() } }
-                .onDisappear { discardGeneratedFile() }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollEdgeEffectHidden(true, for: .all)
+                action
+                    .padding(.horizontal, Theme.spacing.xxxl)
+                    .padding(.top, Theme.spacing.md)
+                    .padding(.bottom, Theme.spacing.xxxl)
+            }
+            .fontDesign(.rounded)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar { toolbar }
+            .topVariableBlur(color: Theme.colors.secondaryBackground)
+            .task(id: format) { await prepare() }
+            .onDisappear {
+                prepareGeneration += 1
+                discardGeneratedFile()
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -152,8 +153,12 @@ struct ChatExportView: View {
                 in: Capsule()
             )
     }
+}
 
-    private func prepare() async {
+private extension ChatExportView {
+    func prepare() async {
+        prepareGeneration += 1
+        let generation = prepareGeneration
         discardGeneratedFile()
         let store = exportStore()
         let selected = format
@@ -161,13 +166,15 @@ struct ChatExportView: View {
         messageCount = nil
         fileSize = nil
         guard let messages = await store.exportMessages() else {
+            guard !Task.isCancelled, generation == prepareGeneration else { return }
             phase = .failed
             return
         }
-        await render(messages.filter { !$0.isTyping }, format: selected)
+        guard !Task.isCancelled, generation == prepareGeneration else { return }
+        await render(messages.filter { !$0.isTyping }, format: selected, generation: generation)
     }
 
-    private func exportStore() -> MessagesStore {
+    func exportStore() -> MessagesStore {
         if let active = bloomManager.activeMessagesStore, active.chatID == chatID {
             return active
         }
@@ -177,33 +184,52 @@ struct ChatExportView: View {
         return bloomManager.makeMessagesStore(chatID: chatID)
     }
 
-    private func render(_ messages: [MessageItem], format: ChatExportFormat) async {
+    func render(_ messages: [MessageItem], format: ChatExportFormat, generation: Int) async {
         guard !messages.isEmpty else {
+            guard !Task.isCancelled, generation == prepareGeneration else { return }
             phase = .empty
             return
         }
         let title = title
         do {
-            let result = try await Task.detached(priority: .userInitiated) {
-                let file = try ChatExport.file(title: title, format: format, messages: messages)
-                let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                return (file, size)
-            }.value
-            guard self.format == format else {
+            let task = Task.detached(priority: .userInitiated) {
+                try Self.exportFile(title: title, format: format, messages: messages)
+            }
+            let result = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            guard !Task.isCancelled, generation == prepareGeneration else {
                 ChatExport.removeFile(at: result.0)
                 return
             }
-            messageCount = messages.count
-            fileSize = result.1
-            generatedFile = result.0
-            phase = .ready(result.0)
+            applyExportResult(result, count: messages.count)
         } catch {
+            guard !Task.isCancelled, generation == prepareGeneration else { return }
             Logger.bloom.error("chat export failed: \(error.localizedDescription)")
             phase = .failed
         }
     }
 
-    private func discardGeneratedFile() {
+    nonisolated static func exportFile(
+        title: String,
+        format: ChatExportFormat,
+        messages: [MessageItem]
+    ) throws -> (URL, Int) {
+        let file = try ChatExport.file(title: title, format: format, messages: messages)
+        let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        return (file, size)
+    }
+
+    func applyExportResult(_ result: (URL, Int), count: Int) {
+        messageCount = count
+        fileSize = result.1
+        generatedFile = result.0
+        phase = .ready(result.0)
+    }
+
+    func discardGeneratedFile() {
         if let generatedFile {
             ChatExport.removeFile(at: generatedFile)
         }
