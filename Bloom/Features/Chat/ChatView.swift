@@ -190,7 +190,7 @@ struct ChatView: View {
     private func content(_ store: MessagesStore) -> some View {
         messages(store)
             .overlay {
-                if store.data.isEmpty, !store.isLoading {
+                if !store.hasMessages, !store.isLoading {
                     if store.loadFailed {
                         ContentUnavailableView {
                             Label("Couldn't load messages", systemImage: "exclamationmark.bubble")
@@ -215,14 +215,14 @@ extension ChatView {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatComposerInset(scroll: scroll) { composerHeight = $0 }
-                    .disabled(store.data.isEmpty && (store.isLoading || store.loadFailed))
+                    .disabled(!store.hasMessages && (store.isLoading || store.loadFailed))
             }
             .ignoresSafeArea(.container, edges: .bottom)
     }
 
     @ViewBuilder
     private func feed(_ store: MessagesStore) -> some View {
-        if store.data.isEmpty, store.isLoading {
+        if !store.hasMessages, store.isLoading {
             ChatMessagesSkeleton()
                 .ignoresSafeArea()
         } else {
