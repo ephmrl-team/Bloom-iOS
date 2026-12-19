@@ -13,7 +13,7 @@
     {
       "identity" : "blobs",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ephmrl-team/blobs.git",
+      "location" : "https://github.com/ephmrl-team/Blobs.git",
       "state" : {
         "revision" : "c10b2db735c582fb114d1f37d70ff1698a034b84",
         "version" : "0.1.0"
