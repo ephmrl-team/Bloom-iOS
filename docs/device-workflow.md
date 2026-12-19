@@ -10,7 +10,8 @@ not used locally; CI runs `BloomTests` on a simulator only.
 3. Grant the terminal (Terminal/iTerm/opencode) **Camera**, **Screen Recording** and **Accessibility** in
    System Settings → Privacy & Security, then restart the terminal. Without Camera/Screen Recording the
    capture tool cannot see the iPhone video stream.
-4. `BloomRoot.xcframework` must sit in the repository root — the app does not link without it.
+4. Clone `bloom-core` as a sibling at `../bloom-core` — the app links `BloomCore`, which resolves
+   `BloomRoot.xcframework` from the pinned `bloom-root` release asset. No local framework copy is needed.
 5. Tools used by the visual loop (no Homebrew — see AGENTS.md): `ffmpeg` from ffmpeg.org (or
    `python3 -m pip install --user imageio-ffmpeg` and copy its binary to `/usr/local/bin/ffmpeg`),
    `python3 -m pip install --user Pillow`, `swiftformat` and `swiftlint` from their official GitHub releases.

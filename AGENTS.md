@@ -1,11 +1,12 @@
 # AGENTS.md — Bloom iOS
 
-Rules for agents working here — hard rules unless marked "prefer". Deeper notes live in `docs/` (start with `docs/reference.md`):
+Rules for agents working here — hard rules unless marked "prefer". Deeper notes live in `docs/` (`docs/reference.md`):
 
 ## Where to look first
 
 `docs/animations.md` (Liquid Glass, keyboard, composer) · `docs/navigation.md` (screens, routes, toolbars, blur)
 `docs/security.md` (mnemonic, Keychain, logging) · `docs/device-workflow.md` (USB iPhone, screenshots, sheets)
+`../bloom-core/AGENTS.md` (shared package rules; read it before changing core logic)
 
 ## Project
 
@@ -13,7 +14,7 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 - Swift 5.0 with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`: everything is main-actor unless marked
   otherwise. Move parsing, crypto, audio and I/O off it with `nonisolated`, an `actor` or `@concurrent`.
 - State: `@Observable` injected with `.environment(...)`. Never add `ObservableObject`, `@Published` or Combine.
-- Navigation: app routes use `Navigation/Router.swift` (`Route`, `ModalRoute`); Settings keeps its own `SettingsRoute` stack. No other cross-screen mechanism.
+- Navigation: `Router.swift` (`Route`, `ModalRoute`); Settings uses its own `SettingsRoute` stack. No other mechanism.
 - Platform-independent logic and tests live in the local Swift package `../bloom-core` (`BloomCore`); import it,
   never `BloomRoot`. `BloomCore` is a trust boundary: validate payloads and log decode failures.
 - Sources sit in a file-system-synchronized group: new files under `Bloom/` are picked up automatically.
@@ -24,15 +25,15 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 ## Code style
 
 - One primary type per file, named after the file. Features in `Features/<Feature>/`, shared UI in
-  `Components/`, extensions in `Extensions/<Type>+<Purpose>.swift`, models in `State/Models/`.
+  `Components/`, extensions in `Extensions/<Type>+<Purpose>.swift`; shared models live in `BloomCore`.
 - Limits: file ≤ 250 lines (soft 150), type ≤ 200, function ≤ 40 (soft 25), `body` ≤ 50 (soft 30),
   parameters ≤ 6 (soft 4), nesting ≤ 4. Extract a subview or helper instead of growing a file.
 - 4-space indent, ≤ 120 columns, no trailing whitespace. `private` by default, `let` over `var`,
   early `guard` exits, no commented-out code except deliberately parked feature stubs.
-- No `print(`, no `NSLog(`: use `os.Logger` (`Extensions/Logger+Bloom.swift`). No `!`, `try!`, `as!`,
+- No `print(`, no `NSLog(`: use `os.Logger` (`Logger.bloom` from `BloomCore`). No `!`, `try!`, `as!`,
   `fatalError` outside tests and previews.
 - Use catalog icons from `Bloom/Assets.xcassets` as `Image("<name>").renderingMode(.template)`; never draw or
-  generate one. Existing system symbols (`arrow.up`, `lock.fill`, empty/error glyphs) stay; ask before adding a new icon.
+  generate one. Existing symbols (`arrow.up`, `lock.fill`, empty/error glyphs) stay; ask before adding a new icon.
 - Colors, spacing, radii, borders and toolbar title metrics come from `Theme` (`Bloom/Core/Theme.swift`).
   No literal colors or magic spacing in views — add a token when one is missing. Buttons: 44×44, icon 28×28.
 - Only the chat list title is 18 pt bold rounded with a leading 23 pt catalog icon and a 6 pt gap
@@ -51,7 +52,7 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
 ## Scope and tests
 
 - Touch only the files the task needs. No drive-by refactors, renames or reformatting.
-- Add tests only when asked or for a bug fix (bug fixes ship a regression test); unit tests use Swift Testing in `BloomTests/`.
+- Add tests only when asked or for a bug fix (with a regression test); Swift Testing: `BloomTests/`, `BloomCoreTests`.
 - Never change bundle ID, deployment target, signing, Swift version or actor-isolation defaults unless asked.
 
 ## Git
@@ -71,5 +72,4 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
    check on the phone.
 5. Report changed files, the result of each command, what was not verified, whether `README.md` changed.
 
-**No simulator locally, ever.** Builds use `-destination 'generic/platform=iOS'`; local tests run on the connected
-phone when asked. CI may run unit tests on a simulator when `BloomRoot.xcframework` is present.
+**No simulator locally, ever.** Builds use `generic/platform=iOS`; local tests run on the phone; CI uses a simulator.

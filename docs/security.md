@@ -6,10 +6,10 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 
 - The mnemonic, derived keys, tokens, decrypted message bodies and the local database key never go into logs,
   analytics, crash text, `UserDefaults`, files or the general pasteboard.
-- `KeychainHelper.shared.save/read/delete(service:account:)` is the local credential store. Every local write
+- `KeychainHelper.shared.save/read/delete(service:account:)` in `../bloom-core` is the local credential store. Every local write
   sets `kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and never sets
   `kSecAttrSynchronizable`.
-- `ICloudKeychain` is the only synchronizable store. It holds only the raw recovery key under service
+- `ICloudKeychain` in `../bloom-core` is the only synchronizable store. It holds only the raw recovery key under service
   `pw.bloomapp.icloud`, account `recoveryKey`, with `kSecAttrSynchronizable` true and
   `kSecAttrAccessibleWhenUnlocked`. This is an explicit product requirement: iCloud Keychain provides E2EE
   sync so the user can sign in on another device. Never store the database key or any other secret there.
@@ -23,7 +23,7 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 
 ## Screens with secret material
 
-- The recovery phrase screens call `.hidesSensitiveContent()` (`Extensions/View+SensitiveContent.swift`),
+- The recovery phrase screens call `.hidesSensitiveContent()` (`Bloom/Extensions/View+SensitiveContent.swift`),
   which visually covers the content when `scenePhase != .active` or the scene is being captured; the cover
   uses `.allowsHitTesting(false)`, so underlying controls remain tappable. Keep it on any new screen that
   renders a mnemonic, a key or a private message.
@@ -32,7 +32,7 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 
 ## Logging
 
-- Use `Logger.bloom` (`Extensions/Logger+Bloom.swift`) with explicit privacy:
+- Use `Logger.bloom` (`../bloom-core/Sources/BloomCore/Bloom/Extensions/Logger+Bloom.swift`) with explicit privacy:
   `Logger.bloom.error("keychain write failed: \(status, privacy: .public)")`. Interpolated user data is
   `.private`; secrets are never interpolated at all.
 - No `print(`, no `NSLog(` anywhere — `Scripts/security-audit.sh` fails the build on both.

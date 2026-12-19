@@ -11,9 +11,10 @@ exists so the rules loaded in every session stay short.
   `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES`, `ENABLE_USER_SCRIPT_SANDBOXING = YES`.
 - Debug builds with `-Onone`; Release uses whole-module optimization. The shared scheme's Run action uses
   Debug, so `#if DEBUG` code executes on a normal run; Profile and Archive use Release.
-- Dependencies: local package `../bloom-core` (`BloomCore`, which bundles `BloomRoot.xcframework`, `Bip39` and
-  `swift-collections`), plus `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`, `Blobs` and `swift-collections`
-  (`DequeModule` is linked because `MessagesStore.data` exposes `Deque`).
+- Dependencies: local package `../bloom-core` (`BloomCore`; its `BloomRoot` binary target is fetched from the
+  public `bloom-root` release asset, and it brings `Bip39` and `swift-collections`), plus
+  `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`, `Blobs` and `swift-collections` (`DequeModule` is linked
+  because `MessagesStore.data` exposes `Deque`).
 - Platform-independent logic (API, BloomRoot client, models, `BloomManager`, `MessagesStore`, mocks, export,
   grouping, fingerprint, keychain and mnemonic helpers) lives in `../bloom-core` and is tested by `BloomCoreTests`.
   Bloom-iOS keeps only UI, UIKit and iOS-specific tests.
@@ -59,9 +60,9 @@ grep -rn "<symbolName>" "$SDK/System/Library/Frameworks/UIKit.framework/Headers"
 `.github/workflows/ci.yml` runs on `macos-26`:
 
 1. `static-checks` — `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`, `swiftlint lint --strict`.
-2. `build-and-test` — Debug build, strict-concurrency build, then `BloomTests` on a simulator. Its build and
-   test steps are skipped when `../bloom-core/Binaries/BloomRoot.xcframework/Info.plist` is missing, because the
-   app cannot link without it. Core tests run in `bloom-core` CI.
+2. `build-and-test` — checks out `Bloom-iOS` and `bloom-core` as sibling folders in `$GITHUB_WORKSPACE`, runs
+   the Debug build, strict-concurrency build, then `BloomTests` on a simulator. Core tests run in `bloom-core` CI.
+   `../bloom-core` resolves as a local package because both repositories sit side by side.
 
 Simulator use is allowed inside CI only. Locally, every build, test and profile run targets a physical device.
 
@@ -123,7 +124,7 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
 
 ## Security detail
 
-- `Helpers/KeychainHelper.swift` writes `kSecClassGenericPassword` items with
+- `../bloom-core/Sources/BloomCore/Bloom/Helpers/KeychainHelper.swift` writes `kSecClassGenericPassword` items with
   `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, uses `SecItemUpdate` first, throws typed `KeychainError`
   values and logs only statuses. Never add `kSecAttrSynchronizable` to local items; `ICloudKeychain` is the
   only synchronizable store and holds only the recovery key.
@@ -133,14 +134,16 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
   `SecAccessControl` if an app-wide lock is added later.
 - Files with user data use `FileProtectionType.complete`; audio recordings live in the temporary directory
   and are deleted after send or cancel.
-- Every change to secrets, storage, networking or input parsing needs tests in `BloomTests/` (Swift Testing):
-  Keychain attributes and round trip, mnemonic validation, hostile JSON decoding, and no secret in logs.
+- Every change to secrets, storage, networking or input parsing needs tests in `../bloom-core/Tests/BloomCoreTests/`
+  or `BloomTests/` (Swift Testing): Keychain attributes and round trip, mnemonic validation, hostile JSON decoding,
+  and no secret in logs.
 
 ## Testing notes
 
 - Unit tests are deterministic and fast (< 100 ms), with no network, no production Keychain service name and
   no real clock or randomness — inject small protocols.
-- `BloomRoot` access goes behind a protocol (`Bloom/State/API/BloomAPI.swift`) so tests use `FakeAPI`.
+- `BloomRoot` access goes behind a protocol (`../bloom-core/Sources/BloomCore/Bloom/State/API/BloomAPI.swift`) so
+  tests use `FakeAPI` in `BloomCoreTests`.
 - UI tests prefer accessibility identifiers, but some system/menu/alert controls are queried by visible label
   (`Report`, `Copy`, `Search`, `Spam`). Coverage target for new non-UI logic: ≥ 80 %.
 
@@ -156,6 +159,7 @@ verification commands, before/after numbers, or what was not verified.
 - Prefer the platform SDK. A new package needs maintainer approval, a version range, a GPLv3-compatible
   license and a note about the data it can access.
 - Do not commit `DerivedData/`, `build/`, `*.xcuserstate`, `xcuserdata/`, `*.xcresult`, signing material or
-  `BloomRoot.xcframework`. Commit `Package.resolved` when it changes.
+  `BloomRoot.xcframework`. `BloomRoot` is consumed from the `bloom-root` release asset via `BloomCore`. Commit
+  `Package.resolved` when it changes.
 - `README.md` is the user-facing setup and limitations reference; update it when behavior or supported
   devices change.

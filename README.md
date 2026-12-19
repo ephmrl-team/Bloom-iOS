@@ -21,9 +21,12 @@
 ## What it is
 
 Bloom is an end-to-end encrypted messenger for iOS 26. The UI is SwiftUI with
-Liquid Glass; messaging, crypto and encrypted storage live in the bundled
-`BloomRoot` Go SDK. An account is a 12-word recovery phrase instead of a
-password.
+Liquid Glass. Platform-independent logic — API, BloomRoot client, models,
+`BloomManager`, `MessagesStore`, mocks, export, grouping, fingerprint, keychain
+and mnemonic helpers — lives in the sibling Swift package
+[`../bloom-core`](https://github.com/ephmrl-team/bloom-core) (`BloomCore`), which
+also carries the `BloomRoot` Go SDK binary target. An account is a 12-word
+recovery phrase instead of a password.
 
 The current app target is **iPhone-only**. It includes:
 
@@ -40,32 +43,33 @@ The current app target is **iPhone-only**. It includes:
 
 - Xcode 26 or newer
 - iOS 26 device for local runs and tests (the simulator is not used locally)
-- `BloomRoot.xcframework` in the repository root — the project links it and will
-  not compile without it
+- Sibling checkout of [`bloom-core`](https://github.com/ephmrl-team/bloom-core)
+  at `../bloom-core` — `BloomCore` is a local Swift package dependency; its
+  `BloomRoot` binary target is fetched from the public
+  [`bloom-root`](https://github.com/ephmrl-team/bloom-root) release asset
 - For the scripts: `swiftformat`, `swiftlint`, `Pillow` and `ffmpeg` (see
   [`docs/device-workflow.md`](docs/device-workflow.md))
 
 ## Build
 
-1. Clone the repository:
+1. Clone both repositories side by side:
    ```bash
    git clone https://github.com/ephmrl-team/Bloom-iOS.git
+   git clone https://github.com/ephmrl-team/bloom-core.git
    cd Bloom-iOS
    ```
-2. Put `BloomRoot.xcframework` in the repository root. The binary is distributed
-   separately; to build it from [`bloom-root`](https://github.com/ephmrl-team/bloom-root):
-   ```bash
-   go install golang.org/x/mobile/cmd/gomobile@latest && gomobile init
-   git clone https://github.com/ephmrl-team/bloom-root && cd bloom-root
-   gomobile bind -target=ios -o BloomRoot.xcframework ./client
-   ```
-3. Open `Bloom.xcodeproj`, select your team under *Signing & Capabilities*, and
+2. Open `Bloom.xcodeproj`, select your team under *Signing & Capabilities*, and
    run. Or build from the command line:
 
 ```bash
 xcodebuild -project Bloom.xcodeproj -scheme Bloom \
   -destination 'generic/platform=iOS' -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
+
+`BloomRoot.xcframework` is no longer placed in this repository. `BloomCore`
+resolves it from the pinned `bloom-root` release asset; the old local
+`BloomRoot.xcframework` directory is ignored if present. To build the SDK from
+source, see the `bloom-root` repository.
 
 ## Checks and tests
 
@@ -75,6 +79,9 @@ xcodebuild -project Bloom.xcodeproj -scheme Bloom \
 ./Scripts/security-audit.sh      # no print/NSLog, ATS exceptions, force try/cast, or secrets
 swiftlint lint --strict          # rules from .swiftlint.yml; warnings fail
 swiftformat --lint Bloom         # formatting from .swiftformat
+
+# Shared logic tests live in the sibling package
+cd ../bloom-core && ./Scripts/verify.sh
 ```
 
 `Bloom.xctestplan` has **Default** (unit and UI tests) and **Performance**
@@ -89,10 +96,14 @@ xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
   -destination 'platform=iOS,id=<DEVICE ID>' -only-testing:BloomUITests
 ```
 
-CI (`.github/workflows/ci.yml`) runs static checks, then builds Debug and
-strict-concurrency variants and runs `BloomTests` on a simulator when
-`BloomRoot.xcframework` is present. Without the framework the build job is
-skipped.
+`BloomTests/` keeps iOS/UI tests (AppState, Router, Chat lifecycle/feed/menu,
+KeyboardTracker, WelcomeCarousel, Smoke and UI formatting). Core logic tests
+(`BloomCoreTests`) live in `../bloom-core`.
+
+CI (`.github/workflows/ci.yml`) checks out `Bloom-iOS` and `bloom-core` as
+siblings inside `$GITHUB_WORKSPACE`, runs static checks, then builds Debug and
+strict-concurrency variants and runs `BloomTests` on a simulator. Core tests
+run in the `bloom-core` CI.
 
 ## Device workflow
 
@@ -108,7 +119,8 @@ Full setup, permissions and capture details are in
 
 ## App modes
 
-The backend is selected at launch in `Bloom/App/AppMode.swift`:
+The backend is selected at launch in
+`../bloom-core/Sources/BloomCore/Bloom/App/AppMode.swift`:
 
 - **dev** — default for Debug builds; talks to the real backend.
 - **mock** — in-memory backend with fake users and chats, Debug-only and opt-in:
@@ -123,25 +135,24 @@ The backend is selected at launch in `Bloom/App/AppMode.swift`:
 Bloom/
   App/          entry point, root view, auth flow, tabs
   Navigation/   Router, routes, app state
-  State/        BloomManager, MessagesStore, API, BloomRoot, models, mocks, push
   Core/         Theme tokens
   Components/   reusable views
-  Helpers/      Keychain and iCloud Keychain
   Extensions/   shared view and type helpers
   Features/     Auth, ChatList, Chat, NewMessage, Profile, Settings, Saved, Debug
   Resources/    bundled animation resources
   Assets.xcassets
-BloomTests/             unit tests (Swift Testing)
+BloomTests/             iOS/UI unit tests (Swift Testing)
 BloomUITests/           UI tests (XCTest, mock backend)
 BloomPerformanceTests/  launch and scroll metrics (device only)
 Scripts/                build, device, capture and check scripts
 docs/                   reference notes behind AGENTS.md
+../bloom-core/          shared Swift package (BloomCore) + BloomCoreTests
 ```
 
 ## Security notes
 
-- Messages and keys are handled by `BloomRoot`; this repository contains the UI
-  and local credential handling.
+- Messages and keys are handled by `BloomRoot` through `BloomCore`; this
+  repository contains the UI and its secret-screen presentation.
 - Credentials are stored in the Keychain as device-only items. The recovery key
   for *Continue with Face ID* is the one exception: it lives in the
   synchronizable `pw.bloomapp.icloud` service so the account can be restored on
@@ -156,7 +167,8 @@ docs/                   reference notes behind AGENTS.md
 
 ## Current limitations
 
-- `BloomRoot.xcframework` is distributed outside this repository.
+- `BloomRoot` is distributed as a `bloom-root` release asset consumed by
+  `BloomCore`; it is not committed to this repository.
 - Message and chat deletion and message reactions are currently paused; the
   bubble menu exposes copy, reply and forward.
 - Voice-note recording code is parked and its button is disabled.
