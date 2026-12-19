@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// Backdrop, lifted bubble and glass controls. Positioned in window coordinates over everything.

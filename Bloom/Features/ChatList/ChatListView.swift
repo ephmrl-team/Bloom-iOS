@@ -5,6 +5,7 @@
 //  Created by Аскольд on 10.08.2026.
 //
 
+import BloomCore
 import SkulletX
 import SwiftUI
 

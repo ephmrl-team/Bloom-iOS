@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 struct ProfileHeaderView: View {

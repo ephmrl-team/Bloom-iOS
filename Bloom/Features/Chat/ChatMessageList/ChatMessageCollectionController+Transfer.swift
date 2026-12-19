@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// A thread opens over the feed: a bubble that is already on screen flies out of its twin, one that is

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 struct SettingsAboutView: View {
@@ -13,7 +14,7 @@ struct SettingsAboutView: View {
 
     /// The BloomRoot release bundled with this build.
     private var bloomRootVersion: String {
-        "v\(BloomRootClient.version)"
+        "v\(BloomManager.bloomRootVersion)"
     }
 
     private var version: String {

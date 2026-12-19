@@ -4,16 +4,14 @@
 //
 
 @testable import Bloom
+import BloomCore
 import Testing
 
 @Suite("Chat lifecycle")
 struct ChatLifecycleTests {
     @Test("Reuses the store across appearances and ignores duplicate appearance")
     func reusesStore() {
-        let api = FakeAPI()
-        api.syncResult = .success([])
-        api.messagesResult = .success([])
-        let manager = BloomManager(backend: api)
+        let manager = BloomManager(backend: MockAPI())
         let lifecycle = ChatLifecycle()
 
         lifecycle.appear(chatID: 1, manager: manager)

@@ -1,3 +1,4 @@
+import BloomCore
 import Foundation
 import OSLog
 import UIKit

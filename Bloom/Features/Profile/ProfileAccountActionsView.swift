@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// Log out and delete account live on the profile screen, each in its own section behind a confirmation.

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// The format picker and the export numbers under the hero illustration.

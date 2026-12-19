@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// Editing your own name, bio and username. Pushed from the profile screen and built from the same
@@ -167,7 +168,9 @@ struct ProfileEditView: View {
     }
 
     private var usernameSection: some View {
-        section(caption: "Username: 3–30 chars, starts with a letter, ends with a letter or digit, a-z, 0-9, - and _, no --") {
+        section(
+            caption: "Username: 3–30 chars, starts with a letter, ends with a letter or digit, a-z, 0-9, - and _, no --"
+        ) {
             ProfileEditField(
                 prompt: "Username",
                 text: $username,
@@ -229,7 +232,7 @@ private enum ProfileEditAlert: Identifiable {
         }
     }
 
-    var message: LocalizedStringKey? {
+    var message: String? {
         switch self {
         case let .invalidUsername(error): error.message
         case .saveFailed: nil

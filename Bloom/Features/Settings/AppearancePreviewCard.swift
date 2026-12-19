@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// The chat preview and accent picker at the top of the Appearance screen.

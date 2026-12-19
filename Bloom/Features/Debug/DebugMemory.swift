@@ -1,3 +1,5 @@
+import BloomCore
+
 #if DEBUG
     import Foundation
 

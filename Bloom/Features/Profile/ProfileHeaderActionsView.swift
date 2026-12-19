@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// Report, mute and block controls, kept apart from the header so its alerts stay readable.

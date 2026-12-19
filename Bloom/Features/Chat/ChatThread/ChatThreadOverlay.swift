@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// The replies to one message, drawn by the feed's own list over the blurred chat behind it.

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// Cached bubble sizes. Only new or changed rows are measured; scrolling never touches text layout.

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// A liquid-glass tube whose colored fill splits the app's data between Documents and temporary files.

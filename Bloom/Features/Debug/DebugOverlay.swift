@@ -3,6 +3,8 @@
 //  Bloom
 //
 
+import BloomCore
+
 #if DEBUG
     import SwiftUI
     import UIKit

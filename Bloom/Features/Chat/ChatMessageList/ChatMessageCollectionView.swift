@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// Everything the feed needs from SwiftUI in one value, so the bridge has a single update call.

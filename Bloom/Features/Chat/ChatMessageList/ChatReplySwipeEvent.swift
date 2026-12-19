@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import CoreGraphics
 
 struct ChatReplySwipeEvent {

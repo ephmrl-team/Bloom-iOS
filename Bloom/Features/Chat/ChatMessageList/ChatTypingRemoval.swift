@@ -3,6 +3,8 @@
 //  Bloom
 //
 
+import BloomCore
+
 /// A typing row waiting to be removed, either before or during its fade-out.
 enum ChatTypingRemoval {
     struct Pending {

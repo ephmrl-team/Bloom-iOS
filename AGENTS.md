@@ -14,8 +14,8 @@ Rules for agents working here — hard rules unless marked "prefer". Deeper note
   otherwise. Move parsing, crypto, audio and I/O off it with `nonisolated`, an `actor` or `@concurrent`.
 - State: `@Observable` injected with `.environment(...)`. Never add `ObservableObject`, `@Published` or Combine.
 - Navigation: app routes use `Navigation/Router.swift` (`Route`, `ModalRoute`); Settings keeps its own `SettingsRoute` stack. No other cross-screen mechanism.
-- `BloomRoot.xcframework` is not in the repository but is required to build. Its API is a trust boundary:
-  validate payloads and log decode failures instead of swallowing them.
+- Platform-independent logic and tests live in the local Swift package `../bloom-core` (`BloomCore`); import it,
+  never `BloomRoot`. `BloomCore` is a trust boundary: validate payloads and log decode failures.
 - Sources sit in a file-system-synchronized group: new files under `Bloom/` are picked up automatically.
   Never edit `project.pbxproj` to add Swift files — only for build settings, targets or packages.
 - macOS scripts live in `Scripts/` only, never in `Bloom/`; artefacts go to `build/`. No Homebrew on this

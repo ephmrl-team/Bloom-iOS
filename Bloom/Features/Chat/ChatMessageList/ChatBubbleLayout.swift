@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// Sizes and inner frames of one bubble, computed once per message and width.

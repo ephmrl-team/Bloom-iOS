@@ -3,6 +3,8 @@
 //  Bloom
 //
 
+import BloomCore
+
 /// The pinned day pill and the inline day cell it hides while visible.
 struct ChatStickyDayState {
     var hideTask: Task<Void, Never>?

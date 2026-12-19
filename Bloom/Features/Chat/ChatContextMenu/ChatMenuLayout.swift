@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// Everything the overlay needs to place the lifted bubble, the reactions and the action block.

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// Everything a cell needs besides the row itself.

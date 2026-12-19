@@ -7,14 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */ = {isa = PBXBuildFile; productRef = 5E9B9A8F302F91DA00C4CD91 /* Bip39 */; };
 		5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */ = {isa = PBXBuildFile; productRef = 5E9B9AA2302F91DA00C4CD91 /* SkulletX */; };
-		B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1000002302CED1C009523BE /* BloomRoot.xcframework */; };
 		DBBEC4D1302CED1C009523BE /* BlurSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D0302CED1C009523BE /* BlurSwiftUI */; };
 		DBBEC4D3302CED1C009523BE /* BlurUIKit in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4D2302CED1C009523BE /* BlurUIKit */; };
 		A1000001302F1C0000000001 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = A1000002302F1C0000000002 /* Lottie */; };
-		DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4E4302CF133009523BE /* DequeModule */; };
 		B10B0001302F000000000001 /* Blobs in Frameworks */ = {isa = PBXBuildFile; productRef = B10B0002302F000000000002 /* Blobs */; };
+		A2000001302F000000000001 /* BloomCore in Frameworks */ = {isa = PBXBuildFile; productRef = A2000002302F000000000002 /* BloomCore */; };
+		DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = DBBEC4E4302CF133009523BE /* DequeModule */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,7 +57,6 @@
 		AA0000000000000000000001 /* BloomTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000002 /* BloomUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000003 /* BloomPerformanceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BloomPerformanceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		B1000002302CED1C009523BE /* BloomRoot.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = BloomRoot.xcframework; sourceTree = "<group>"; };
 		DBBEC4723029C65A009523BE /* Bloom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bloom.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -103,6 +101,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A2000001302F000000000001 /* BloomCore in Frameworks */,
+				DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,13 +125,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				DBBEC4D3302CED1C009523BE /* BlurUIKit in Frameworks */,
+				A2000001302F000000000001 /* BloomCore in Frameworks */,
 				DBBEC4D1302CED1C009523BE /* BlurSwiftUI in Frameworks */,
-				DBBEC4E5302CF133009523BE /* DequeModule in Frameworks */,
-				5E9B9A90302F91DA00C4CD91 /* Bip39 in Frameworks */,
 				5E9B9AA3302F91DA00C4CD91 /* SkulletX in Frameworks */,
 				B10B0001302F000000000001 /* Blobs in Frameworks */,
 				A1000001302F1C0000000001 /* Lottie in Frameworks */,
-				B1000001302CED1C009523BE /* BloomRoot.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,7 +140,6 @@
 			isa = PBXGroup;
 			children = (
 				DBBEC4743029C65A009523BE /* Bloom */,
-				B1000002302CED1C009523BE /* BloomRoot.xcframework */,
 				AA0000000000000000000011 /* BloomTests */,
 				AA0000000000000000000012 /* BloomUITests */,
 				AA0000000000000000000013 /* BloomPerformanceTests */,
@@ -181,6 +178,9 @@
 				AA0000000000000000000011 /* BloomTests */,
 			);
 			name = BloomTests;
+			packageProductDependencies = (
+				A2000002302F000000000002 /* BloomCore */,
+			);
 			productName = BloomTests;
 			productReference = AA0000000000000000000001 /* BloomTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -247,11 +247,11 @@
 			packageProductDependencies = (
 				DBBEC4D0302CED1C009523BE /* BlurSwiftUI */,
 				DBBEC4D2302CED1C009523BE /* BlurUIKit */,
-				DBBEC4E4302CF133009523BE /* DequeModule */,
-				5E9B9A8F302F91DA00C4CD91 /* Bip39 */,
 				5E9B9AA2302F91DA00C4CD91 /* SkulletX */,
 				B10B0002302F000000000002 /* Blobs */,
 				A1000002302F1C0000000002 /* Lottie */,
+				A2000002302F000000000002 /* BloomCore */,
+				DBBEC4E4302CF133009523BE /* DequeModule */,
 			);
 			productName = Bloom;
 			productReference = DBBEC4723029C65A009523BE /* Bloom.app */;
@@ -283,9 +283,9 @@
 			mainGroup = DBBEC4693029C65A009523BE;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				DBBEC4CF302CED1C009523BE /* XCRemoteSwiftPackageReference "BlurUIKit" */,
 				DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */,
-				5E9B9A8E302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Bip39.swift" */,
+				A2000003302F000000000003 /* XCLocalSwiftPackageReference "../bloom-core" */,
+				DBBEC4CF302CED1C009523BE /* XCRemoteSwiftPackageReference "BlurUIKit" */,
 				5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */,
 				B10B0003302F000000000003 /* XCRemoteSwiftPackageReference "blobs" */,
 				A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */,
@@ -751,13 +751,20 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A2000003302F000000000003 /* XCLocalSwiftPackageReference "../bloom-core" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../bloom-core;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		5E9B9A8E302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Bip39.swift" */ = {
+		DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/tesseract-one/Bip39.swift.git";
+			repositoryURL = "https://github.com/apple/swift-collections.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.2.0;
+				minimumVersion = 1.6.0;
 			};
 		};
 		5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */ = {
@@ -784,14 +791,6 @@
 				version = 1.7.0;
 			};
 		};
-		DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/swift-collections.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.6.0;
-			};
-		};
 		A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/airbnb/lottie-ios.git";
@@ -803,11 +802,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		5E9B9A8F302F91DA00C4CD91 /* Bip39 */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5E9B9A8E302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Bip39.swift" */;
-			productName = Bip39;
-		};
 		5E9B9AA2302F91DA00C4CD91 /* SkulletX */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5E9B9AA1302F91DA00C4CD91 /* XCRemoteSwiftPackageReference "Skullet-X" */;
@@ -828,15 +822,20 @@
 			package = DBBEC4CF302CED1C009523BE /* XCRemoteSwiftPackageReference "BlurUIKit" */;
 			productName = BlurUIKit;
 		};
-		DBBEC4E4302CF133009523BE /* DequeModule */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */;
-			productName = DequeModule;
-		};
 		A1000002302F1C0000000002 /* Lottie */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000003302F1C0000000003 /* XCRemoteSwiftPackageReference "lottie-ios" */;
 			productName = Lottie;
+		};
+		A2000002302F000000000002 /* BloomCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A2000003302F000000000003 /* XCLocalSwiftPackageReference "../bloom-core" */;
+			productName = BloomCore;
+		};
+		DBBEC4E4302CF133009523BE /* DequeModule */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DBBEC4E3302CF133009523BE /* XCRemoteSwiftPackageReference "swift-collections" */;
+			productName = DequeModule;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

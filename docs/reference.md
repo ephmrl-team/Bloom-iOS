@@ -11,9 +11,12 @@ exists so the rules loaded in every session stay short.
   `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES`, `ENABLE_USER_SCRIPT_SANDBOXING = YES`.
 - Debug builds with `-Onone`; Release uses whole-module optimization. The shared scheme's Run action uses
   Debug, so `#if DEBUG` code executes on a normal run; Profile and Archive use Release.
-- Dependencies: `Bip39.swift`, `UncommonCrypto.swift`, `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`,
-  `Blobs`, `swift-collections` (`Deque`), and the binary `BloomRoot.xcframework` (not in the repository, must be
-  placed in the repo root to build).
+- Dependencies: local package `../bloom-core` (`BloomCore`, which bundles `BloomRoot.xcframework`, `Bip39` and
+  `swift-collections`), plus `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`, `Blobs` and `swift-collections`
+  (`DequeModule` is linked because `MessagesStore.data` exposes `Deque`).
+- Platform-independent logic (API, BloomRoot client, models, `BloomManager`, `MessagesStore`, mocks, export,
+  grouping, fingerprint, keychain and mnemonic helpers) lives in `../bloom-core` and is tested by `BloomCoreTests`.
+  Bloom-iOS keeps only UI, UIKit and iOS-specific tests.
 - `Bloom.xctestplan` holds two configurations: **Default** (unit + UI tests) and **Performance**
   (launch and scroll metrics, disabled by default).
 
@@ -57,8 +60,8 @@ grep -rn "<symbolName>" "$SDK/System/Library/Frameworks/UIKit.framework/Headers"
 
 1. `static-checks` — `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`, `swiftlint lint --strict`.
 2. `build-and-test` — Debug build, strict-concurrency build, then `BloomTests` on a simulator. Its build and
-   test steps are skipped when `BloomRoot.xcframework/Info.plist` is missing, because the app cannot link
-   without it.
+   test steps are skipped when `../bloom-core/Binaries/BloomRoot.xcframework/Info.plist` is missing, because the
+   app cannot link without it. Core tests run in `bloom-core` CI.
 
 Simulator use is allowed inside CI only. Locally, every build, test and profile run targets a physical device.
 

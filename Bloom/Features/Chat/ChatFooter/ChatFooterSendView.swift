@@ -5,6 +5,7 @@
 //  Created by Аскольд on 13.08.2026.
 //
 
+import BloomCore
 import SwiftUI
 
 struct ChatFooterSendView: View {

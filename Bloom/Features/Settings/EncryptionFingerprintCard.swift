@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// The emoji fingerprint card: the emoji row pops in from left to right, the footer copies the row.

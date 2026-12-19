@@ -5,6 +5,7 @@
 // Created by Аскольд on 13.08.2026.
 //
 
+import BloomCore
 import SwiftUI
 
 /// The chat-list preview bubble. The live feed draws UIKit bubbles instead.

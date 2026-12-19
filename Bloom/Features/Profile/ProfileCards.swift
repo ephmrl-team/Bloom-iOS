@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// "About me" and "Member since", the two fields a peer profile can always show.

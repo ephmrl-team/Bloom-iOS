@@ -4,6 +4,7 @@
 //
 
 @testable import Bloom
+import BloomCore
 import Foundation
 import Testing
 

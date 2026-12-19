@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import BloomCore
 import OSLog
 import SwiftUI
 

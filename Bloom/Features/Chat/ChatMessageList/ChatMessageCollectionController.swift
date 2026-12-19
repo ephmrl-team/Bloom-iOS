@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 /// The chat feed: an inverted collection view, so index 0 is the newest message at the bottom and an

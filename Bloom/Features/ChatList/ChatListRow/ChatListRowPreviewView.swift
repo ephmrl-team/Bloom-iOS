@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import BlurSwiftUI
 import BlurUIKit
 import SkulletX

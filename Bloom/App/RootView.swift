@@ -5,6 +5,7 @@
 //  Created by Аскольд on 14.08.2026.
 //
 
+import BloomCore
 import SwiftUI
 
 struct RootView: View {

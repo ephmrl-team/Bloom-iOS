@@ -14,15 +14,21 @@ jobs:
     name: Lint and static security checks
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Bloom-iOS
+        uses: actions/checkout@v4
+        with:
+          path: Bloom-iOS
 
       - name: File size limits
+        working-directory: Bloom-iOS
         run: ./Scripts/check-file-size.sh
 
       - name: Security audit
+        working-directory: Bloom-iOS
         run: ./Scripts/security-audit.sh
 
       - name: SwiftLint
+        working-directory: Bloom-iOS
         run: |
           brew install swiftlint
           swiftlint lint --strict
@@ -32,22 +38,20 @@ jobs:
     runs-on: macos-26
     needs: static-checks
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Bloom-iOS
+        uses: actions/checkout@v4
+        with:
+          path: Bloom-iOS
 
-      # BloomRoot.xcframework is not in the repository (see README), so the app
-      # cannot be linked here until it is provided to CI.
-      - name: Check for BloomRoot
-        id: bloomroot
-        run: |
-          if [ -f BloomRoot.xcframework/Info.plist ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "BloomRoot.xcframework is missing, skipping build and tests."
-          fi
+      # Sibling checkout so ../bloom-core resolves inside $GITHUB_WORKSPACE.
+      - name: Checkout bloom-core
+        uses: actions/checkout@v4
+        with:
+          repository: ephmrl-team/bloom-core
+          path: bloom-core
 
       - name: Build (Debug)
-        if: steps.bloomroot.outputs.present == 'true'
+        working-directory: Bloom-iOS
         run: |
           xcodebuild -project Bloom.xcodeproj -scheme Bloom \
             -destination 'generic/platform=iOS' \
@@ -55,16 +59,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build
 
       - name: Strict concurrency
-        if: steps.bloomroot.outputs.present == 'true'
+        working-directory: Bloom-iOS
         run: |
           xcodebuild -project Bloom.xcodeproj -scheme Bloom \
             -destination 'generic/platform=iOS' \
             SWIFT_STRICT_CONCURRENCY=complete \
             CODE_SIGNING_ALLOWED=NO build
 
-      # Simulator use is allowed in CI only (AGENTS.md §2, rule 9).
+      # Simulator use is allowed in CI only (AGENTS.md).
       - name: Unit tests on simulator
-        if: steps.bloomroot.outputs.present == 'true'
+        working-directory: Bloom-iOS
         run: |
           UDID=$(xcrun simctl list devices available \
             | grep -m1 -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')

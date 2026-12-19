@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import SwiftUI
 
 /// The row shows the measured size and refreshes after returning from the detail screen.

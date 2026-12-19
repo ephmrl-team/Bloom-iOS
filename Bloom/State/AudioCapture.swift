@@ -4,6 +4,7 @@
 //
 
 import AVFoundation
+import BloomCore
 import OSLog
 
 enum AudioCaptureError: LocalizedError {
