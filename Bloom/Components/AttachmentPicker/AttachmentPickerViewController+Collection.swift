@@ -6,7 +6,9 @@
 import Photos
 import UIKit
 
-extension AttachmentPickerViewController: UICollectionViewDataSource, UICollectionViewDelegate {
+extension AttachmentPickerViewController: UICollectionViewDataSource, UICollectionViewDelegate,
+    UICollectionViewDataSourcePrefetching
+{
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         prefixCount + library.assetCount
     }
@@ -36,10 +38,6 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
         } else {
             selectPhoto(at: indexPath.item - prefixCount)
         }
-    }
-
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        updatePrefetch()
     }
 
     private func actionCell(
@@ -72,6 +70,14 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
         }
         return cell
     }
+
+    func collectionView(_ collectionView: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
+        let indexes = indexPaths.map(\.item).filter { $0 >= prefixCount }.map { $0 - prefixCount }
+        guard let first = indexes.min(), let last = indexes.max() else { return }
+        prefetch(around: first ... last)
+    }
+
+    func collectionView(_: UICollectionView, cancelPrefetchingForItemsAt _: [IndexPath]) {}
 
     private func selectPhoto(at assetIndex: Int) {
         guard !isSelectingPhoto, let asset = library.asset(at: assetIndex) else { return }

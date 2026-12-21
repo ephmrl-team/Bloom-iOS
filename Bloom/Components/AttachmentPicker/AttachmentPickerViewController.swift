@@ -76,6 +76,7 @@ final class AttachmentPickerViewController: UIViewController {
         registerCells()
         collectionView.dataSource = self
         collectionView.delegate = self
+        collectionView.prefetchDataSource = self
         collectionView.isHidden = true
         view.addSubview(collectionView)
         NSLayoutConstraint.activate([
@@ -153,10 +154,17 @@ final class AttachmentPickerViewController: UIViewController {
     func updatePrefetch() {
         guard !collectionView.isHidden, library.assetCount > 0 else { return }
         let visible = collectionView.indexPathsForVisibleItems.map(\.item).filter { $0 >= prefixCount }
-        let first = visible.min().map { $0 - prefixCount } ?? 0
-        let last = visible.max().map { $0 - prefixCount } ?? 0
-        let lower = max(0, first - 24)
-        let upper = min(library.assetCount, max(last, first + 48) + 60)
+        guard let first = visible.min(), let last = visible.max() else {
+            prefetch(around: 0 ... 0)
+            return
+        }
+        prefetch(around: (first - prefixCount) ... (last - prefixCount))
+    }
+
+    func prefetch(around assetRange: ClosedRange<Int>) {
+        guard library.assetCount > 0 else { return }
+        let lower = max(0, assetRange.lowerBound - 24)
+        let upper = min(library.assetCount, max(assetRange.upperBound, assetRange.lowerBound + 48) + 60)
         library.prefetch(range: lower ..< upper, targetSize: thumbnailPixelSize)
     }
 

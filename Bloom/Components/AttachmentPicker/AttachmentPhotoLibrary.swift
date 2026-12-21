@@ -19,10 +19,18 @@ final class AttachmentPhotoLibrary {
         return cache
     }()
 
-    private let cachingOptions: PHImageRequestOptions = {
+    private let thumbnailOptions: PHImageRequestOptions = {
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .opportunistic
+        options.resizeMode = .fast
+        options.isNetworkAccessAllowed = true
+        options.version = .current
+        return options
+    }()
+
+    private let dataOptions: PHImageRequestOptions = {
         let options = PHImageRequestOptions()
         options.deliveryMode = .highQualityFormat
-        options.resizeMode = .fast
         options.isNetworkAccessAllowed = true
         options.version = .current
         return options
@@ -30,6 +38,8 @@ final class AttachmentPhotoLibrary {
 
     private var fetchResult: PHFetchResult<PHAsset>?
     private var highQuality = Set<String>()
+    private var highQualityOrder: [String] = []
+    private let highQualityLimit = 800
     private var prefetchedRange: Range<Int>?
     private var prefetchedSize: CGSize = .zero
 
@@ -77,16 +87,11 @@ final class AttachmentPhotoLibrary {
         completion: @escaping @MainActor (AttachmentThumbnail) -> Void
     ) -> PHImageRequestID {
         let key = asset.localIdentifier
-        let options = PHImageRequestOptions()
-        options.deliveryMode = .opportunistic
-        options.resizeMode = .fast
-        options.isNetworkAccessAllowed = true
-        options.version = .current
         return manager.requestImage(
             for: asset,
             targetSize: targetSize,
             contentMode: .aspectFill,
-            options: options
+            options: thumbnailOptions
         ) { [weak self] image, info in
             guard let image else { return }
             let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
@@ -107,18 +112,45 @@ final class AttachmentPhotoLibrary {
         guard let result = fetchResult, result.firstObject != nil, targetSize.width > 0 else { return }
         let upper = min(result.count, range.upperBound)
         let clamped = max(0, range.lowerBound) ..< upper
-        guard clamped.lowerBound < clamped.upperBound,
-              clamped != prefetchedRange || targetSize != prefetchedSize else { return }
-        stopPrefetching()
+        guard clamped.lowerBound < clamped.upperBound else { return }
+        if clamped == prefetchedRange, targetSize == prefetchedSize {
+            return
+        }
+        if targetSize != prefetchedSize {
+            stopPrefetching()
+            prefetchedSize = targetSize
+        }
+        let old = prefetchedRange ?? (0 ..< 0)
         prefetchedRange = clamped
-        prefetchedSize = targetSize
-        let assets = (clamped.lowerBound ..< upper).map { result.object(at: $0) }
-        manager.startCachingImages(
-            for: assets,
-            targetSize: targetSize,
-            contentMode: .aspectFill,
-            options: cachingOptions
-        )
+        let leaving = old.filter { !clamped.contains($0) }
+        let entering = clamped.filter { !old.contains($0) }
+        updateCaching(result: result, leaving: leaving, entering: entering, targetSize: targetSize)
+    }
+
+    private func updateCaching(
+        result: PHFetchResult<PHAsset>,
+        leaving: [Int],
+        entering: [Int],
+        targetSize: CGSize
+    ) {
+        if !leaving.isEmpty {
+            let assets = leaving.map { result.object(at: $0) }
+            manager.stopCachingImages(
+                for: assets,
+                targetSize: targetSize,
+                contentMode: .aspectFill,
+                options: thumbnailOptions
+            )
+        }
+        if !entering.isEmpty {
+            let assets = entering.map { result.object(at: $0) }
+            manager.startCachingImages(
+                for: assets,
+                targetSize: targetSize,
+                contentMode: .aspectFill,
+                options: thumbnailOptions
+            )
+        }
     }
 
     func stopPrefetching() {
@@ -130,7 +162,7 @@ final class AttachmentPhotoLibrary {
                 for: assets,
                 targetSize: prefetchedSize,
                 contentMode: .aspectFill,
-                options: cachingOptions
+                options: thumbnailOptions
             )
         }
         prefetchedRange = nil
@@ -143,13 +175,10 @@ final class AttachmentPhotoLibrary {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 gate.setContinuation(continuation)
-                let options = PHImageRequestOptions()
-                options.deliveryMode = .highQualityFormat
-                options.isNetworkAccessAllowed = true
-                options.version = .current
-                let requestID = manager.requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in
-                    gate.finish(data)
-                }
+                let requestID = manager
+                    .requestImageDataAndOrientation(for: asset, options: dataOptions) { data, _, _, _ in
+                        gate.finish(data)
+                    }
                 gate.setRequestID(requestID)
             }
         } onCancel: {
@@ -161,8 +190,11 @@ final class AttachmentPhotoLibrary {
         if !isHighQuality, highQuality.contains(key) {
             return
         }
-        if isHighQuality {
-            highQuality.insert(key)
+        if isHighQuality, highQuality.insert(key).inserted {
+            highQualityOrder.append(key)
+            if highQualityOrder.count > highQualityLimit {
+                highQuality.remove(highQualityOrder.removeFirst())
+            }
         }
         let cgImage = image.cgImage
         let imageCost = (cgImage?.bytesPerRow ?? 0) * (cgImage?.height ?? 0)
