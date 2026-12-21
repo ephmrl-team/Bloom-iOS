@@ -13,37 +13,14 @@ struct ChatListView: View {
     @Environment(Router.self) private var router
     @Environment(BloomManager.self) private var bloomManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @State private var searchText = ""
     @State private var bottomInset: CGFloat = 0
     @State private var topInset: CGFloat = 0
-    @State private var scrollOffset: CGFloat = 0
-    @State private var headerBlockBottom: CGFloat = 0
-    @State private var lastPinnedRowBottom: CGFloat = 0
-    @State private var pinTint: CGFloat = 0
     @State private var previewWidth: CGFloat = 320
 
     private var searchQuery: String {
         searchText.trim()
-    }
-
-    /// The pinned block is the leading run of the list, so its last row is the lowest pinned chat.
-    private var lastPinnedID: Int? {
-        bloomManager.conversations.last { $0.isPinned }?.id
-    }
-
-    /// The pinned run in list order: changes only when a chat is pinned or unpinned.
-    private var pinnedSignature: [Int] {
-        bloomManager.conversations.filter(\.isPinned).map(\.id)
-    }
-
-    private var pinnedCount: Int {
-        bloomManager.conversations.count { $0.isPinned }
-    }
-
-    /// How much of the pinned block still shows under the header, 0...1.
-    private var headerProgress: CGFloat {
-        guard pinnedCount > 0, topInset > 0 else { return 0 }
-        return min(max(max(headerBlockBottom, lastPinnedRowBottom) / topInset, 0), 1)
     }
 
     private var visibleChats: [ChatResponse] {
@@ -54,6 +31,29 @@ struct ChatListView: View {
             let name = chat.recipient?.displayName ?? chat.recipient?.username ?? chat.title ?? ""
             return name.lowercased().contains(query)
         }
+    }
+
+    private var activePending: (chatID: Int, message: MessageItem)? {
+        guard let store = bloomManager.activeMessagesStore,
+              let last = store.data.last, last.id < 0, last.me
+        else {
+            return nil
+        }
+        return (store.chatID, last)
+    }
+
+    private var snapshot: ChatListSnapshot {
+        let pending = activePending
+        return ChatListSnapshot(
+            chats: visibleChats,
+            typingChatIDs: bloomManager.typingChatIDs,
+            currentUserID: bloomManager.currentUser?.id ?? "",
+            activeChatID: pending?.chatID,
+            pendingMessage: pending?.message,
+            accent: AppAccent(rawValue: accentRaw) ?? .blue,
+            previewWidth: previewWidth,
+            reduceMotion: reduceMotion
+        )
     }
 
     var body: some View {
@@ -77,7 +77,6 @@ struct ChatListView: View {
         .toolbar {
             ChatListToolbar()
         }
-        .topVariableBlur(fill: pinnedCount > 0 ? max(0, -scrollOffset) : 0, tintProgress: headerProgress * pinTint)
         .task {
             #if DEBUG
                 // Probes: open a mock screen so it can be screenshotted on the device.
@@ -107,11 +106,6 @@ struct ChatListView: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             topInset = $0
         }
-        .onChange(of: pinnedCount > 0, initial: true) { _, pinned in
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.22)) {
-                pinTint = pinned ? 1 : 0
-            }
-        }
         .alert("Pin limit", isPresented: $bloomManager.isPinLimitReached) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -133,52 +127,15 @@ struct ChatListView: View {
     }
 
     private var chats: some View {
-        List {
-            headerBlock
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-
-            ForEach(visibleChats, id: \.id) { chat in
-                ChatsListRowView(chat: chat, previewWidth: previewWidth)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
-                        guard chat.id == lastPinnedID else { return }
-                        lastPinnedRowBottom = bottom
-                    }
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowSeparatorTint(
-                        chat.isPinned ? Theme.colors.secondaryBackground : Theme.colors.background
-                    )
-                    .accessibilityIdentifier("chatRow_\(chat.id)")
-            }
-        }
-        .listStyle(.plain)
-        // Rows glide to their new slot only for pin changes; a plain reorder stays instant.
-        .animation(reduceMotion ? nil : .smooth, value: pinnedSignature)
+        ChatListHost(
+            snapshot: snapshot,
+            topInset: topInset,
+            bottomInset: bottomInset,
+            bloomManager: bloomManager,
+            router: router
+        )
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { previewWidth = $0 }
-        // The tint rides in the scroll content, so the list has to start at the top of the screen
-        // and the block stands in for the inset the toolbar would otherwise reserve.
-        .contentMargins(.top, 0, for: .scrollContent)
-        .contentMargins(.top, topInset, for: .scrollIndicators)
-        .contentMargins(.bottom, bottomInset, for: .scrollIndicators)
-        .contentMargins(.bottom, bottomInset, for: .scrollContent)
-        .ignoresSafeArea(.container, edges: .top)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-            scrollOffset = offset
-        }
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.immediately)
-        .scrollEdgeEffectHidden(true, for: .all)
-    }
-
-    /// The tinted band is a row, not a header overlay: it scrolls away with the chats.
-    private var headerBlock: some View {
-        Theme.colors.secondaryBackground
-            .opacity(pinTint)
-            .frame(height: topInset)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
-                headerBlockBottom = $0
-            }
+        .ignoresSafeArea()
     }
 
     private var emptyState: some View {

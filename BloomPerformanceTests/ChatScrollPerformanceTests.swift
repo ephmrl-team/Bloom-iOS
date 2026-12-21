@@ -49,7 +49,7 @@ final class ChatScrollPerformanceTests: XCTestCase {
             options: options
         ) {
             app.launch()
-            let list = app.collectionViews.firstMatch
+            let list = app.tables.firstMatch
             if list.waitForExistence(timeout: 10) {
                 list.swipeUp(velocity: .fast)
                 list.swipeDown(velocity: .fast)
