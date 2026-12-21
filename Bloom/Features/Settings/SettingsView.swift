@@ -29,6 +29,17 @@ struct SettingsView: View {
         bloomManager.currentUser?.displayName ?? bloomManager.currentUser?.username ?? ""
     }
 
+    private var profileAvatar: AvatarSource? {
+        guard let user = bloomManager.currentUser else { return nil }
+        return AvatarSource(
+            id: user.id,
+            name: profileName,
+            seed: user.username,
+            image: user.avatar,
+            thumbhash: user.avatarThumbhash
+        )
+    }
+
     var body: some View {
         ZStack {
             Theme.colors.settingsBackground.ignoresSafeArea()
@@ -36,13 +47,8 @@ struct SettingsView: View {
         }
         .profileToolbarBlur(scrollState: scrollState, color: Theme.colors.settingsBackground)
         .overlay {
-            if let user = bloomManager.currentUser {
-                ProfileFloatingAvatarView(
-                    scrollState: scrollState,
-                    avatarID: user.id,
-                    avatarName: profileName,
-                    avatarSeed: user.username
-                )
+            if let profileAvatar {
+                ProfileFloatingAvatarView(scrollState: scrollState, avatar: profileAvatar)
             }
         }
         .overlay {

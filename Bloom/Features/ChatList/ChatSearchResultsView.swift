@@ -135,6 +135,8 @@ private struct ChatSearchItemView: View {
             VStack(spacing: Theme.spacing.micro) {
                 AvatarView(
                     size: .md,
+                    image: chat.recipient?.avatar,
+                    thumbhash: chat.recipient?.avatarThumbhash,
                     id: chat.recipient?.id ?? String(chat.id),
                     name: name,
                     seed: chat.recipient?.username ?? String(chat.id)

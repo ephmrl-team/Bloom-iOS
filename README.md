@@ -34,7 +34,9 @@ The current app target is **iPhone-only**. It includes:
 - chats with search, pagination, optimistic sending and a custom glass message
   menu (copy, reply, forward);
 - user search and pending-chat creation;
-- settings for profile, appearance, encryption keys and fingerprint, recovery
+- settings for profile (including camera/photo WebP avatars with cached
+  ThumbHash placeholders, a native photo picker and native avatar deletion),
+  appearance, encryption keys and fingerprint, recovery
   phrase, cloud and local storage/cache, server status, notifications, language,
   About/legal/contact, logout and account deletion;
 - English and Russian localization in `Bloom/Localizable.xcstrings`.
@@ -172,6 +174,9 @@ docs/                   reference notes behind AGENTS.md
 - Message and chat deletion and message reactions are currently paused; the
   bubble menu exposes copy, reply and forward.
 - Voice-note recording code is parked and its button is disabled.
+- Relative avatar paths are resolved through `AvatarCDNBaseURL` in
+  `Bloom/Info.plist` (currently `https://avatars.thebloom.pw`); change it if the
+  avatar CDN moves.
 - Local tests and profiling require a physical iPhone; CI uses a simulator for
   unit tests only.
 

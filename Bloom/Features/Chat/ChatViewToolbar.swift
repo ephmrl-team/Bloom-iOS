@@ -102,6 +102,8 @@ struct ChatViewToolbarUser: View {
         HStack(spacing: Theme.spacing.md) {
             AvatarView(
                 size: .md,
+                image: chat?.recipient?.avatar,
+                thumbhash: chat?.recipient?.avatarThumbhash,
                 id: avatarID,
                 name: name,
                 seed: avatarSeed,

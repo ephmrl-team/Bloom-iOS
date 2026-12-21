@@ -15,6 +15,8 @@ struct NewMessageRowView: View {
             HStack(alignment: .top, spacing: 0) {
                 AvatarView(
                     size: .md,
+                    image: user.avatar,
+                    thumbhash: user.avatarThumbhash,
                     id: user.id,
                     name: user.displayName ?? user.username,
                     seed: user.username

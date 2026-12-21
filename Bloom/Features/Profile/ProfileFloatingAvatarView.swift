@@ -9,9 +9,7 @@ import SwiftUI
 /// It owns the per-frame observation, so `ProfileView` and the scroll content stay untouched.
 struct ProfileFloatingAvatarView: View {
     let scrollState: ProfileScrollState
-    let avatarID: String
-    let avatarName: String
-    let avatarSeed: String
+    let avatar: AvatarSource
 
     var body: some View {
         if scrollState.avatarRestMidY != nil, scrollState.mergeProgress < 1 {
@@ -28,9 +26,7 @@ struct ProfileFloatingAvatarView: View {
                     avatarCenter: avatarCenter,
                     avatarRadius: scrollState.avatarRadius,
                     avatarSize: avatarSize,
-                    avatarID: avatarID,
-                    avatarName: avatarName,
-                    avatarSeed: avatarSeed,
+                    avatar: avatar,
                     imageBlur: 12 * scrollState.mergeProgress,
                     islandCenter: islandCenter,
                     islandSize: scrollState.gooeyIslandSize,

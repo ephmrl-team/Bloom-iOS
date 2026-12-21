@@ -1,0 +1,105 @@
+//
+//  AvatarProcessor.swift
+//  Bloom
+//
+
+import BloomCore
+import CoreGraphics
+import Foundation
+import ImageIO
+import UIKit
+
+nonisolated struct ProcessedAvatar: Sendable {
+    let data: Data
+    let thumbhash: String
+}
+
+/// Turns a picked photo, camera shot or the default blob into a 512×512, metadata-free WebP
+/// plus its ThumbHash. All functions are synchronous and safe to run in a detached task.
+nonisolated enum AvatarProcessor {
+    static let outputSize = 512
+    private static let thumbhashSize = 100
+    private static let quality: Float = 0.85
+    private static let thumbnailSourceSize = 1024
+
+    static func process(data: Data) -> ProcessedAvatar? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: thumbnailSourceSize,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        return process(cgImage: thumbnail)
+    }
+
+    static func process(cameraImage: UIImage) -> ProcessedAvatar? {
+        guard let data = cameraImage.jpegData(compressionQuality: 1) else { return nil }
+        return process(data: data)
+    }
+
+    private static func process(cgImage: CGImage) -> ProcessedAvatar? {
+        let side = min(cgImage.width, cgImage.height)
+        let crop = CGRect(
+            x: (cgImage.width - side) / 2,
+            y: (cgImage.height - side) / 2,
+            width: side,
+            height: side
+        )
+        guard let square = cgImage.cropping(to: crop), let rgba = render(square, size: outputSize),
+              let webp = AvatarWebP.encode(
+                  rgba: rgba,
+                  width: outputSize,
+                  height: outputSize,
+                  quality: quality
+              ),
+              let thumbRGBA = render(square, size: thumbhashSize),
+              let hash = ThumbHash.encode(rgba: thumbRGBA, width: thumbhashSize, height: thumbhashSize)
+        else {
+            return nil
+        }
+        return ProcessedAvatar(data: webp, thumbhash: hash.base64EncodedString())
+    }
+
+    /// Draws a square into a straight-alpha RGBA buffer; drawing also strips all source metadata.
+    private static func render(_ image: CGImage, size: Int) -> [UInt8]? {
+        var rgba = [UInt8](repeating: 0, count: size * size * 4)
+        let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+            guard let base = buffer.baseAddress,
+                  let context = CGContext(
+                      data: base,
+                      width: size,
+                      height: size,
+                      bitsPerComponent: 8,
+                      bytesPerRow: size * 4,
+                      space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  )
+            else {
+                return false
+            }
+            context.interpolationQuality = .high
+            context.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
+            return true
+        }
+        guard drawn else { return nil }
+        unpremultiply(&rgba)
+        return rgba
+    }
+
+    private static func unpremultiply(_ rgba: inout [UInt8]) {
+        var index = 0
+        while index + 3 < rgba.count {
+            let alpha = Int(rgba[index + 3])
+            if alpha > 0, alpha < 255 {
+                rgba[index] = UInt8(min(255, Int(rgba[index]) * 255 / alpha))
+                rgba[index + 1] = UInt8(min(255, Int(rgba[index + 1]) * 255 / alpha))
+                rgba[index + 2] = UInt8(min(255, Int(rgba[index + 2]) * 255 / alpha))
+            }
+            index += 4
+        }
+    }
+}

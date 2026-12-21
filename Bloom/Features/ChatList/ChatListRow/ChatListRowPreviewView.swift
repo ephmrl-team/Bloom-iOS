@@ -73,7 +73,14 @@ struct ChatPreviewView: View {
             VariableBlurView(height: 76, color: Theme.colors.background)
 
             HStack(spacing: Theme.spacing.md) {
-                AvatarView(size: .md, id: avatarID, name: name, seed: avatarSeed)
+                AvatarView(
+                    size: .md,
+                    image: chat.recipient?.avatar,
+                    thumbhash: chat.recipient?.avatarThumbhash,
+                    id: avatarID,
+                    name: name,
+                    seed: avatarSeed
+                )
 
                 VStack(alignment: .leading, spacing: Theme.spacing.xs) {
                     Text(name)

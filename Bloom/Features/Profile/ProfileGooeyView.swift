@@ -12,9 +12,7 @@ struct ProfileGooeyView: View {
     let avatarCenter: CGPoint
     let avatarRadius: CGFloat
     let avatarSize: CGFloat
-    let avatarID: String
-    let avatarName: String
-    let avatarSeed: String
+    let avatar: AvatarSource
     let imageBlur: CGFloat
     let islandCenter: CGPoint
     let islandSize: CGSize
@@ -26,9 +24,11 @@ struct ProfileGooeyView: View {
             ZStack {
                 AvatarView(
                     size: .xxl,
-                    id: avatarID,
-                    name: avatarName,
-                    seed: avatarSeed,
+                    image: avatar.image,
+                    thumbhash: avatar.thumbhash,
+                    id: avatar.id,
+                    name: avatar.name,
+                    seed: avatar.seed,
                     animated: true,
                     fills: true
                 )
@@ -50,9 +50,7 @@ struct ProfileGooeyView: View {
 
             EquatableView(
                 content: ProfileGooeyAvatar(
-                    id: avatarID,
-                    name: avatarName,
-                    seed: avatarSeed,
+                    avatar: avatar,
                     size: avatarSize
                 )
             )
@@ -112,13 +110,19 @@ struct ProfileGooeyView: View {
 
 /// Keeps the avatar content from rebuilding on every scroll tick; only the mask and blur change.
 private struct ProfileGooeyAvatar: View, Equatable {
-    let id: String
-    let name: String
-    let seed: String
+    let avatar: AvatarSource
     let size: CGFloat
 
     var body: some View {
-        AvatarView(size: .xxl, id: id, name: name, seed: seed, fills: true)
-            .frame(width: size, height: size)
+        AvatarView(
+            size: .xxl,
+            image: avatar.image,
+            thumbhash: avatar.thumbhash,
+            id: avatar.id,
+            name: avatar.name,
+            seed: avatar.seed,
+            fills: true
+        )
+        .frame(width: size, height: size)
     }
 }

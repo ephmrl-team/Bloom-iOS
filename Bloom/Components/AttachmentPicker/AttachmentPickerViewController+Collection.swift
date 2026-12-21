@@ -1,0 +1,94 @@
+//
+//  AttachmentPickerViewController+Collection.swift
+//  Bloom
+//
+
+import Photos
+import UIKit
+
+extension AttachmentPickerViewController: UICollectionViewDataSource, UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        prefixCount + library.assetCount
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        cellForItemAt indexPath: IndexPath
+    ) -> UICollectionViewCell {
+        if indexPath.item == 0 {
+            return collectionView.dequeueReusableCell(
+                withReuseIdentifier: AttachmentCameraCell.reuseIdentifier,
+                for: indexPath
+            )
+        }
+        if indexPath.item <= extraActions.count {
+            return actionCell(collectionView, indexPath: indexPath)
+        }
+        return photoCell(collectionView, indexPath: indexPath)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: false)
+        if indexPath.item == 0 {
+            handleCameraTap()
+        } else if indexPath.item <= extraActions.count {
+            callbacks.onAction(extraActions[indexPath.item - 1])
+        } else {
+            selectPhoto(at: indexPath.item - prefixCount)
+        }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        updatePrefetch()
+    }
+
+    private func actionCell(
+        _ collectionView: UICollectionView,
+        indexPath: IndexPath
+    ) -> UICollectionViewCell {
+        guard let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: AttachmentActionCell.reuseIdentifier,
+            for: indexPath
+        ) as? AttachmentActionCell else {
+            return UICollectionViewCell()
+        }
+        cell.configure(action: extraActions[indexPath.item - 1])
+        return cell
+    }
+
+    private func photoCell(
+        _ collectionView: UICollectionView,
+        indexPath: IndexPath
+    ) -> UICollectionViewCell {
+        guard let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: AttachmentPhotoCell.reuseIdentifier,
+            for: indexPath
+        ) as? AttachmentPhotoCell else {
+            return UICollectionViewCell()
+        }
+        let assetIndex = indexPath.item - prefixCount
+        if let asset = library.asset(at: assetIndex) {
+            cell.configure(asset: asset, library: library, targetSize: thumbnailPixelSize)
+        }
+        return cell
+    }
+
+    private func selectPhoto(at assetIndex: Int) {
+        guard !isSelectingPhoto, let asset = library.asset(at: assetIndex) else { return }
+        isSelectingPhoto = true
+        selectionSpinner.startAnimating()
+        photoRequestTask?.cancel()
+        photoRequestTask = Task { [weak self] in
+            guard let self else { return }
+            let data = await library.imageData(for: asset)
+            guard !Task.isCancelled else { return }
+            isSelectingPhoto = false
+            selectionSpinner.stopAnimating()
+            guard let data else {
+                showPhotoError()
+                return
+            }
+            callbacks.onPhotoData(data)
+        }
+    }
+}

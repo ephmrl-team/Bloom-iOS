@@ -11,14 +11,18 @@ import SwiftUI
 struct ProfileEditView: View {
     let user: User
 
-    @Environment(BloomManager.self) private var bloomManager
+    @Environment(BloomManager.self) var bloomManager
     @Environment(\.dismiss) private var dismiss
-    @State private var displayName: String
-    @State private var bio: String
-    @State private var username: String
-    @State private var isSaving = false
-    @State private var alert: ProfileEditAlert?
-    @State private var scrollState = ProfileScrollState()
+    @State var displayName: String
+    @State var bio: String
+    @State var username: String
+    @State var isSaving = false
+    @State var alert: ProfileEditAlert?
+    @State var scrollState = ProfileScrollState()
+    @State var avatar: String?
+    @State var avatarThumbhash: String?
+    @State var isAvatarPickerPresented = false
+    @State var isUploadingAvatar = false
 
     private static let bioLimit = 100
 
@@ -27,6 +31,8 @@ struct ProfileEditView: View {
         _displayName = State(initialValue: user.displayName ?? "")
         _bio = State(initialValue: user.description ?? "")
         _username = State(initialValue: user.username)
+        _avatar = State(initialValue: user.avatar)
+        _avatarThumbhash = State(initialValue: user.avatarThumbhash)
     }
 
     private var trimmedName: String {
@@ -43,34 +49,27 @@ struct ProfileEditView: View {
     }
 
     private var canSave: Bool {
-        hasChanges && !isSaving
+        hasChanges && !isSaving && !isUploadingAvatar
     }
 
-    private var avatarName: String {
+    var avatarName: String {
         trimmedName.isEmpty ? username : trimmedName
     }
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(
-                id: user.id,
-                name: avatarName,
-                seed: user.username,
-                scrollState: scrollState
-            )
-            .ignoresSafeArea()
+            ProfileBackgroundView(source: avatarSource, scrollState: scrollState)
+                .ignoresSafeArea()
 
             form
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            ProfileFloatingAvatarView(
-                scrollState: scrollState,
-                avatarID: user.id,
-                avatarName: avatarName,
-                avatarSeed: user.username
-            )
+            ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatarSource)
+        }
+        .sheet(isPresented: $isAvatarPickerPresented) {
+            avatarPicker
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -111,11 +110,7 @@ struct ProfileEditView: View {
                         scrollState.reportScrollContentTopY(minY)
                     }
                 VStack(spacing: Theme.spacing.xxl) {
-                    Color.clear
-                        .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
-                            scrollState.reportAvatarMidY(midY)
-                        }
+                    avatarButton
 
                     nameSection
                     bioSection
@@ -210,32 +205,6 @@ struct ProfileEditView: View {
             dismiss()
         } else {
             alert = .saveFailed
-        }
-    }
-}
-
-private enum ProfileEditAlert: Identifiable {
-    case invalidUsername(UsernameRules.ValidationError)
-    case saveFailed
-
-    var id: String {
-        switch self {
-        case let .invalidUsername(error): "invalid-\(error.rawValue)"
-        case .saveFailed: "saveFailed"
-        }
-    }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .invalidUsername: "Invalid username"
-        case .saveFailed: "Could not save the profile."
-        }
-    }
-
-    var message: String? {
-        switch self {
-        case let .invalidUsername(error): error.message
-        case .saveFailed: nil
         }
     }
 }

@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import Blobs
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import SwiftUI
@@ -12,9 +13,7 @@ import UIKit
 /// belongs to the person instead of being a plain tint. The blur is baked once per avatar and cached,
 /// so scrolling never pays for a live full-screen blur.
 struct ProfileBackgroundView: View {
-    let id: String
-    let name: String
-    let seed: String
+    let source: AvatarSource
     let scrollState: ProfileScrollState
 
     @State private var blurredImage: UIImage?
@@ -28,17 +27,13 @@ struct ProfileBackgroundView: View {
     private nonisolated static let ciContext = CIContext()
 
     /// A quarter of a 3x Retina screen: crisp enough for a uniform 18 pt blur, ~55x cheaper to blur.
-    private static let sourceSize = CGSize(width: 180, height: 180)
+    private nonisolated static let sourceSize = CGSize(width: 180, height: 180)
 
-    init(id: String, name: String, seed: String, scrollState: ProfileScrollState) {
-        self.id = id
-        self.name = name
-        self.seed = seed
+    init(source: AvatarSource, scrollState: ProfileScrollState) {
+        self.source = source
         self.scrollState = scrollState
         _blurredImage = State(
-            initialValue: Self.cache.object(
-                forKey: Self.cacheKey(id: id, name: name, seed: seed) as NSString
-            )
+            initialValue: Self.cache.object(forKey: Self.cacheKey(source) as NSString)
         )
     }
 
@@ -73,11 +68,11 @@ struct ProfileBackgroundView: View {
     }
 
     private var cacheKey: String {
-        Self.cacheKey(id: id, name: name, seed: seed)
+        Self.cacheKey(source)
     }
 
-    private static func cacheKey(id: String, name: String, seed: String) -> String {
-        "\(id)|\(name)|\(seed)"
+    private nonisolated static func cacheKey(_ source: AvatarSource) -> String {
+        "\(source.id)|\(source.name)|\(source.seed)|\(source.image ?? "")|\(source.thumbhash ?? "")"
     }
 
     private func bake() async {
@@ -85,35 +80,45 @@ struct ProfileBackgroundView: View {
             blurredImage = cached
             return
         }
-        guard let source = renderSource() else { return }
-        let key = cacheKey as NSString
-        let task = Task.detached(priority: .userInitiated) {
+        guard let source = await sourceImage(), !Task.isCancelled else { return }
+        let blurred = await Task.detached(priority: .userInitiated) {
             Self.blurred(source)
-        }
-        guard let blurred = await task.value, !Task.isCancelled else { return }
-        Self.cache.setObject(blurred, forKey: key)
+        }.value
+        guard let blurred, !Task.isCancelled else { return }
+        Self.cache.setObject(blurred, forKey: cacheKey as NSString)
         blurredImage = blurred
     }
 
-    private func renderSource() -> UIImage? {
-        let renderer = ImageRenderer(
-            content: AvatarView(
-                size: .xxl,
-                square: true,
-                id: id,
-                name: name,
-                seed: seed,
-                fills: true
-            )
-            .frame(width: Self.sourceSize.width, height: Self.sourceSize.height)
+    private func sourceImage() async -> CGImage? {
+        if let image = source.image, !image.isEmpty,
+           let loaded = await AvatarImageStore.shared.load(identifier: image, targetSize: 180, scale: 1),
+           let cgImage = loaded.cgImage
+        {
+            return cgImage
+        }
+        if let placeholder = await AvatarImageStore.shared.placeholder(for: source.thumbhash),
+           let cgImage = placeholder.cgImage
+        {
+            return cgImage
+        }
+        let blobSeed = source.blobSeed
+        return await Task.detached(priority: .utility) {
+            Self.blobImage(seed: blobSeed)
+        }.value
+    }
+
+    private nonisolated static func blobImage(seed: String) -> CGImage? {
+        BlobRenderer.makeImage(
+            spec: BlobSpec(seed: seed),
+            config: BlobConfig(container: .rectangle),
+            size: sourceSize,
+            scale: 1
         )
-        renderer.scale = 1
-        return renderer.uiImage
     }
 
     /// Clamped first so the edges extend instead of darkening, cropped back so the image stays finite.
-    private nonisolated static func blurred(_ image: UIImage) -> UIImage? {
-        guard let input = CIImage(image: image) else { return nil }
+    private nonisolated static func blurred(_ image: CGImage) -> UIImage? {
+        let input = CIImage(cgImage: image)
         let filter = CIFilter.gaussianBlur()
         filter.inputImage = input.clampedToExtent()
         filter.radius = 18

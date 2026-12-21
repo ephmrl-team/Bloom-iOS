@@ -41,15 +41,20 @@ struct ProfileView: View {
         resolvedUser?.username ?? ""
     }
 
+    private var avatarSource: AvatarSource {
+        AvatarSource(
+            id: userID,
+            name: avatarName,
+            seed: avatarSeed,
+            image: resolvedUser?.avatar,
+            thumbhash: resolvedUser?.avatarThumbhash
+        )
+    }
+
     var body: some View {
         ZStack {
-            ProfileBackgroundView(
-                id: userID,
-                name: avatarName,
-                seed: avatarSeed,
-                scrollState: scrollState
-            )
-            .ignoresSafeArea()
+            ProfileBackgroundView(source: avatarSource, scrollState: scrollState)
+                .ignoresSafeArea()
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,12 +64,7 @@ struct ProfileView: View {
         }
         .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            ProfileFloatingAvatarView(
-                scrollState: scrollState,
-                avatarID: userID,
-                avatarName: avatarName,
-                avatarSeed: avatarSeed
-            )
+            ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatarSource)
         }
         .overlay {
             ProfileFloatingNameView(scrollState: scrollState, name: avatarName)

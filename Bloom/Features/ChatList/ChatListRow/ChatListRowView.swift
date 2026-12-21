@@ -71,6 +71,8 @@ struct ChatsListRowView: View {
         HStack(alignment: .top, spacing: 0) {
             AvatarView(
                 size: .lg,
+                image: chat.recipient?.avatar,
+                thumbhash: chat.recipient?.avatarThumbhash,
                 id: chat.recipient?.id ?? String(chat.id),
                 name: recipientName,
                 seed: chat.recipient?.username ?? String(chat.id)
