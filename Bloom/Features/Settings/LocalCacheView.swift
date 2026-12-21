@@ -6,28 +6,29 @@
 import BloomCore
 import SwiftUI
 
-/// Local cache: measured app storage broken into Chats, Documents, Media and Cache.
+/// Local cache: measured app storage broken into Chats, Documents, Photos and Videos.
 struct LocalCacheView: View {
     @State private var usage: StorageUsage?
     @State private var isClearDialogPresented = false
     @State private var isClearing = false
+    @State private var selectedCategory: LocalCacheCategory?
+    @State private var clearSelection = Set(LocalCacheCategory.allCases)
 
     private var current: StorageUsage {
         usage ?? StorageUsage()
     }
 
-    private var categories: [Category] {
-        let value = current
-        return [
-            Category(title: "Chats", bytes: value.chats, color: Theme.colors.primary),
-            Category(title: "Documents", bytes: value.documents, color: Theme.colors.yellow),
-            Category(title: "Media", bytes: value.media, color: Theme.colors.red),
-            Category(title: "Cache", bytes: value.cache, color: Theme.colors.accentGreen),
-        ]
+    private var totalBytes: Int64 {
+        LocalCacheCategory.allCases.reduce(0) { $0 + $1.bytes(in: current) }
+    }
+
+    private var usageFraction: Double {
+        guard current.deviceCapacity > 0 else { return 0 }
+        return min(max(Double(totalBytes) / Double(current.deviceCapacity), 0), 1)
     }
 
     private var percent: Int {
-        Int((current.deviceUsageFraction * 100).rounded())
+        Int((usageFraction * 100).rounded())
     }
 
     private var progressTitle: String {
@@ -38,27 +39,40 @@ struct LocalCacheView: View {
     }
 
     private var heroSegments: [StorageDotMatrix.Segment] {
-        guard current.total > 0 else {
+        guard totalBytes > 0 else {
             return [StorageDotMatrix.Segment(color: Theme.colors.primary.opacity(0.2), share: 1)]
         }
-        return categories.map {
-            StorageDotMatrix.Segment(color: $0.color, share: Double($0.bytes) / Double(current.total))
+        return LocalCacheCategory.allCases.map {
+            StorageDotMatrix.Segment(
+                color: $0.color,
+                share: Double($0.bytes(in: current)) / Double(totalBytes),
+                categoryID: $0.rawValue
+            )
         }
+    }
+
+    private var heroTotal: String {
+        guard let selectedCategory else { return StorageUsage.format(totalBytes) }
+        return StorageUsage.format(selectedCategory.bytes(in: current))
+    }
+
+    private var heroCaption: String {
+        selectedCategory?.title ?? String(localized: "In use by Bloom")
+    }
+
+    private var clearBytes: Int64 {
+        clearSelection.reduce(0) { $0 + $1.bytes(in: current) }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                StorageHeroCard(
-                    total: current.formattedTotal,
-                    caption: "In use by Bloom",
-                    segments: heroSegments
-                )
+                heroCard
 
                 StorageProgressCard(
                     title: progressTitle,
-                    fraction: current.deviceUsageFraction,
-                    inUse: current.formattedTotal,
+                    fraction: usageFraction,
+                    inUse: StorageUsage.format(totalBytes),
                     freeLeft: StorageUsage.format(current.deviceAvailable)
                 )
                 .padding(.top, SettingsLayout.sectionSpacing)
@@ -81,25 +95,39 @@ struct LocalCacheView: View {
         .toolbarTitle("Local cache")
         .topVariableBlur(color: Theme.colors.settingsBackground)
         .task { usage = await StorageUsageReader.read() }
-        .confirmationDialog(
-            "Clear all cache?",
-            isPresented: $isClearDialogPresented,
-            titleVisibility: .visible
-        ) {
+        .alert("Clear all cache?", isPresented: $isClearDialogPresented) {
             Button("Clear", role: .destructive) {
                 Task { await clear() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Cached files can be recreated by the app.")
+            Text("Selected data will be removed from this device.")
         }
+    }
+
+    private var heroCard: some View {
+        StorageHeroCard(
+            total: heroTotal,
+            caption: heroCaption,
+            segments: heroSegments,
+            style: .localCache,
+            selectedCategoryID: selectedCategory?.rawValue,
+            onSelectCategory: selectCategory
+        )
     }
 
     private var categoryCard: some View {
         VStack(spacing: 0) {
-            ForEach(Array(categories.enumerated()), id: \.offset) { _, category in
-                categoryRow(category)
-                cardDivider
+            ForEach(LocalCacheCategory.allCases) { category in
+                LocalCacheCategoryRow(
+                    category: category,
+                    bytes: category.bytes(in: current),
+                    total: totalBytes,
+                    isDimmed: selectedCategory != nil && selectedCategory != category,
+                    isChecked: clearSelection.contains(category),
+                    onToggle: { toggleClear(category) }
+                )
+                SettingsCardDivider()
             }
             clearButton
         }
@@ -109,64 +137,8 @@ struct LocalCacheView: View {
         )
     }
 
-    private var cardDivider: some View {
-        Rectangle()
-            .fill(Theme.colors.border)
-            .frame(height: 1)
-            .padding(.horizontal, SettingsLayout.rowHorizontalInset)
-    }
-
-    private func categoryRow(_ category: Category) -> some View {
-        let share = current.total > 0 ? Double(category.bytes) / Double(current.total) : 0
-        let rowPercent = Int((share * 100).rounded())
-
-        return HStack(spacing: Theme.spacing.md) {
-            categoryBadge(category.color)
-            categoryLabels(category.title, percent: rowPercent)
-            Spacer(minLength: Theme.spacing.sm)
-            categorySize(category.bytes)
-        }
-        .padding(.horizontal, SettingsLayout.rowHorizontalInset)
-        .frame(height: SettingsLayout.keyRowHeight)
-    }
-
-    private func categoryBadge(_ color: Color) -> some View {
-        Circle()
-            .fill(color)
-            .frame(
-                width: SettingsLayout.storageCategoryDotSize + 12,
-                height: SettingsLayout.storageCategoryDotSize + 12
-            )
-            .overlay {
-                Image("checkmark")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 10, height: 10)
-                    .foregroundStyle(Theme.colors.white)
-            }
-    }
-
-    private func categoryLabels(_ title: LocalizedStringKey, percent: Int) -> some View {
-        HStack(spacing: Theme.spacing.xs) {
-            Text(title)
-                .font(.system(
-                    size: SettingsLayout.storageCategoryFontSize,
-                    weight: .medium,
-                    design: .rounded
-                ))
-                .foregroundStyle(Theme.colors.text)
-
-            Text(verbatim: "\(percent)%")
-                .font(.system(size: SettingsLayout.storageMetaFontSize, weight: .regular, design: .rounded))
-                .foregroundStyle(Theme.colors.secondaryText)
-        }
-    }
-
-    private func categorySize(_ bytes: Int64) -> some View {
-        Text(StorageUsage.format(bytes))
-            .font(.system(size: SettingsLayout.valueFontSize, weight: .regular, design: .rounded))
-            .foregroundStyle(Theme.colors.secondaryText)
+    private var clearSizeText: String {
+        StorageUsage.format(clearBytes)
     }
 
     private var clearButton: some View {
@@ -181,33 +153,47 @@ struct LocalCacheView: View {
                         design: .rounded
                     ))
                     .foregroundStyle(Theme.colors.text)
-                Text(current.formattedCache)
+                Text(clearSizeText)
                     .font(.system(
                         size: SettingsLayout.storageActionFontSize,
-                        weight: .regular,
+                        weight: .semibold,
                         design: .rounded
                     ))
                     .foregroundStyle(Theme.colors.secondaryText)
+                    .contentTransition(.numericText())
+                    .animation(.smooth(duration: 0.3), value: clearBytes)
             }
             .frame(maxWidth: .infinity)
             .frame(height: SettingsLayout.storageActionHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(current.cache == 0 || isClearing)
+        .disabled(clearBytes == 0 || isClearing)
+    }
+
+    private func selectCategory(_ id: Int) {
+        guard let category = LocalCacheCategory(rawValue: id) else { return }
+        withAnimation(.smooth(duration: SettingsLayout.storageCategoryAnimationDuration)) {
+            selectedCategory = selectedCategory == category ? nil : category
+        }
+    }
+
+    private func toggleClear(_ category: LocalCacheCategory) {
+        withAnimation(.smooth(duration: SettingsLayout.storageCategoryAnimationDuration)) {
+            if clearSelection.contains(category) {
+                clearSelection.remove(category)
+            } else {
+                clearSelection.insert(category)
+            }
+        }
     }
 
     private func clear() async {
         isClearing = true
-        await StorageUsageReader.clearCache()
+        let buckets = Set(clearSelection.map(\.bucket))
+        await StorageUsageReader.clear(buckets)
         usage = await StorageUsageReader.read()
         isClearing = false
-    }
-
-    private struct Category {
-        let title: LocalizedStringKey
-        let bytes: Int64
-        let color: Color
     }
 }
 

@@ -49,7 +49,7 @@ struct CloudStorageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 StorageHeroCard(
                     total: StorageUsage.format(used),
-                    caption: "In use in cloud",
+                    caption: String(localized: "In use in cloud"),
                     segments: heroSegments
                 )
 

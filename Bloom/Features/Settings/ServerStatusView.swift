@@ -79,10 +79,6 @@ struct ServerStatusView: View {
         VStack(spacing: 0) {
             chartBlock
 
-            Rectangle()
-                .fill(Theme.colors.border)
-                .frame(height: 1)
-
             summaryFooter
                 .background(Theme.colors.settingsCard)
         }

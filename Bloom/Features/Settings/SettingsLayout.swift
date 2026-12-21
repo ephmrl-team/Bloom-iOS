@@ -97,15 +97,27 @@ enum SettingsLayout {
 
     static let storageHeroHeight: CGFloat = 92
     static let storageHeroTotalFontSize: CGFloat = 30
+    static let storageHeroCompactTotalFontSize: CGFloat = 26
     static let storageHeroCaptionFontSize: CGFloat = 16
     static let storageDotSize: CGFloat = 5
     static let storageDotSpacing: CGFloat = 4
     static let storageDotRows: Int = 7
+    static let storageDotsColumns: Int = 23
+    static let storageDotsRows: Int = 10
+    static let storageDotsSpacing: CGFloat = 6
+    static let storageDotsInset: CGFloat = 24
     static let storageProgressHeight: CGFloat = 8
     static let storageProgressFontSize: CGFloat = 17
     static let storageMetaFontSize: CGFloat = 15
-    static let storageCategoryDotSize: CGFloat = 10
+    static let storageCategoryBadgeSize: CGFloat = 26
+    static let storageCategoryCheckSize: CGFloat = 16
+    static let storageCategoryCheckStroke: CGFloat = 2.2 * (storageCategoryCheckSize / 12)
+    static let storageCategoryBorderWidth: CGFloat = 2
+    static let storageCategoryRowHeight: CGFloat = 54
+    static let storageCategoryAnimationDuration: Double = 0.25
     static let storageCategoryFontSize: CGFloat = 17
+    static let storageCategoryDimOpacity: Double = 0.5
+    static let storageDotsDimOpacity: Double = 0.25
     static let storageActionFontSize: CGFloat = 17
     static let storageActionHeight: CGFloat = 56
 

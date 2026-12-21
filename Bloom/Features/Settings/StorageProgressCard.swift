@@ -17,19 +17,20 @@ struct StorageProgressCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.spacing.md) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.system(
                     size: SettingsLayout.storageProgressFontSize,
-                    weight: .medium,
+                    weight: .semibold,
                     design: .rounded
                 ))
-                .foregroundStyle(Theme.colors.text)
+                .foregroundStyle(Theme.colors.secondaryText)
+                .padding(.bottom, Theme.spacing.lg)
 
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Theme.colors.foreground)
+                        .fill(Theme.colors.settingsBackground)
 
                     Capsule()
                         .fill(Theme.colors.primary)
@@ -43,6 +44,7 @@ struct StorageProgressCard: View {
                 Spacer(minLength: Theme.spacing.sm)
                 meta("Free left: \(freeLeft)")
             }
+            .padding(.top, Theme.spacing.md)
         }
         .padding(Theme.spacing.lg)
         .background(

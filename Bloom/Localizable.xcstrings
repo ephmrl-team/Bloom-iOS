@@ -5146,18 +5146,18 @@
         }
       }
     },
-    "Cached files can be recreated by the app." : {
+    "Selected data will be removed from this device." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cached files can be recreated by the app."
+            "value" : "Selected data will be removed from this device."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кэшированные файлы будут созданы приложением заново."
+            "value" : "Выбранные данные будут удалены с этого устройства."
           }
         }
       }
@@ -5670,6 +5670,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кэш"
+          }
+        }
+      }
+    },
+    "Photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото"
+          }
+        }
+      }
+    },
+    "Videos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео"
           }
         }
       }
