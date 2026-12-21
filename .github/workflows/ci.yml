@@ -15,7 +15,7 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Checkout Bloom-iOS
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: Bloom-iOS
 
@@ -39,13 +39,13 @@ jobs:
     needs: static-checks
     steps:
       - name: Checkout Bloom-iOS
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: Bloom-iOS
 
       # Sibling checkout so ../bloom-core resolves inside $GITHUB_WORKSPACE.
       - name: Checkout bloom-core
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ephmrl-team/bloom-core
           path: bloom-core
