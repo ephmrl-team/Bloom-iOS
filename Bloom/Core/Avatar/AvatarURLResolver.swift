@@ -23,7 +23,7 @@ nonisolated enum AvatarURLResolver {
             return url
         }
         guard let base = cdnBase else { return nil }
-        let path = normalizedPath(trimmed)
+        let path = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         return URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/" + path)
     }
 
@@ -37,11 +37,4 @@ nonisolated enum AvatarURLResolver {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    private static func normalizedPath(_ identifier: String) -> String {
-        var path = identifier.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        if !path.hasPrefix("avatars/") {
-            path = "avatars/" + path
-        }
-        return path
-    }
 }

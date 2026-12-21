@@ -109,7 +109,7 @@ final class AvatarImageStore {
             for key in keys {
                 Self.writeDisk(data, cacheKey: key)
             }
-            guard let image = AvatarWebP.decode(data, maxPixelSize: 512) else { return [StoredAvatar]() }
+            guard let image = AvatarImageDecoder.decode(data, maxPixelSize: 512) else { return [StoredAvatar]() }
             return keys.map { StoredAvatar(key: Self.memoryKey($0, bucket: 512), image: UIImage(cgImage: image)) }
         }.value
         for item in stored {
@@ -119,7 +119,7 @@ final class AvatarImageStore {
 
     private nonisolated static func fetch(cacheKey: String, url: URL?, bucket: Int) async -> UIImage? {
         if let cachedData = readDisk(cacheKey: cacheKey),
-           let image = AvatarWebP.decode(cachedData, maxPixelSize: bucket)
+           let image = AvatarImageDecoder.decode(cachedData, maxPixelSize: bucket)
         {
             return UIImage(cgImage: image)
         }
@@ -127,13 +127,13 @@ final class AvatarImageStore {
         do {
             let (data, response) = try await session.data(from: url)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  !data.isEmpty, data.count <= maxBytes, AvatarWebP.isWebP(data)
+                  !data.isEmpty, data.count <= maxBytes
             else {
                 Logger.bloom.error("avatar response rejected")
                 return nil
             }
-            guard let image = AvatarWebP.decode(data, maxPixelSize: bucket) else {
-                Logger.bloom.error("avatar webp decode failed")
+            guard let image = AvatarImageDecoder.decode(data, maxPixelSize: bucket) else {
+                Logger.bloom.error("avatar image decode failed")
                 return nil
             }
             writeDisk(data, cacheKey: cacheKey)
