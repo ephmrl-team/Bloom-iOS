@@ -56,7 +56,7 @@ struct CloudStorageFileRow: View {
                 .lineLimit(1)
 
             Button(action: onDelete) {
-                Image("x.circle")
+                Image("trash")
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()

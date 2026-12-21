@@ -139,7 +139,7 @@ struct ChatMenuActionsView: View {
         case .copy: "doc.on.doc"
         case .reply: "arrowshape.turn.left"
         case .forward: "arrowshape.turn.right"
-        case .delete: "x.mark"
+        case .delete: "trash"
         }
     }
 }
