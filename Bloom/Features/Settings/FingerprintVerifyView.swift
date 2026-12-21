@@ -75,13 +75,12 @@ struct FingerprintVerifyView: View {
                 }
             }
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.vertical, Theme.spacing.xxl)
+            .padding(.vertical, SettingsLayout.topContentMargin)
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: status)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Fingerprint")
         .toolbar {
             if !isMe {
@@ -90,7 +89,7 @@ struct FingerprintVerifyView: View {
                 }
             }
         }
-        .topVariableBlur()
+        .topVariableBlur(color: Theme.colors.settingsBackground)
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .sensoryFeedback(.impact(weight: .light), trigger: copyCount)
         .task { await load() }

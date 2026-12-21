@@ -32,14 +32,13 @@ struct SettingsAppearanceView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.vertical, Theme.spacing.xxl)
+            .padding(.vertical, SettingsLayout.topContentMargin)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Appearance")
-        .topVariableBlur()
+        .topVariableBlur(color: Theme.colors.settingsBackground)
     }
 
     private var themeCard: some View {
@@ -57,7 +56,7 @@ struct SettingsAppearanceView: View {
                 }
             }
         }
-        .background(Theme.colors.foreground, in: shape)
+        .background(Theme.colors.settingsCard, in: shape)
     }
 
     private func themeRow(_ mode: AppearanceMode) -> some View {
@@ -98,7 +97,7 @@ struct SettingsAppearanceView: View {
         .tint(Theme.colors.primary)
         .padding(.horizontal, SettingsLayout.rowHorizontalInset)
         .frame(height: SettingsLayout.appearanceRowHeight)
-        .background(Theme.colors.foreground, in: shape)
+        .background(Theme.colors.settingsCard, in: shape)
     }
 
     private var caption: some View {

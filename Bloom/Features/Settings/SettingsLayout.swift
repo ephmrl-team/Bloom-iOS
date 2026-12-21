@@ -17,7 +17,7 @@ enum SettingsLayout {
     static let chevronSize: CGFloat = 18
     static let separatorLeading: CGFloat = badgeSize + rowIconSpacing
 
-    static let topContentMargin: CGFloat = 24
+    static let topContentMargin: CGFloat = 16
 
     static let badgeSize: CGFloat = 30
     static let badgeRadius: CGFloat = 10
@@ -94,6 +94,31 @@ enum SettingsLayout {
     static let storageTubeHighlightOpacity: Double = 0.22
     static let storageLegendDotSize: CGFloat = 8
 
-    /// Clears the floating tab bar so the logout row can scroll fully above it.
-    static let bottomContentMargin: CGFloat = 96
+    static let storageHeroHeight: CGFloat = 92
+    static let storageHeroTotalFontSize: CGFloat = 30
+    static let storageHeroCaptionFontSize: CGFloat = 16
+    static let storageDotSize: CGFloat = 5
+    static let storageDotSpacing: CGFloat = 4
+    static let storageDotRows: Int = 7
+    static let storageProgressHeight: CGFloat = 8
+    static let storageProgressFontSize: CGFloat = 17
+    static let storageMetaFontSize: CGFloat = 15
+    static let storageCategoryDotSize: CGFloat = 10
+    static let storageCategoryFontSize: CGFloat = 17
+    static let storageActionFontSize: CGFloat = 17
+    static let storageActionHeight: CGFloat = 56
+
+    static let serverChartHeight: CGFloat = 148
+    static let serverBarWidth: CGFloat = 6
+    static let serverBarSpacing: CGFloat = 4
+    static let serverBarRadius: CGFloat = 3
+    static let serverBarSlots: Int = 28
+    static let serverAxisFontSize: CGFloat = 12
+    static let serverTitleFontSize: CGFloat = 17
+    static let serverAddressFontSize: CGFloat = 15
+    static let serverLatencyFontSize: CGFloat = 20
+    static let serverInfoFontSize: CGFloat = 16
+
+    /// Bottom scroll edge inset; the tab bar's own safe area handles the floating bar.
+    static let bottomContentMargin: CGFloat = 16
 }

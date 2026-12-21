@@ -38,14 +38,13 @@ struct SettingsEncryptionKeysView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.vertical, Theme.spacing.xxl)
+            .padding(.vertical, SettingsLayout.topContentMargin)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Encryption keys")
-        .topVariableBlur()
+        .topVariableBlur(color: Theme.colors.settingsBackground)
         .hidesSensitiveContent()
         .sensoryFeedback(.impact(weight: .light), trigger: copyCount)
     }
@@ -104,7 +103,7 @@ struct SettingsEncryptionKeysView: View {
         }
         .frame(height: SettingsLayout.keyRowHeight)
         .background(
-            Theme.colors.foreground,
+            Theme.colors.settingsCard,
             in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
         )
     }

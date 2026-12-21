@@ -8,13 +8,16 @@ import SwiftUI
 struct SettingsRowView<Trailing: View>: View {
     let title: LocalizedStringKey
     var icon: String?
+    var coloredIcon: SettingsColoredIcon.Kind?
     var tint: SettingsTint = .gray
     var fullColorIcon = false
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(spacing: SettingsLayout.rowIconSpacing) {
-            if let icon {
+            if let coloredIcon {
+                SettingsColoredIcon(kind: coloredIcon)
+            } else if let icon {
                 SettingsIconBadge(icon: icon, tint: tint, fullColorIcon: fullColorIcon)
             }
 
@@ -84,6 +87,6 @@ extension View {
             )
         )
         .alignmentGuide(.listRowSeparatorLeading) { _ in separatorLeading }
-        .listRowBackground(Theme.colors.foreground)
+        .listRowBackground(Theme.colors.settingsCard)
     }
 }

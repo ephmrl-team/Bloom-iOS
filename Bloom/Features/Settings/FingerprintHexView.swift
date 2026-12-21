@@ -73,12 +73,12 @@ struct FingerprintHexView: View {
         }
         .background {
             ZStack {
-                Theme.colors.background
+                Theme.colors.settingsBackground
                 PhraseBackdropView(icon: "shield")
             }
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.colors.foreground, lineWidth: 1))
+        .overlay(shape.strokeBorder(Theme.colors.sectionForeground, lineWidth: 1))
     }
 
     private var grid: some View {
@@ -128,7 +128,7 @@ struct FingerprintHexView: View {
             .foregroundStyle(Theme.colors.text)
             .frame(maxWidth: .infinity)
             .frame(height: SettingsLayout.phraseFooterHeight)
-            .background(Theme.colors.foreground)
+            .background(Theme.colors.settingsCard)
             .contentShape(Rectangle())
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.3), value: result)
         }

@@ -87,6 +87,9 @@ enum Theme {
         static let pressable = Color.dynamic(lightHex: "d7d6dc", darkHex: "333333")
         static let sectionForeground = Color.dynamic(lightHex: "ffffff", darkHex: "1b1b1d")
         static let foreground = Color.dynamic(lightHex: "f1f1f4", darkHex: "1b1b1d")
+        /// Settings screens sit on the section gray with white cards on top.
+        static let settingsBackground = Color.dynamic(lightHex: "f1f1f4", darkHex: "000000")
+        static let settingsCard = Color.dynamic(lightHex: "ffffff", darkHex: "1c1c1e")
         static let foregroundTransparent = Color.dynamic(lightHex: "0000001c", darkHex: "ffffff1c")
         static let indicator = Color.dynamic(lightHex: "0000001a", darkHex: "ffffff26")
         static let border = Color.dynamic(lightHex: "0000000d", darkHex: "ffffff17")

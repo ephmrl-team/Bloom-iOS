@@ -43,14 +43,13 @@ struct SettingsRecoveryPhraseView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.spacing.lg)
-            .padding(.vertical, Theme.spacing.xxl)
+            .padding(.vertical, SettingsLayout.topContentMargin)
         }
         .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .toolbarTitle("Recovery phrase")
-        .topVariableBlur()
+        .topVariableBlur(color: Theme.colors.settingsBackground)
         .hidesSensitiveContent(paused: isUnlocking)
         .onChange(of: scenePhase) { _, phase in
             guard !isUnlocking, phase != .active, isRevealed else { return }
@@ -75,19 +74,19 @@ struct SettingsRecoveryPhraseView: View {
                     .foregroundStyle(Theme.colors.text)
                     .frame(maxWidth: .infinity)
                     .frame(height: SettingsLayout.phraseFooterHeight)
-                    .background(Theme.colors.foreground)
+                    .background(Theme.colors.settingsCard)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
         .background {
             ZStack {
-                Theme.colors.background
+                Theme.colors.settingsBackground
                 PhraseBackdropView()
             }
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.colors.foreground, lineWidth: 1))
+        .overlay(shape.strokeBorder(Theme.colors.sectionForeground, lineWidth: 1))
     }
 
     private var caption: some View {
@@ -134,7 +133,7 @@ struct SettingsRecoveryPhraseView: View {
                 .foregroundStyle(Theme.colors.text)
                 .frame(maxWidth: .infinity)
                 .frame(height: SettingsLayout.actionButtonHeight)
-                .background(Theme.colors.foreground, in: shape)
+                .background(Theme.colors.settingsCard, in: shape)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

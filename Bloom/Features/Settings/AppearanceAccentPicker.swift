@@ -56,7 +56,7 @@ struct AppearanceAccentPicker: View {
         }
         .padding(.vertical, Theme.spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.colors.foreground)
+        .background(Theme.colors.settingsCard)
     }
 
     private func swatch(_ accent: AppAccent) -> some View {
@@ -174,6 +174,6 @@ private struct GooeyLayer: Identifiable {
 #if DEBUG
     #Preview {
         AppearanceAccentPicker()
-            .background(Theme.colors.background)
+            .background(Theme.colors.settingsBackground)
     }
 #endif

@@ -34,9 +34,12 @@ struct AppearancePreviewCard: View {
             preview
             AppearanceAccentPicker()
         }
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.colors.foreground, lineWidth: SettingsLayout.appearanceCardBorderWidth))
+        .overlay(shape.strokeBorder(
+            Theme.colors.sectionForeground,
+            lineWidth: SettingsLayout.appearanceCardBorderWidth
+        ))
         .onChange(of: accentRaw) { oldRaw, newRaw in
             startSweep(from: oldRaw, to: newRaw)
         }
@@ -48,7 +51,7 @@ struct AppearancePreviewCard: View {
 
     private var preview: some View {
         ZStack {
-            Theme.colors.background
+            Theme.colors.settingsBackground
 
             // The icon pattern cross-fades with the same clock as the bubble sweep.
             PhraseBackdropView(
@@ -181,6 +184,6 @@ struct AppearancePreviewCard: View {
     #Preview {
         AppearancePreviewCard()
             .padding()
-            .background(Theme.colors.background)
+            .background(Theme.colors.settingsBackground)
     }
 #endif
