@@ -13,5 +13,8 @@ enum SettingsRoute: Hashable {
     case encryptionKeys
     case appearance
     case storage
+    case cloudStorage
+    case localCache
+    case serverStatus
     case about
 }

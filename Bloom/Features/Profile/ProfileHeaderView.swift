@@ -28,7 +28,7 @@ struct ProfileHeaderView: View {
                         scrollState.reportAvatarMidY(midY)
                     }
 
-                VStack(spacing: Theme.spacing.micro) {
+                VStack(spacing: Theme.spacing.xs) {
                     HeaderName(name: name, scrollState: scrollState)
                     HeaderSubtitle(
                         user: user,

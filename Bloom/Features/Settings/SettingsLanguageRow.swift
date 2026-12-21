@@ -15,9 +15,10 @@ struct SettingsLanguageRow: View {
             guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
             openURL(url)
         } label: {
-            SettingsRowView(title: "Language", icon: "globe", tint: .cyan) {
+            SettingsRowView(title: "Language", coloredIcon: .language) {
                 SettingsRowValue(value: languageName)
             }
+            .settingsCardRow()
         }
         .buttonStyle(.plain)
     }

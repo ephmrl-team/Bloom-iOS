@@ -21,9 +21,10 @@ struct SettingsNotificationsRow: View {
         Button {
             Task { await handleTap() }
         } label: {
-            SettingsRowView(title: "Notifications", icon: "bell", tint: .pink) {
+            SettingsRowView(title: "Notifications", coloredIcon: .notifications) {
                 SettingsRowValue(value: isEnabled ? LocalizedStringKey("On") : "Off")
             }
+            .settingsCardRow()
         }
         .buttonStyle(.plain)
         .task { await refresh() }

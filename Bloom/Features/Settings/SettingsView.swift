@@ -9,117 +9,127 @@ import BloomCore
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(BloomManager.self) private var bloomManager
+    @Environment(BloomManager.self) var bloomManager
 
     @AppStorage(AppearanceMode.storageKey) private var appearanceModeRaw = AppearanceMode.system.rawValue
+    @State private var isQRCodePresented = false
+    @State private var isEditingProfile = false
+    @State private var scrollState = ProfileScrollState()
+    @State private var initialScrollOffset: CGFloat?
+    @State var serverMonitor = ServerStatusMonitor(apiVersion: BloomManager.bloomRootVersion)
 
-    private var appearanceMode: AppearanceMode {
+    var appearanceMode: AppearanceMode {
         AppearanceMode(rawValue: appearanceModeRaw) ?? .system
     }
 
+    private var profileName: String {
+        bloomManager.currentUser?.displayName ?? bloomManager.currentUser?.username ?? ""
+    }
+
     var body: some View {
-        List {
-            profileSection
-            securitySection
-            applicationSection
-            dataSection
+        ZStack {
+            Theme.colors.settingsBackground.ignoresSafeArea()
+            content
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(SettingsLayout.sectionSpacing)
-        .scrollContentBackground(.hidden)
-        .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
-        .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.top, SettingsLayout.topContentMargin, for: .scrollContent)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
+        .profileToolbarBlur(scrollState: scrollState, color: Theme.colors.settingsBackground)
+        .overlay {
+            if let user = bloomManager.currentUser {
+                ProfileFloatingAvatarView(
+                    scrollState: scrollState,
+                    avatarID: user.id,
+                    avatarName: profileName,
+                    avatarSeed: user.username
+                )
+            }
+        }
+        .overlay {
+            ProfileFloatingNameView(scrollState: scrollState, name: profileName)
+        }
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .toolbarTitle("Settings")
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar { settingsToolbar }
         .navigationDestination(for: SettingsRoute.self) { route in
             destination(for: route)
         }
-        .topVariableBlur()
-    }
-
-    @ViewBuilder
-    private var profileSection: some View {
-        if let user = bloomManager.currentUser {
-            Section {
-                SettingsRowLink(route: .profile(id: user.id)) {
-                    SettingsProfileCard(user: user)
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+        .navigationDestination(isPresented: $isEditingProfile) {
+            editProfileDestination
+        }
+        .sheet(isPresented: $isQRCodePresented) {
+            if let user = bloomManager.currentUser {
+                SettingsQRCodeSheet(username: user.username)
             }
+        }
+        .task {
+            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
         }
     }
 
-    private var securitySection: some View {
-        Section {
-            SettingsRowLink(route: .recoveryPhrase) {
-                SettingsRowView(title: "Recovery phrase", icon: "key", tint: .orange) {
-                    SettingsChevron()
-                }
-            }
-            .settingsRowStyle()
+    private var content: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { minY in
+                        scrollState.reportScrollContentTopY(minY)
+                    }
 
-            SettingsRowLink(route: .encryptionKeys) {
-                SettingsRowView(title: "Encryption keys", icon: "shield", tint: .green) {
-                    SettingsChevron()
+                VStack(spacing: SettingsLayout.sectionSpacing) {
+                    if let user = bloomManager.currentUser {
+                        ProfileHeaderView(
+                            user: user,
+                            chat: nil,
+                            isTyping: false,
+                            isMe: true,
+                            scrollState: scrollState
+                        )
+                    }
+
+                    profileSection
+                    securitySection
+                    applicationSection
+                    storageSection
+                    serverSection
+                    aboutSection
                 }
+                .fontDesign(.rounded)
+                .padding(.horizontal, Theme.spacing.lg)
+                .padding(.top, scrollState.avatarTopPadding)
+                .padding(.bottom, SettingsLayout.bottomContentMargin)
             }
-            .settingsRowStyle()
+        }
+        .scrollIndicators(.hidden)
+        .scrollEdgeEffectHidden(true, for: .all)
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, rawOffset in
+            if initialScrollOffset == nil {
+                initialScrollOffset = rawOffset
+            }
+            scrollState.reportScrollOffset(rawOffset - (initialScrollOffset ?? 0))
         }
     }
 
-    private var applicationSection: some View {
-        Section {
-            SettingsNotificationsRow()
-                .settingsRowStyle()
-
-            SettingsRowLink(route: .appearance) {
-                SettingsRowView(title: "Appearance", icon: "circle.half", tint: .purple) {
-                    SettingsRowValue(value: appearanceMode.title)
-                }
+    @ToolbarContentBuilder
+    private var settingsToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button {
+                isQRCodePresented = true
+            } label: {
+                Image("qrcode")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
             }
-            .settingsRowStyle()
-
-            SettingsLanguageRow()
-                .settingsRowStyle()
+            .tint(Theme.colors.text)
+            .accessibilityLabel("QR code")
         }
-    }
 
-    private var dataSection: some View {
-        Section {
-            SettingsStorageRow()
-                .settingsRowStyle()
-
-            SettingsRowLink(route: .about) {
-                SettingsRowView(title: "About", icon: "GiantLogo", tint: .gray, fullColorIcon: true) {
-                    SettingsChevron()
-                }
+        ToolbarItem(placement: .topBarTrailing) {
+            ProfileEditToolbarButton(identifier: "settingsEditButton") {
+                isEditingProfile = true
             }
-            .settingsRowStyle()
-        }
-    }
-
-    @ViewBuilder
-    private func destination(for route: SettingsRoute) -> some View {
-        switch route {
-        case let .profile(id):
-            ProfileView(userID: id, fingerprintDestination: .settings)
-        case let .fingerprint(id):
-            FingerprintVerifyView(userID: id)
-        case .recoveryPhrase:
-            SettingsRecoveryPhraseView()
-        case .encryptionKeys:
-            SettingsEncryptionKeysView()
-        case .appearance:
-            SettingsAppearanceView()
-        case .storage:
-            SettingsStorageView()
-        case .about:
-            SettingsAboutView()
         }
     }
 }
@@ -132,5 +142,6 @@ struct SettingsView: View {
         .environment(Router())
         .environment(AppState())
         .environment(BloomManager(backend: MockAPI()))
+        .environment(NetworkMonitor())
     }
 #endif

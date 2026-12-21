@@ -11,14 +11,9 @@ extension ProfileView {
     func profileToolbar(isEditing: Binding<Bool>) -> some ToolbarContent {
         if isMe {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                ProfileEditToolbarButton {
                     isEditing.wrappedValue = true
-                } label: {
-                    Text("Edit")
-                        .font(.system(size: 17, weight: .medium, design: .rounded))
                 }
-                .tint(Theme.colors.text)
-                .accessibilityIdentifier("profileEditButton")
             }
         }
     }

@@ -92,23 +92,47 @@ heavy drawing; decode and downsample images off the main thread.
 Every Settings screen follows the same structure. Use these existing tokens; do not invent a new card,
 radius, font or inset for one screen.
 
-- Screen chrome: `Theme.colors.background`, `.scrollIndicators(.hidden)`,
-  `.scrollEdgeEffectHidden(true, for: .all)`, `.contentMargins(.bottom, SettingsLayout.bottomContentMargin,
-  for: .scrollContent)`, `.toolbarTitle(...)`, `.topVariableBlur()`.
-- ScrollView screens: content gets `.padding(.horizontal, Theme.spacing.lg)` (16) and
-  `.padding(.vertical, Theme.spacing.xxl)` (24). List screens use
-  `SettingsLayout.topContentMargin` (24) above the first card and the same bottom margin.
-- Cards: `Theme.colors.foreground`, `RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)`
-  (28), inner padding `Theme.spacing.lg` (16). The same radius applies to key fields and footer buttons.
-- Spacing: `SettingsLayout.sectionSpacing` (24) between sections; `SettingsLayout.captionSpacing` (10)
-  between a block and its caption; 6 pt between stacked metadata lines.
+- Screen chrome: `Theme.colors.settingsBackground` (the section gray), `.scrollIndicators(.hidden)`,
+  `.scrollEdgeEffectHidden(true, for: .all)`, `.toolbarTitle(...)`, `.topVariableBlur(color:
+  Theme.colors.settingsBackground)`.
+- Scroll edges: 16 pt top and bottom everywhere (`SettingsLayout.topContentMargin` and
+  `SettingsLayout.bottomContentMargin`). ScrollView screens use `.padding(.vertical, 16)` and do not add an
+  extra bottom `contentMargins`; List screens use `.contentMargins(.top, 16)` and `.contentMargins(.bottom,
+  16)`. The floating tab bar handles its own safe area, so there is no 96 pt bottom spacer.
+- ScrollView screens: content gets `.padding(.horizontal, Theme.spacing.lg)` (16). List screens use
+  `SettingsLayout.topContentMargin` above the first card and the same bottom margin.
+- Cards: `Theme.colors.settingsCard` (white in light mode), `RoundedRectangle(cornerRadius: Theme.radius.xl,
+  style: .continuous)` (28), inner padding `Theme.spacing.lg` (16). The same radius applies to key fields,
+  footer buttons, storage cards and the server status cards. List rows use `settingsCard` as their
+  `listRowBackground`.
+- Checkerboard cards: sections using `PhraseBackdropView` (recovery phrase, fingerprint cards, appearance
+  preview) use `Theme.colors.settingsBackground` as their background and a 1 pt
+  `Theme.colors.sectionForeground` stroke; their footer/action surfaces stay `Theme.colors.settingsCard`.
+- Spacing: `SettingsLayout.sectionSpacing` (24) between every section/card; `SettingsLayout.captionSpacing` (10)
+  between a block and its caption or a section label and its field; 4 pt between the profile name and its
+  username/status subtitle (`Theme.spacing.xs`).
 - Type: section headers 17 semibold rounded secondary; rows 17 rounded; values and metadata 16 rounded
   (medium for secondary metadata); captions 15 medium rounded secondary; card titles 20 bold rounded;
   action buttons 18 semibold; keys 16 monospaced.
-- Rows: `SettingsRowView` with `.settingsRowStyle()` (12/16 insets, 30 pt icon badge, 16 pt icon gap). The
-  About links card uses `SettingsRowView` with the optional icon omitted and its own row padding/divider inset.
-- Primary actions: full width, `SettingsLayout.actionButtonHeight` (52), `Theme.colors.foreground` background,
+- Rows: `SettingsRowView` inside `SettingsCard` with `SettingsCardDivider` and `.settingsCardRow()` (12/16
+  insets, 30 pt icon badge, 16 pt icon gap). `SettingsRowLink` wraps the row content in a direct
+  `NavigationLink(value:)` with `.buttonStyle(.plain)`; do not use a hidden background NavigationLink (breaks
+  pushes in ScrollView) or let List add a second system chevron. Full-color badges use `SettingsColoredIcon`
+  (WebP resources under `Bloom/Resources/`, because asset catalogs ignore WebP); template catalog icons stay in
+  `Assets.xcassets`. The About links card uses `SettingsRowView` with the optional icon omitted and its own row
+  padding/divider inset.
+- Main Settings header: reuse the profile screen components instead of a separate header —
+  `ProfileHeaderView`, `ProfileScrollState`, `ProfileFloatingAvatarView`, `ProfileFloatingNameView`,
+  `profileToolbarBlur(scrollState:color:)` and `ProfileEditToolbarButton`. It keeps the same
+  `scrollState.avatarTopPadding`, gooey avatar merge and floating name; the QR button stays leading. The
+  profile name/subtitle spacing is 4 pt on both screens.
+- Primary actions: full width, `SettingsLayout.actionButtonHeight` (52), `Theme.colors.settingsCard` background,
   `Theme.radius.xl`. Key rows use `SettingsLayout.keyRowHeight` (52) and a 24 pt copy icon.
+- Modular structure: build Settings screens from `SettingsCard`, `SettingsCardDivider`, `SettingsRowView`,
+  `SettingsRowLink`, `settingsCardRow()`/`settingsRowStyle()`, `StorageHeroCard` and `StorageProgressCard`.
+  Extend or reuse these components instead of rewriting a screen from scratch.
+- Settings routes: main screen with the profile header, QR sheet and shared Edit button; Storage & cache hub
+  with Cloud storage and Local cache detail screens; Server status screen.
 
 ## UIKit and Objective-C policy
 

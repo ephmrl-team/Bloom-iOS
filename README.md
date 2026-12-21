@@ -35,8 +35,8 @@ The current app target is **iPhone-only**. It includes:
   menu (copy, reply, forward);
 - user search and pending-chat creation;
 - settings for profile, appearance, encryption keys and fingerprint, recovery
-  phrase, storage, notifications, language, About/legal/contact, logout and
-  account deletion;
+  phrase, cloud and local storage/cache, server status, notifications, language,
+  About/legal/contact, logout and account deletion;
 - English and Russian localization in `Bloom/Localizable.xcstrings`.
 
 ## Requirements

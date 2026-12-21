@@ -6,149 +6,125 @@
 import BloomCore
 import SwiftUI
 
+/// Storage & cache hub: cloud and local totals, plus which size the main Settings row shows.
 struct SettingsStorageView: View {
+    @Environment(BloomManager.self) private var bloomManager
+    @AppStorage(PreferredStorage.storageKey) private var preferredRaw = PreferredStorage.cloud.rawValue
+
     @State private var usage: StorageUsage?
-    @State private var isClearDialogPresented = false
-    @State private var isClearing = false
+    @State private var quota: MediaQuota?
+
+    private var preferred: PreferredStorage {
+        PreferredStorage(rawValue: preferredRaw) ?? .cloud
+    }
+
+    private var cloudValue: String {
+        guard let quota else { return "—" }
+        return StorageUsage.format(quota.total.used)
+    }
+
+    private var localValue: String {
+        guard let usage else { return StorageUsage.format(0) }
+        return usage.formattedTotal
+    }
 
     var body: some View {
-        List {
-            Section {
-                StorageCapsule(
-                    documents: usage?.documents ?? 0,
-                    temporary: usage?.temporary ?? 0
-                )
-                .listRowInsets(EdgeInsets(
-                    top: 0,
-                    leading: Theme.spacing.lg,
-                    bottom: 0,
-                    trailing: Theme.spacing.lg
-                ))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
-
-            Section {
-                storageRow(
-                    title: "Documents",
-                    value: usage?.formattedDocuments ?? StorageUsage.format(0),
-                    detail: usage?.formattedDocumentsCount,
-                    dot: Theme.colors.primary
-                )
-                storageRow(
-                    title: "Temporary files",
-                    value: usage?.formattedTemporary ?? StorageUsage.format(0),
-                    detail: usage?.formattedTemporaryCount,
-                    dot: Theme.colors.orange
-                )
-                storageRow(
-                    title: "Total",
-                    value: usage?.formattedTotal ?? StorageUsage.format(0),
-                    detail: usage?.formattedFileCount
-                )
-            }
-
-            if let usage, usage.deviceCapacity > 0 {
-                Section {
-                    storageRow(title: "Free space", value: StorageUsage.format(usage.deviceAvailable))
-                    storageRow(title: "Device capacity", value: StorageUsage.format(usage.deviceCapacity))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SettingsCard {
+                    SettingsRowLink(route: .cloudStorage) {
+                        SettingsRowView(title: "Cloud storage", icon: "cloud", tint: .blue) {
+                            SettingsRowValue(value: cloudValue)
+                        }
+                        .settingsCardRow()
+                    }
+                    SettingsCardDivider()
+                    SettingsRowLink(route: .localCache) {
+                        SettingsRowView(title: "Local cache", coloredIcon: .storage) {
+                            SettingsRowValue(value: localValue)
+                        }
+                        .settingsCardRow()
+                    }
                 }
-            }
 
-            Section {
-                Button(role: .destructive) {
-                    isClearDialogPresented = true
-                } label: {
-                    Text("Clear temporary files")
-                        .font(.system(size: SettingsLayout.rowFontSize, weight: .regular, design: .rounded))
-                        .foregroundStyle(Theme.colors.red)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
+                SettingsCard {
+                    preferredStorageMenu
                 }
-                .buttonStyle(.plain)
-                .disabled((usage?.temporary ?? 0) == 0 || isClearing)
-                .settingsRowStyle()
+                .padding(.top, SettingsLayout.sectionSpacing)
+
+                Text("Preferred storage size will be displayed on settings screen first")
+                    .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.colors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, SettingsLayout.captionInset)
+                    .padding(.top, SettingsLayout.captionSpacing)
             }
+            .padding(.horizontal, Theme.spacing.lg)
+            .padding(.vertical, SettingsLayout.topContentMargin)
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(SettingsLayout.sectionSpacing)
-        .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
-        .background(Theme.colors.background)
+        .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
-        .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
-        .toolbarTitle("Storage")
-        .topVariableBlur()
+        .toolbarTitle("Storage & cache")
+        .topVariableBlur(color: Theme.colors.settingsBackground)
         .task { await reload() }
-        .confirmationDialog(
-            "Clear temporary files?",
-            isPresented: $isClearDialogPresented,
-            titleVisibility: .visible
-        ) {
-            Button("Clear", role: .destructive) {
-                Task { await clear() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Temporary files can be recreated by the app.")
-        }
     }
 
-    private func storageRow(
-        title: LocalizedStringKey,
-        value: String,
-        detail: String? = nil,
-        dot: Color? = nil
-    ) -> some View {
-        HStack(spacing: Theme.spacing.md) {
-            VStack(alignment: .leading, spacing: Theme.spacing.xxs) {
-                rowTitle(title, dot: dot)
-
-                if let detail {
-                    Text(detail)
-                        .font(.system(
-                            size: SettingsLayout.captionFontSize,
-                            weight: .regular,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(Theme.colors.secondaryText)
+    private var preferredStorageMenu: some View {
+        Menu {
+            ForEach(PreferredStorage.allCases) { option in
+                Button {
+                    preferredRaw = option.rawValue
+                } label: {
+                    if option == preferred {
+                        Label(option.title, image: "checkmark")
+                    } else {
+                        Text(option.title)
+                    }
                 }
             }
+        } label: {
+            HStack(spacing: SettingsLayout.rowIconSpacing) {
+                Text("Preferred storage")
+                    .font(.system(size: SettingsLayout.rowFontSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.colors.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
-            Spacer(minLength: Theme.spacing.sm)
+                Spacer(minLength: Theme.spacing.micro)
 
-            Text(value)
-                .font(.system(size: SettingsLayout.valueFontSize, weight: .regular, design: .rounded))
-                .foregroundStyle(Theme.colors.secondaryText)
-        }
-        .settingsRowStyle()
-    }
+                Text(preferred.title)
+                    .font(.system(
+                        size: SettingsLayout.valueFontSize,
+                        weight: .regular,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(Theme.colors.secondaryText)
 
-    private func rowTitle(_ title: LocalizedStringKey, dot: Color?) -> some View {
-        HStack(spacing: Theme.spacing.sm) {
-            if let dot {
-                Circle()
-                    .fill(dot)
-                    .frame(
-                        width: SettingsLayout.storageLegendDotSize,
-                        height: SettingsLayout.storageLegendDotSize
-                    )
+                Image("chevron.up.chevron.down")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: SettingsLayout.chevronSize, height: SettingsLayout.chevronSize)
+                    .foregroundStyle(Theme.colors.secondaryText)
             }
-
-            Text(title)
-                .font(.system(size: SettingsLayout.rowFontSize, weight: .regular, design: .rounded))
-                .foregroundStyle(Theme.colors.text)
+            .contentShape(Rectangle())
+            .settingsCardRow()
         }
+        .buttonStyle(.plain)
     }
 
     private func reload() async {
         usage = await StorageUsageReader.read()
-    }
-
-    private func clear() async {
-        isClearing = true
-        await StorageUsageReader.clearTemporary()
-        usage = await StorageUsageReader.read()
-        isClearing = false
+        quota = await bloomManager.mediaQuota()
     }
 }
+
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            SettingsStorageView()
+        }
+        .environment(BloomManager(backend: MockAPI()))
+    }
+#endif
