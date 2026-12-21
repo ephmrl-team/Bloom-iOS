@@ -11,6 +11,7 @@ struct SettingsRowView<Trailing: View>: View {
     var coloredIcon: SettingsColoredIcon.Kind?
     var tint: SettingsTint = .gray
     var fullColorIcon = false
+    var titleColor: Color = Theme.colors.text
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -23,7 +24,7 @@ struct SettingsRowView<Trailing: View>: View {
 
             Text(title)
                 .font(.system(size: SettingsLayout.rowFontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(Theme.colors.text)
+                .foregroundStyle(titleColor)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
 
@@ -31,6 +32,7 @@ struct SettingsRowView<Trailing: View>: View {
 
             trailing
         }
+        .frame(minHeight: SettingsLayout.rowMinHeight)
         .contentShape(Rectangle())
     }
 }

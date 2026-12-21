@@ -17,21 +17,25 @@ struct ProfileAccountActionsView: View {
 
     var body: some View {
         VStack(spacing: Theme.spacing.xxl) {
-            row("Log Out") { isLogoutDialogPresented = true }
-                .alert("Log out?", isPresented: $isLogoutDialogPresented) {
-                    Button("Log Out", role: .destructive) { logout() }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Save your recovery phrase before you log out. Without it you cannot sign in again.")
-                }
+            SettingsCard {
+                row("Log Out") { isLogoutDialogPresented = true }
+                    .alert("Log out?", isPresented: $isLogoutDialogPresented) {
+                        Button("Log Out", role: .destructive) { logout() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Save your recovery phrase before you log out. Without it you cannot sign in again.")
+                    }
+            }
 
-            row("Delete Account") { isDeleteDialogPresented = true }
-                .alert("Delete account?", isPresented: $isDeleteDialogPresented) {
-                    Button("Delete Account", role: .destructive) { deleteAccount() }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Your account, chats and keys are deleted for good. This cannot be undone.")
-                }
+            SettingsCard {
+                row("Delete Account") { isDeleteDialogPresented = true }
+                    .alert("Delete account?", isPresented: $isDeleteDialogPresented) {
+                        Button("Delete Account", role: .destructive) { deleteAccount() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Your account, chats and keys are deleted for good. This cannot be undone.")
+                    }
+            }
         }
         .alert("Couldn't delete account", isPresented: $isDeleteErrorPresented) {
             Button("OK", role: .cancel) {}
@@ -42,20 +46,13 @@ struct ProfileAccountActionsView: View {
 
     private func row(_ title: LocalizedStringKey, perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
-            HStack(spacing: Theme.spacing.sm) {
-                Text(title)
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
-                Spacer(minLength: Theme.spacing.md)
-                chevron(color: Theme.colors.secondaryText)
+            SettingsRowView(title: title, titleColor: Theme.colors.accentRed) {
+                SettingsChevron()
             }
-            .foregroundStyle(Theme.colors.accentRed)
-            .padding(.vertical, Theme.spacing.md)
-            .padding(.horizontal, Theme.spacing.lg)
-            .frame(minHeight: 52)
+            .settingsCardRow()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .profileCard()
     }
 
     private func logout() {

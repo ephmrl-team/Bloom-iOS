@@ -7,12 +7,13 @@ import BloomCore
 import SwiftUI
 
 /// Editing your own name, bio and username. Pushed from the profile screen and built from the same
-/// parts: the blurred avatar backdrop, the gooey avatar that merges into the cutout, the same cards.
+/// parts: the solid backdrop, the gooey avatar that merges into the cutout, the same cards.
 struct ProfileEditView: View {
     let user: User
 
     @Environment(BloomManager.self) var bloomManager
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @State var displayName: String
     @State var bio: String
     @State var username: String
@@ -58,7 +59,7 @@ struct ProfileEditView: View {
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(source: avatarSource, scrollState: scrollState)
+            Theme.colors.profileBackground
                 .ignoresSafeArea()
 
             form
@@ -178,8 +179,9 @@ struct ProfileEditView: View {
 
     private func section(caption: LocalizedStringKey, @ViewBuilder field: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: SettingsLayout.captionSpacing) {
-            field()
-                .profileCard()
+            SettingsCard {
+                field()
+            }
             Text(caption)
                 .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
                 .foregroundStyle(Theme.colors.secondaryText)

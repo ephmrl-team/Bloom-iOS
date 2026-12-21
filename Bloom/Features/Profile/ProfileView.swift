@@ -53,7 +53,7 @@ struct ProfileView: View {
 
     var body: some View {
         ZStack {
-            ProfileBackgroundView(source: avatarSource, scrollState: scrollState)
+            Theme.colors.profileBackground
                 .ignoresSafeArea()
 
             content

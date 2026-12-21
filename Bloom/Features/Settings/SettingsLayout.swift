@@ -11,6 +11,9 @@ enum SettingsLayout {
 
     static let rowVerticalInset: CGFloat = 12
     static let rowHorizontalInset: CGFloat = 16
+    /// Minimum row content height; icon-less rows match rows with a leading badge.
+    static let rowMinHeight: CGFloat = badgeSize
+    static let rowHeight: CGFloat = rowMinHeight + rowVerticalInset * 2
     static let rowIconSpacing: CGFloat = 16
     static let rowFontSize: CGFloat = 17
     static let valueFontSize: CGFloat = 16

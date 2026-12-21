@@ -20,9 +20,14 @@ struct SettingsCard<Content: View>: View {
     }
 }
 
-/// A separator inside `SettingsCard`, starting at the row text inset.
+/// A separator inside `SettingsCard`, starting at the row text inset. Rows without a leading
+/// icon pass `hasIcon: false` so the line starts at the card's row inset instead of the icon inset.
 struct SettingsCardDivider: View {
-    var leading: CGFloat = SettingsLayout.rowHorizontalInset + SettingsLayout.separatorLeading
+    var hasIcon = true
+
+    private var leading: CGFloat {
+        SettingsLayout.rowHorizontalInset + (hasIcon ? SettingsLayout.separatorLeading : 0)
+    }
 
     var body: some View {
         Rectangle()

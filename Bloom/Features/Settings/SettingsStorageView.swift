@@ -109,9 +109,9 @@ struct SettingsStorageView: View {
                         .foregroundStyle(Theme.colors.secondaryText)
                 }
             }
+            .frame(minHeight: SettingsLayout.rowMinHeight)
             .contentShape(Rectangle())
             .settingsCardRow()
-            .frame(minHeight: SettingsLayout.actionButtonHeight)
         }
         .buttonStyle(.plain)
     }

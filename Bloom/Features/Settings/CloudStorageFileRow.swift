@@ -69,6 +69,6 @@ struct CloudStorageFileRow: View {
             .accessibilityLabel("Delete")
         }
         .padding(.horizontal, SettingsLayout.rowHorizontalInset)
-        .frame(minHeight: SettingsLayout.keyRowHeight)
+        .frame(minHeight: SettingsLayout.rowHeight)
     }
 }

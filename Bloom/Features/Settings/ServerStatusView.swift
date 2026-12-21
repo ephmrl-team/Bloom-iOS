@@ -190,7 +190,7 @@ struct ServerStatusView: View {
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, SettingsLayout.rowHorizontalInset)
-        .frame(minHeight: SettingsLayout.keyRowHeight)
+        .frame(minHeight: SettingsLayout.rowHeight)
     }
 
     private var cardDivider: some View {

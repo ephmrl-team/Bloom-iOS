@@ -22,12 +22,11 @@ struct ProfileDetailsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        SettingsCard {
             section("About me", text: bio)
-            divider
+            SettingsCardDivider(hasIcon: false)
             section("Member since", text: memberSince)
         }
-        .profileCard()
     }
 
     private func section(_ title: LocalizedStringKey, text: String) -> some View {
@@ -76,14 +75,13 @@ struct ProfileLinksView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        SettingsCard {
             fingerprintLink
             if showsExport {
-                divider
+                SettingsCardDivider(hasIcon: false)
                 exportRow
             }
         }
-        .profileCard()
         .task(id: fingerprintKey) {
             let keys = EmojiFingerprint.chatInputs(chat: chat, me: me, peer: user)
             emojis = EmojiFingerprint.emojis(for: keys)
@@ -109,20 +107,14 @@ struct ProfileLinksView: View {
     }
 
     private var fingerprintLabel: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: Theme.spacing.xs) {
-                Text("Fingerprint")
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
+        SettingsRowView(title: "Fingerprint") {
+            HStack(spacing: SettingsLayout.menuChevronSpacing) {
                 statusMark
+                emojiRow
+                SettingsChevron()
             }
-            Spacer(minLength: Theme.spacing.md)
-            emojiRow
-                .padding(.trailing, Theme.spacing.sm)
-            chevron(color: Theme.colors.secondaryText)
         }
-        .padding(.vertical, Theme.spacing.md)
-        .padding(.horizontal, Theme.spacing.lg)
-        .frame(minHeight: 52)
+        .settingsCardRow()
         .contentShape(Rectangle())
     }
 
@@ -163,56 +155,15 @@ struct ProfileLinksView: View {
         Button {
             onExport?()
         } label: {
-            row("Export chat", chevronGap: Theme.spacing.xs) {
+            SettingsRowView(title: "Export chat") {
                 if let exportBytes {
-                    Text(verbatim: ChatExport.sizeText(exportBytes))
-                        .font(.system(size: 17, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.colors.secondaryText)
+                    SettingsRowValue(value: ChatExport.sizeText(exportBytes))
+                } else {
+                    SettingsChevron()
                 }
             }
+            .settingsCardRow()
         }
         .buttonStyle(.plain)
-    }
-
-    private func row(
-        _ title: LocalizedStringKey,
-        chevronGap: CGFloat,
-        @ViewBuilder trailing: () -> some View
-    ) -> some View {
-        HStack(spacing: 0) {
-            Text(title)
-                .font(.system(size: 17, weight: .medium, design: .rounded))
-            Spacer(minLength: Theme.spacing.md)
-            trailing()
-                .padding(.trailing, chevronGap)
-            chevron(color: Theme.colors.secondaryText)
-        }
-        .padding(.vertical, Theme.spacing.md)
-        .padding(.horizontal, Theme.spacing.lg)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
-    }
-}
-
-extension View {
-    func profileCard() -> some View {
-        glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous))
-    }
-
-    func chevron(color: Color) -> some View {
-        Image("chevron.right")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 18, height: 18)
-            .foregroundStyle(color)
-    }
-}
-
-private extension View {
-    var divider: some View {
-        Rectangle()
-            .fill(Theme.colors.border)
-            .frame(height: 1)
     }
 }
