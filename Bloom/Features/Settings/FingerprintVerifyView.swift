@@ -165,13 +165,14 @@ struct FingerprintVerifyView: View {
     }
 
     private var verifyButton: some View {
-        Button(action: toggleTrust) {
-            Text(status == .verified ? LocalizedStringKey("Reset") : LocalizedStringKey("Verify"))
+        let isVerified = status == .verified
+        return Button(action: toggleTrust) {
+            Text(isVerified ? LocalizedStringKey("Reset") : LocalizedStringKey("Verify"))
                 .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(status == .verified ? Theme.colors.text : accent.contentColor)
+                .foregroundStyle(isVerified ? Theme.colors.text : accent.contentColor)
         }
         .buttonStyle(.glassProminent)
-        .tint(Theme.colors.primary.opacity(status == .verified ? 0 : 1))
+        .tint(isVerified ? Color.clear : accent.color)
     }
 
     private var noKeys: some View {

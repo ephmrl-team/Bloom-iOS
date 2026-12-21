@@ -44,13 +44,8 @@ struct ProfileEditView: View {
         bio.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var hasChanges: Bool {
-        trimmedName != (user.displayName ?? "") || trimmedBio != (user.description ?? "")
-            || username != user.username
-    }
-
-    private var canSave: Bool {
-        hasChanges && !isSaving && !isUploadingAvatar
+    private var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
     }
 
     var avatarName: String {
@@ -139,11 +134,10 @@ struct ProfileEditView: View {
         } label: {
             Text("Save")
                 .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(canSave ? Theme.colors.white : Theme.colors.whiteSecondary)
+                .foregroundStyle(accent.contentColor)
         }
         .buttonStyle(.glassProminent)
-        .tint(Theme.colors.primary)
-        .disabled(!canSave)
+        .tint(accent.color)
         .accessibilityIdentifier("profileSaveButton")
     }
 
@@ -192,6 +186,7 @@ struct ProfileEditView: View {
     }
 
     private func save() async {
+        guard !isSaving else { return }
         if let error = UsernameRules.validate(username) {
             alert = .invalidUsername(error)
             return
