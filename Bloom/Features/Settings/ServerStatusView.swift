@@ -11,6 +11,7 @@ struct ServerStatusView: View {
     let monitor: ServerStatusMonitor
 
     @Environment(NetworkMonitor.self) private var networkMonitor
+    @State private var connectionMonitor = ConnectionTypeMonitor()
 
     private var latestLatencyText: String {
         guard let latency = monitor.latestLatency else { return "—" }
@@ -31,7 +32,16 @@ struct ServerStatusView: View {
     }
 
     private var connectionType: String {
-        networkMonitor.isOnline ? String(localized: "Internet") : String(localized: "Offline")
+        guard networkMonitor.isOnline else {
+            return String(localized: "Offline")
+        }
+        guard connectionMonitor.isCellular else {
+            return String(localized: "Internet")
+        }
+        guard let technology = connectionMonitor.radioTechnology else {
+            return String(localized: "Cellular")
+        }
+        return String(format: String(localized: "Cellular (%@)"), technology)
     }
 
     var body: some View {
@@ -58,6 +68,7 @@ struct ServerStatusView: View {
         .topVariableBlur(color: Theme.colors.settingsBackground)
         .task {
             while !Task.isCancelled {
+                connectionMonitor.refresh()
                 await monitor.refresh()
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -66,59 +77,91 @@ struct ServerStatusView: View {
 
     private var summaryCard: some View {
         VStack(spacing: 0) {
-            ServerStatusChart(samples: monitor.samples)
-                .padding(.horizontal, Theme.spacing.lg)
-                .padding(.top, Theme.spacing.lg)
-                .padding(.bottom, Theme.spacing.md)
+            chartBlock
 
             Rectangle()
                 .fill(Theme.colors.border)
                 .frame(height: 1)
 
-            HStack(alignment: .center, spacing: Theme.spacing.md) {
-                VStack(alignment: .leading, spacing: Theme.spacing.xxs) {
-                    Text("Bloom API")
-                        .font(.system(
-                            size: SettingsLayout.serverTitleFontSize,
-                            weight: .semibold,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(Theme.colors.text)
-                    Text(verbatim: monitor.address)
-                        .font(.system(
-                            size: SettingsLayout.serverAddressFontSize,
-                            weight: .medium,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(Theme.colors.secondaryText)
-                }
+            summaryFooter
+                .background(Theme.colors.settingsCard)
+        }
+        .background(Theme.colors.settingsCard)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.colors.sectionForeground, lineWidth: 1))
+    }
 
-                Spacer(minLength: Theme.spacing.sm)
-
-                VStack(alignment: .trailing, spacing: Theme.spacing.xxs) {
-                    Text(verbatim: latestLatencyText)
-                        .font(.system(
-                            size: SettingsLayout.serverLatencyFontSize,
-                            weight: .semibold,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(Theme.colors.text)
-                    Text("Latest ping")
-                        .font(.system(
-                            size: SettingsLayout.serverAddressFontSize,
-                            weight: .medium,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(Theme.colors.secondaryText)
+    private var chartBlock: some View {
+        Color.clear
+            .aspectRatio(SettingsLayout.serverChartAspectRatio, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                ServerStatusChart(samples: monitor.samples)
+                    .padding(.vertical, Theme.spacing.lg)
+                    .padding(.trailing, Theme.spacing.lg)
+                    .padding(.leading, Theme.spacing.lg - SettingsLayout.serverBarBleed)
+            }
+            .background {
+                ZStack {
+                    Theme.colors.settingsBackground
+                    PhraseBackdropView(icon: "cellular.signal")
                 }
             }
-            .padding(.horizontal, Theme.spacing.lg)
-            .padding(.vertical, Theme.spacing.lg)
+            .overlay {
+                GeometryReader { proxy in
+                    ServerStatusLeftBlur(color: Theme.colors.settingsBackground)
+                        .frame(width: SettingsLayout.serverLeftBlurWidth, height: proxy.size.height)
+                }
+                .allowsHitTesting(false)
+            }
+    }
+
+    private var summaryFooter: some View {
+        HStack(alignment: .center, spacing: Theme.spacing.md) {
+            VStack(alignment: .leading, spacing: Theme.spacing.xs) {
+                Text("Bloom API")
+                    .font(.system(
+                        size: SettingsLayout.serverTitleFontSize,
+                        weight: .bold,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(Theme.colors.text)
+                Text(verbatim: monitor.address)
+                    .font(.system(
+                        size: SettingsLayout.serverAddressFontSize,
+                        weight: .medium,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(Theme.colors.secondaryText)
+            }
+
+            Spacer(minLength: Theme.spacing.sm)
+
+            VStack(alignment: .trailing, spacing: Theme.spacing.xs) {
+                Text(verbatim: latestLatencyText)
+                    .font(.system(
+                        size: SettingsLayout.serverLatencyFontSize,
+                        weight: .bold,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(Theme.colors.text)
+                    .contentTransition(.numericText())
+                    .animation(.smooth(duration: 0.3), value: latestLatencyText)
+                Text("Latest ping")
+                    .font(.system(
+                        size: SettingsLayout.serverAddressFontSize,
+                        weight: .medium,
+                        design: .rounded
+                    ))
+                    .foregroundStyle(Theme.colors.secondaryText)
+            }
         }
-        .background(
-            Theme.colors.settingsCard,
-            in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
-        )
+        .padding(.horizontal, Theme.spacing.lg)
+        .padding(.vertical, Theme.spacing.lg)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
     }
 
     private var infoCard: some View {
@@ -165,7 +208,12 @@ struct ServerStatusView: View {
 #if DEBUG
     #Preview {
         NavigationStack {
-            ServerStatusView(monitor: ServerStatusMonitor(apiVersion: BloomManager.bloomRootVersion))
+            ServerStatusView(
+                monitor: ServerStatusMonitor(
+                    apiVersion: BloomManager.bloomRootVersion,
+                    historyLimit: SettingsLayout.serverHistoryLimit
+                )
+            )
         }
         .environment(NetworkMonitor())
     }

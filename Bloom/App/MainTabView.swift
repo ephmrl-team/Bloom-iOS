@@ -12,7 +12,10 @@ struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Namespace private var profileZoom
-    @State private var serverMonitor = ServerStatusMonitor(apiVersion: BloomManager.bloomRootVersion)
+    @State private var serverMonitor = ServerStatusMonitor(
+        apiVersion: BloomManager.bloomRootVersion,
+        historyLimit: SettingsLayout.serverHistoryLimit
+    )
 
     /// DEBUG probes: open Settings destinations directly so they can be screenshotted on the device.
     private static var debugArguments: [String] {

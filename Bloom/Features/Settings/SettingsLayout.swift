@@ -109,15 +109,17 @@ enum SettingsLayout {
     static let storageActionFontSize: CGFloat = 17
     static let storageActionHeight: CGFloat = 56
 
-    static let serverChartHeight: CGFloat = 148
+    static let serverChartAspectRatio: CGFloat = 16 / 9
+    static let serverLeftBlurWidth: CGFloat = 50
+    static let serverHistoryLimit: Int = 40
     static let serverBarWidth: CGFloat = 6
-    static let serverBarSpacing: CGFloat = 4
+    static let serverBarSpacing: CGFloat = 6
+    static let serverBarBleed: CGFloat = 36
     static let serverBarRadius: CGFloat = 3
-    static let serverBarSlots: Int = 28
     static let serverAxisFontSize: CGFloat = 12
-    static let serverTitleFontSize: CGFloat = 17
-    static let serverAddressFontSize: CGFloat = 15
-    static let serverLatencyFontSize: CGFloat = 20
+    static let serverTitleFontSize: CGFloat = 18
+    static let serverAddressFontSize: CGFloat = 16
+    static let serverLatencyFontSize: CGFloat = 18
     static let serverInfoFontSize: CGFloat = 16
 
     /// Bottom scroll edge inset; the tab bar's own safe area handles the floating bar.

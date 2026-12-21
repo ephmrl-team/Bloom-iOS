@@ -5338,6 +5338,38 @@
         }
       }
     },
+    "Cellular" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cellular"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сотовая связь"
+          }
+        }
+      }
+    },
+    "Cellular (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cellular (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сотовая связь (%@)"
+          }
+        }
+      }
+    },
     "Offline" : {
       "localizations" : {
         "en" : {

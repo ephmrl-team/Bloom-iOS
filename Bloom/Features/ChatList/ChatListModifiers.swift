@@ -14,6 +14,11 @@ struct VariableBlurView: View {
     static let maximumBlurRadius: CGFloat = 4.875
     /// The blur reaches 12 pt past the safe area so its edge is not visible under the toolbar.
     static let overlap: CGFloat = 12
+    static let dimmingClearExtension: VariableBlur.GradientSizing = .relative(fraction: 0.3)
+    static let dimmingAlpha: VariableBlur.DimmingAlpha = .interfaceStyle(
+        lightModeAlpha: 0.9,
+        darkModeAlpha: 0.9
+    )
 
     let height: CGFloat
     let color: Color?
@@ -22,8 +27,8 @@ struct VariableBlurView: View {
     var body: some View {
         VariableBlur(direction: .down)
             .maximumBlurRadius(Self.maximumBlurRadius)
-            .dimmingClearExtension(.relative(fraction: 0.3))
-            .dimmingAlpha(dimming ? .interfaceStyle(lightModeAlpha: 0.9, darkModeAlpha: 0.9) : nil)
+            .dimmingClearExtension(Self.dimmingClearExtension)
+            .dimmingAlpha(dimming ? Self.dimmingAlpha : nil)
             .passesTouchesThrough(true)
             .dimmingTintColor(color)
             .frame(height: height)

@@ -16,7 +16,10 @@ struct SettingsView: View {
     @State private var isEditingProfile = false
     @State private var scrollState = ProfileScrollState()
     @State private var initialScrollOffset: CGFloat?
-    @State var serverMonitor = ServerStatusMonitor(apiVersion: BloomManager.bloomRootVersion)
+    @State var serverMonitor = ServerStatusMonitor(
+        apiVersion: BloomManager.bloomRootVersion,
+        historyLimit: SettingsLayout.serverHistoryLimit
+    )
 
     var appearanceMode: AppearanceMode {
         AppearanceMode(rawValue: appearanceModeRaw) ?? .system
