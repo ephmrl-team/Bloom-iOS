@@ -15,7 +15,7 @@ struct ChatMenuConfigurationTests {
         let with = configuration.actionsSize(rows: 3, showsDeleteDivider: true)
         let extra = configuration.dividerHeight + configuration.dividerSpacing * 2 + configuration.rowSpacing
 
-        #expect(with.height - without.height == extra)
+        #expect(abs((with.height - without.height) - extra) < 0.001)
         #expect(with.width == configuration.menuWidth)
     }
 }
