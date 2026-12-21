@@ -109,6 +109,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .scrollEdgeEffectHidden(true, for: .all)
+        .scrollTargetBehavior(ProfileScrollSnapBehavior(mergeDistance: scrollState.snapDistance))
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top
         } action: { _, rawOffset in

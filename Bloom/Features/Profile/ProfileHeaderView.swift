@@ -38,6 +38,9 @@ struct ProfileHeaderView: View {
                         scrollState: scrollState
                     )
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    scrollState.reportHeaderTextHeight(height)
+                }
             }
 
             if !isMe {
@@ -48,26 +51,30 @@ struct ProfileHeaderView: View {
     }
 }
 
-/// Fades the name out once the screen flies its own copy into the toolbar. The observation lives
-/// here so only this tiny view invalidates while scrolling.
+/// Keeps the name in the scrolling content until the screen's copy takes over once the gooey merge
+/// is complete. The observation lives here so only this tiny view invalidates while scrolling.
 private struct HeaderName: View {
     let name: String
     let scrollState: ProfileScrollState
 
     var body: some View {
         Text(name)
-            .font(.system(size: Theme.profileHeader.nameFontSize, weight: .bold, design: .rounded))
+            .font(.system(
+                size: Theme.profileHeader.nameFontSize,
+                weight: Theme.profileHeader.nameFontWeight,
+                design: .rounded
+            ))
             .lineLimit(1)
             .truncationMode(.tail)
             .padding(.horizontal, Theme.spacing.sm)
-            .opacity(scrollState.mergeProgress > 0 ? 0 : 1)
+            .opacity(scrollState.nameProgress > 0 ? 0 : 1)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
                 scrollState.reportNameMidY(midY)
             }
     }
 }
 
-/// Fades the username and status block out on the same clock as the avatar merge.
+/// Fades the username and status block out while the name flies into the toolbar.
 private struct HeaderSubtitle: View {
     let user: User
     let chat: ChatResponse?
@@ -98,6 +105,6 @@ private struct HeaderSubtitle: View {
         .font(.system(size: 16, weight: .medium, design: .rounded))
         .foregroundStyle(Theme.colors.secondaryText)
         .padding(.horizontal, Theme.spacing.sm)
-        .opacity(1 - Double(scrollState.mergeProgress))
+        .opacity(1 - Double(scrollState.nameProgress))
     }
 }

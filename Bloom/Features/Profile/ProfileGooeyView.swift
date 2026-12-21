@@ -17,10 +17,13 @@ struct ProfileGooeyView: View {
     let islandCenter: CGPoint
     let islandSize: CGSize
     let mergeProgress: CGFloat
+    let overscroll: CGFloat
 
     var body: some View {
         if mergeProgress <= 0 {
             // Nothing to melt yet: skip the Metal shader and draw the plain avatar.
+            let pull = min(max(overscroll, 0) / Theme.profileHeader.overscrollDistance, 1)
+            let scale = 1 + pull * Theme.profileHeader.overscrollScale
             ZStack {
                 AvatarView(
                     size: .xxl,
@@ -34,6 +37,7 @@ struct ProfileGooeyView: View {
                 )
                 .frame(width: avatarSize, height: avatarSize)
                 .clipShape(Circle())
+                .scaleEffect(scale, anchor: .bottom)
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("profileAvatar")
                 .position(avatarCenter)
@@ -90,7 +94,8 @@ struct ProfileGooeyView: View {
     }
 
     private var gooeyness: Float {
-        Theme.profileHeader.gooeyness * Float(min(1, mergeProgress / 0.2))
+        let endFade = min(max((1 - mergeProgress) / Theme.profileHeader.gooeyEndFade, 0), 1)
+        return Theme.profileHeader.gooeyness * Float(min(1, mergeProgress / 0.2) * endFade)
     }
 
     private var silhouette: some View {

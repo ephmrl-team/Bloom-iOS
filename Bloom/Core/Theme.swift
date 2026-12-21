@@ -69,8 +69,14 @@ enum Theme {
         static let notchHeight: CGFloat = 34
         /// How far the avatar melts into the cutout: the smooth-minimum constant of the shader.
         static let gooeyness: Float = 30
+        /// The gooey neck retracts over the last 5% of the merge so the drop doesn't vanish abruptly.
+        static let gooeyEndFade: CGFloat = 0.05
+        /// The resting avatar grows by this much when the profile is pulled down.
+        static let overscrollScale: CGFloat = 0.16
+        static let overscrollDistance: CGFloat = 120
         /// The name at rest; it scales to `Theme.toolbarTitle.fontSize` as it flies into the toolbar.
         static let nameFontSize: CGFloat = 26
+        static let nameFontWeight: Font.Weight = .semibold
     }
 
     enum colors {
@@ -79,8 +85,6 @@ enum Theme {
         static let secondaryBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "1c1c1e")
         /// The profile backdrop: the peer bubble fill (`secondarySystemBackground`) in light, black in dark.
         static let profileBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "000000")
-        /// The profile cards: white in light, the peer bubble fill in dark.
-        static let profileCard = Color.dynamic(lightHex: "ffffff", darkHex: "1c1c1e")
         static let text = Color.dynamic(lightHex: "000000", darkHex: "ffffff")
         static let grayBackground = Color.dynamic(lightHex: "f1f1f4", darkHex: "000000ff")
         static let secondaryText = Color.dynamic(lightHex: "00000080", darkHex: "ffffff80")

@@ -30,7 +30,8 @@ struct ProfileFloatingAvatarView: View {
                     imageBlur: 12 * scrollState.mergeProgress,
                     islandCenter: islandCenter,
                     islandSize: scrollState.gooeyIslandSize,
-                    mergeProgress: scrollState.mergeProgress
+                    mergeProgress: scrollState.mergeProgress,
+                    overscroll: scrollState.overscroll
                 )
                 .position(x: proxy.size.width / 2, y: height / 2)
             }

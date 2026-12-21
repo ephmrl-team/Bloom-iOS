@@ -126,6 +126,7 @@ struct ProfileEditView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectHidden(true, for: .all)
+        .scrollTargetBehavior(ProfileScrollSnapBehavior(mergeDistance: scrollState.snapDistance))
         .contentMargins(.bottom, SettingsLayout.bottomContentMargin, for: .scrollContent)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
             scrollState.reportScrollOffset(offset)
