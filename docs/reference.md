@@ -127,7 +127,8 @@ radius, font or inset for one screen.
   `scrollState.avatarTopPadding`, gooey avatar merge and floating name; the QR button stays leading. The
   profile name/subtitle spacing is 4 pt on both screens.
 - Primary actions: full width, `SettingsLayout.actionButtonHeight` (52), `Theme.colors.settingsCard` background,
-  `Theme.radius.xl`. Key rows use `SettingsLayout.keyRowHeight` (52) and a 24 pt copy icon.
+  `Theme.radius.xl`. Single buttons in Settings are at least 52 pt tall. Key rows use
+  `SettingsLayout.keyRowHeight` (52) and a 24 pt copy icon.
 - Modular structure: build Settings screens from `SettingsCard`, `SettingsCardDivider`, `SettingsRowView`,
   `SettingsRowLink`, `settingsCardRow()`/`settingsRowStyle()`, `StorageHeroCard` and `StorageProgressCard`.
   Extend or reuse these components instead of rewriting a screen from scratch.

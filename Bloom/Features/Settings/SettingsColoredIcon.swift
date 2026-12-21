@@ -16,6 +16,7 @@ struct SettingsColoredIcon: View {
         case appearance = "settings.appearance"
         case language = "settings.language"
         case storage = "settings.storage"
+        case cloud = "settings.cloud"
         case server = "settings.server"
     }
 

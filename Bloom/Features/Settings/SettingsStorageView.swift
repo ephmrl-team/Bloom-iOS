@@ -33,7 +33,7 @@ struct SettingsStorageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 SettingsCard {
                     SettingsRowLink(route: .cloudStorage) {
-                        SettingsRowView(title: "Cloud storage", icon: "cloud", tint: .blue) {
+                        SettingsRowView(title: "Cloud storage", coloredIcon: .cloud) {
                             SettingsRowValue(value: cloudValue)
                         }
                         .settingsCardRow()
@@ -89,27 +89,29 @@ struct SettingsStorageView: View {
                     .font(.system(size: SettingsLayout.rowFontSize, weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.colors.text)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
 
                 Spacer(minLength: Theme.spacing.micro)
 
-                Text(preferred.title)
-                    .font(.system(
-                        size: SettingsLayout.valueFontSize,
-                        weight: .regular,
-                        design: .rounded
-                    ))
-                    .foregroundStyle(Theme.colors.secondaryText)
+                HStack(spacing: SettingsLayout.menuChevronSpacing) {
+                    Text(preferred.title)
+                        .font(.system(
+                            size: SettingsLayout.valueFontSize,
+                            weight: .regular,
+                            design: .rounded
+                        ))
+                        .foregroundStyle(Theme.colors.secondaryText)
 
-                Image("chevron.up.chevron.down")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: SettingsLayout.chevronSize, height: SettingsLayout.chevronSize)
-                    .foregroundStyle(Theme.colors.secondaryText)
+                    Image("chevron.up.chevron.down")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: SettingsLayout.chevronSize, height: SettingsLayout.chevronSize)
+                        .foregroundStyle(Theme.colors.secondaryText)
+                }
             }
             .contentShape(Rectangle())
             .settingsCardRow()
+            .frame(minHeight: SettingsLayout.actionButtonHeight)
         }
         .buttonStyle(.plain)
     }

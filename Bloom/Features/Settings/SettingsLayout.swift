@@ -15,6 +15,7 @@ enum SettingsLayout {
     static let rowFontSize: CGFloat = 17
     static let valueFontSize: CGFloat = 16
     static let chevronSize: CGFloat = 18
+    static let menuChevronSpacing: CGFloat = 6
     static let separatorLeading: CGFloat = badgeSize + rowIconSpacing
 
     static let topContentMargin: CGFloat = 16
@@ -73,7 +74,7 @@ enum SettingsLayout {
     static let captionInset: CGFloat = 14
     /// Gap between a block and the caption under it, and between a section label and its field.
     static let captionSpacing: CGFloat = 10
-    /// Single full-width buttons such as the logout row and "Test yourself".
+    /// Single buttons in Settings are always at least 52 pt tall.
     static let actionButtonHeight: CGFloat = 52
     static let actionButtonFontSize: CGFloat = 18
     static let keyFontSize: CGFloat = 16
