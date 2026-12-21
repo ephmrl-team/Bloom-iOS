@@ -46,9 +46,10 @@ struct RootView: View {
                 if arguments.contains("-DebugOverlay") {
                     DebugOverlayWindow.shared.show(bloomRootMemory: { await bloomManager.bloomRootMemory() })
                 }
-                if arguments.contains("-OpenMockChat") || arguments.contains("-OpenMockProfile")
-                    || arguments.contains("-OpenMockFingerprint") || arguments.contains("-OpenMockForward")
-                {
+                if arguments.contains(where: { $0.hasPrefix("-OpenMock") }) {
+                    if arguments.contains("-OpenMockSettings"), bloomManager.currentUser == nil {
+                        bloomManager.setupSession(user: MockData.me)
+                    }
                     appState.authenticate()
                 }
             #endif

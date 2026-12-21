@@ -12,14 +12,40 @@ struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Namespace private var profileZoom
+    @State private var serverMonitor = ServerStatusMonitor(apiVersion: BloomManager.bloomRootVersion)
 
-    /// DEBUG probe: opens Storage directly so it can be screenshotted on the device.
-    private static var opensStorageProbe: Bool {
+    /// DEBUG probes: open Settings destinations directly so they can be screenshotted on the device.
+    private static var debugArguments: [String] {
         #if DEBUG
-            ProcessInfo.processInfo.arguments.contains("-OpenMockStorage")
+            ProcessInfo.processInfo.arguments
         #else
-            false
+            []
         #endif
+    }
+
+    private static var opensSettingsProbe: Bool {
+        debugArguments.contains("-OpenMockSettings")
+    }
+
+    private static var opensStorageProbe: Bool {
+        debugArguments.contains("-OpenMockStorage")
+    }
+
+    private static var opensLocalCacheProbe: Bool {
+        debugArguments.contains("-OpenMockLocalCache")
+    }
+
+    private static var opensCloudStorageProbe: Bool {
+        debugArguments.contains("-OpenMockCloudStorage")
+    }
+
+    private static var opensServerStatusProbe: Bool {
+        debugArguments.contains("-OpenMockServerStatus")
+    }
+
+    private static var opensAnySettingsProbe: Bool {
+        opensSettingsProbe || opensStorageProbe || opensLocalCacheProbe || opensCloudStorageProbe
+            || opensServerStatusProbe
     }
 
     var body: some View {
@@ -52,6 +78,12 @@ struct MainTabView: View {
             NavigationStack {
                 if Self.opensStorageProbe {
                     SettingsStorageView()
+                } else if Self.opensLocalCacheProbe {
+                    LocalCacheView()
+                } else if Self.opensCloudStorageProbe {
+                    CloudStorageView()
+                } else if Self.opensServerStatusProbe {
+                    ServerStatusView(monitor: serverMonitor)
                 } else {
                     SettingsView()
                 }
@@ -63,7 +95,7 @@ struct MainTabView: View {
         }
         .tint(Theme.colors.primary)
         .onAppear {
-            if Self.opensStorageProbe {
+            if Self.opensAnySettingsProbe {
                 router.selectedTab = .settings
             }
         }
