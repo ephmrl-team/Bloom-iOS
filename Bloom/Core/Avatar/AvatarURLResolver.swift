@@ -36,5 +36,4 @@ nonisolated enum AvatarURLResolver {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
-
 }
