@@ -59,10 +59,11 @@ enum Theme {
         static let avatarSize: CGFloat = 120
         static let actionSize: CGFloat = 52
         static let actionIconSize: CGFloat = 32
-        /// The collapsed cutout: 95 pt wide, a plain rectangle, 40 pt tall on the island phones and
-        /// 34 pt on the notch ones.
+        /// The collapsed cutout: 95 pt wide, a plain rectangle, 32 pt tall on the island phones and
+        /// 34 pt on the notch ones. The island box stays inside the hardware cutout so the gooey
+        /// bridge attaches behind it instead of leaving a gap below the Dynamic Island.
         static let islandWidth: CGFloat = 95
-        static let islandHeight: CGFloat = 40
+        static let islandHeight: CGFloat = 32
         /// The notch is wider than the island and a little lower.
         static let notchWidth: CGFloat = 95
         static let notchHeight: CGFloat = 34
