@@ -157,14 +157,14 @@ extension ChatListCell {
             width: typingWidth,
             height: ChatListLayout.messageFont.lineHeight
         )
-        layoutTypingDots(typingWidth: typingWidth, secondY: secondY)
+        layoutTypingDots(typingWidth: typingWidth)
     }
 
-    private func layoutTypingDots(typingWidth: CGFloat, secondY: CGFloat) {
+    private func layoutTypingDots(typingWidth: CGFloat) {
         let dotsSize = ChatListLayout.typingDotsSize
         typingDots.frame = CGRect(
             x: typingWidth + ChatListLayout.typingSpacing,
-            y: secondY + (ChatListLayout.messageFont.lineHeight - dotsSize.height) / 2,
+            y: (ChatListLayout.messageFont.lineHeight - dotsSize.height) / 2,
             width: dotsSize.width,
             height: dotsSize.height
         )
