@@ -116,6 +116,7 @@ struct ChatFooterSendView: View {
     private func send() {
         store.send(text)
         text = ""
+        Task { await store.deleteDraft() }
     }
 }
 
