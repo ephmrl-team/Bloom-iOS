@@ -117,6 +117,9 @@ struct ChatView: View {
             .onChange(of: networkMonitor.isOnline) { _, online in
                 lifecycle.networkChanged(isOnline: online)
             }
+            .onChange(of: networkMonitor.networkChangeCount) { _, _ in
+                lifecycle.networkChanged(isOnline: networkMonitor.isOnline)
+            }
     }
 
     private func threadDidChange(_ id: Int?) {

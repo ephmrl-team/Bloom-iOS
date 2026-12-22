@@ -11,6 +11,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppState.self) private var appState
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(NetworkMonitor.self) private var networkMonitor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -75,6 +76,10 @@ struct RootView: View {
             if phase == .background {
                 bloomManager.freeMemory()
             }
+        }
+        .onChange(of: networkMonitor.networkChangeCount) { _, _ in
+            guard networkMonitor.isOnline else { return }
+            bloomManager.reconnectConnection()
         }
     }
 
