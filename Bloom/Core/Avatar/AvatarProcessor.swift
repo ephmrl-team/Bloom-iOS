@@ -14,10 +14,10 @@ nonisolated struct ProcessedAvatar: Sendable {
     let thumbhash: String
 }
 
-/// Turns a picked photo, camera shot or the default blob into a high-quality WebP (up to 1536×1536)
+/// Turns a picked photo, camera shot or the default blob into a high-quality WebP (up to 1024×1024)
 /// plus its ThumbHash. All functions are synchronous and safe to run in a detached task.
 nonisolated enum AvatarProcessor {
-    private static let maxOutputSide = 1536
+    private static let maxOutputSide = 1024
     private static let sourceMaxPixelSize = 2048
     private static let thumbhashSize = 100
     private static let quality: Float = 85
