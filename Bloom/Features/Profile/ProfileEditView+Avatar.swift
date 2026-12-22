@@ -8,23 +8,13 @@ import SwiftUI
 import UIKit
 
 extension ProfileEditView {
-    var avatarSource: AvatarSource {
-        AvatarSource(
-            id: user.id,
-            name: avatarName,
-            seed: user.username,
-            image: avatar,
-            thumbhash: avatarThumbhash
-        )
-    }
-
     var avatarButton: some View {
         Button {
-            isAvatarPickerPresented = true
+            model.isAvatarPickerPresented = true
         } label: {
             ZStack {
                 Color.clear
-                if isUploadingAvatar {
+                if model.isUploadingAvatar {
                     ProgressView()
                 }
             }
@@ -32,7 +22,7 @@ extension ProfileEditView {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .disabled(isUploadingAvatar)
+        .disabled(model.isUploadingAvatar)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
             scrollState.reportAvatarMidY(midY)
         }
@@ -57,36 +47,36 @@ extension ProfileEditView {
     }
 
     private func handleCameraImage(_ image: UIImage) {
-        guard !isUploadingAvatar else { return }
+        guard !model.isUploadingAvatar else { return }
         Task {
             await uploadAvatar { AvatarProcessor.process(cameraImage: image) }
         }
     }
 
     private func handlePhotoData(_ data: Data) {
-        guard !isUploadingAvatar else { return }
+        guard !model.isUploadingAvatar else { return }
         Task {
             await uploadAvatar { AvatarProcessor.process(data: data) }
         }
     }
 
     private func resetAvatar() {
-        guard !isUploadingAvatar else { return }
+        guard !model.isUploadingAvatar else { return }
         Task {
-            isUploadingAvatar = true
-            defer { isUploadingAvatar = false }
+            model.isUploadingAvatar = true
+            defer { model.isUploadingAvatar = false }
             guard let updated = await bloomManager.deleteAvatar() else {
-                alert = .avatarFailed
+                model.alert = .avatarFailed
                 return
             }
-            avatar = updated.avatar
-            avatarThumbhash = updated.avatarThumbhash
+            model.avatar = updated.avatar
+            model.avatarThumbhash = updated.avatarThumbhash
         }
     }
 
     private func uploadAvatar(process: @Sendable @escaping () -> ProcessedAvatar?) async {
-        isUploadingAvatar = true
-        defer { isUploadingAvatar = false }
+        model.isUploadingAvatar = true
+        defer { model.isUploadingAvatar = false }
         let processed = await Task.detached(priority: .userInitiated) {
             process()
         }.value
@@ -95,12 +85,12 @@ extension ProfileEditView {
             contentType: "image/webp",
             thumbhash: processed.thumbhash
         ) else {
-            alert = .avatarFailed
+            model.alert = .avatarFailed
             return
         }
-        let identifiers = [updated.avatar, avatar].compactMap { $0 }
+        let identifiers = [updated.avatar, model.avatar].compactMap { $0 }
         await AvatarImageStore.shared.store(data: processed.data, identifiers: identifiers)
-        avatar = updated.avatar ?? avatar
-        avatarThumbhash = updated.avatarThumbhash ?? processed.thumbhash
+        model.avatar = updated.avatar ?? model.avatar
+        model.avatarThumbhash = updated.avatarThumbhash ?? processed.thumbhash
     }
 }

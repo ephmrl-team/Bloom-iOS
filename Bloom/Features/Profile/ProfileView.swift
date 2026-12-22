@@ -16,8 +16,12 @@ struct ProfileView: View {
     @State private var user: User?
     @State private var loadFailed = false
     @State private var exportBytes: Int?
-    @State private var isEditingProfile = false
+    @State private var editModel: ProfileEditModel?
     @State private var scrollState = ProfileScrollState()
+
+    private var isEditingProfile: Bool {
+        editModel != nil
+    }
 
     private var chat: ChatResponse? {
         bloomManager.conversations.first { $0.recipient?.id == userID }
@@ -56,24 +60,42 @@ struct ProfileView: View {
             Theme.colors.profileBackground
                 .ignoresSafeArea()
 
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .skulletReveal(isLoading: resolvedUser == nil && !loadFailed) {
-                    ProfileSkeleton(isMe: isMe, topPadding: scrollState.avatarTopPadding)
-                }
+            if let editModel {
+                ProfileEditView(model: editModel, scrollState: scrollState)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            } else {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .skulletReveal(isLoading: resolvedUser == nil && !loadFailed) {
+                        ProfileSkeleton(isMe: isMe, topPadding: scrollState.avatarTopPadding)
+                    }
+                    .transition(.opacity)
+            }
         }
         .profileToolbarBlur(scrollState: scrollState)
         .overlay {
-            ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatarSource)
+            ProfileFloatingAvatarView(
+                scrollState: scrollState,
+                avatar: editModel?.avatarSource ?? avatarSource
+            )
         }
         .overlay {
-            ProfileFloatingNameView(scrollState: scrollState, name: avatarName)
+            if !isEditingProfile {
+                ProfileFloatingNameView(scrollState: scrollState, name: avatarName)
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            profileToolbar(isEditing: $isEditingProfile)
+            profileToolbar(
+                isEditing: isEditingProfile,
+                onEdit: beginEditing,
+                onCancel: closeEditing,
+                onSave: saveEditing
+            )
         }
+        .animation(.default, value: isEditingProfile)
         .task {
             scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
             await load()
@@ -106,6 +128,26 @@ struct ProfileView: View {
             return nil
         }
         return ChatExport.estimatedBytes(store.data)
+    }
+
+    private func beginEditing() {
+        guard let user = resolvedUser else { return }
+        scrollState.reportScrollOffset(0)
+        editModel = ProfileEditModel(user: user)
+    }
+
+    private func closeEditing() {
+        editModel = nil
+        scrollState.reportScrollOffset(0)
+    }
+
+    private func saveEditing() {
+        guard let model = editModel else { return }
+        Task {
+            if await model.save(using: bloomManager) {
+                closeEditing()
+            }
+        }
     }
 }
 
@@ -153,9 +195,6 @@ extension ProfileView {
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { _, offset in
                 scrollState.reportScrollOffset(offset)
-            }
-            .navigationDestination(isPresented: $isEditingProfile) {
-                ProfileEditView(user: user)
             }
         } else if loadFailed {
             ContentUnavailableView {

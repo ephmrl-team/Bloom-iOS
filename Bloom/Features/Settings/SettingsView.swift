@@ -13,9 +13,14 @@ struct SettingsView: View {
 
     @AppStorage(AppearanceMode.storageKey) private var appearanceModeRaw = AppearanceMode.system.rawValue
     @State private var isQRCodePresented = false
-    @State private var isEditingProfile = false
+    @State private var editModel: ProfileEditModel?
     @State private var scrollState = ProfileScrollState()
     @State private var initialScrollOffset: CGFloat?
+
+    private var isEditingProfile: Bool {
+        editModel != nil
+    }
+
     @State var serverMonitor = ServerStatusMonitor(
         apiVersion: BloomManager.bloomRootVersion,
         historyLimit: SettingsLayout.serverHistoryLimit
@@ -43,26 +48,33 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             Theme.colors.settingsBackground.ignoresSafeArea()
-            content
+            if let editModel {
+                ProfileEditView(model: editModel, scrollState: scrollState)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            } else {
+                content
+                    .transition(.opacity)
+            }
         }
         .profileToolbarBlur(scrollState: scrollState, color: Theme.colors.settingsBackground)
         .overlay {
-            if let profileAvatar {
-                ProfileFloatingAvatarView(scrollState: scrollState, avatar: profileAvatar)
+            if let avatar = editModel?.avatarSource ?? profileAvatar {
+                ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatar)
             }
         }
         .overlay {
-            ProfileFloatingNameView(scrollState: scrollState, name: profileName)
+            if !isEditingProfile {
+                ProfileFloatingNameView(scrollState: scrollState, name: profileName)
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { settingsToolbar }
+        .animation(.default, value: isEditingProfile)
         .navigationDestination(for: SettingsRoute.self) { route in
             destination(for: route)
-        }
-        .navigationDestination(isPresented: $isEditingProfile) {
-            editProfileDestination
         }
         .sheet(isPresented: $isQRCodePresented) {
             if let user = bloomManager.currentUser {
@@ -122,23 +134,49 @@ struct SettingsView: View {
 
     @ToolbarContentBuilder
     private var settingsToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button {
-                isQRCodePresented = true
-            } label: {
-                Image("qrcode")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 28, height: 28)
+        ToolbarItemGroup(placement: .topBarLeading) {
+            if isEditingProfile {
+                ProfileEditCancelButton(identifier: "settingsEditCancelButton", action: closeEditing)
+            } else {
+                Button {
+                    isQRCodePresented = true
+                } label: {
+                    Image("qrcode")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
+                }
+                .tint(Theme.colors.text)
+                .accessibilityLabel("QR code")
             }
-            .tint(Theme.colors.text)
-            .accessibilityLabel("QR code")
         }
 
-        ToolbarItem(placement: .topBarTrailing) {
-            ProfileEditToolbarButton(identifier: "settingsEditButton") {
-                isEditingProfile = true
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if isEditingProfile {
+                ProfileSaveToolbarButton(action: saveEditing)
+            } else {
+                ProfileEditToolbarButton(identifier: "settingsEditButton", action: beginEditing)
+            }
+        }
+    }
+
+    private func beginEditing() {
+        guard let user = bloomManager.currentUser else { return }
+        scrollState.reportScrollOffset(0)
+        editModel = ProfileEditModel(user: user)
+    }
+
+    private func closeEditing() {
+        editModel = nil
+        scrollState.reportScrollOffset(0)
+    }
+
+    private func saveEditing() {
+        guard let model = editModel else { return }
+        Task {
+            if await model.save(using: bloomManager) {
+                closeEditing()
             }
         }
     }

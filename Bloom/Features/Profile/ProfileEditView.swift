@@ -6,95 +6,37 @@
 import BloomCore
 import SwiftUI
 
-/// Editing your own name, bio and username. Pushed from the profile screen and built from the same
-/// parts: the solid backdrop, the gooey avatar that merges into the cutout, the same cards.
+/// Editing your own name, bio and username. Shown in place of the profile content so the avatar
+/// stays put while the rest crossfades.
 struct ProfileEditView: View {
-    let user: User
+    @Bindable var model: ProfileEditModel
+    let scrollState: ProfileScrollState
 
     @Environment(BloomManager.self) var bloomManager
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
-    @State var displayName: String
-    @State var bio: String
-    @State var username: String
-    @State var isSaving = false
-    @State var alert: ProfileEditAlert?
-    @State var scrollState = ProfileScrollState()
-    @State var avatar: String?
-    @State var avatarThumbhash: String?
-    @State var isAvatarPickerPresented = false
-    @State var isUploadingAvatar = false
-
-    private static let bioLimit = 100
-
-    init(user: User) {
-        self.user = user
-        _displayName = State(initialValue: user.displayName ?? "")
-        _bio = State(initialValue: user.description ?? "")
-        _username = State(initialValue: user.username)
-        _avatar = State(initialValue: user.avatar)
-        _avatarThumbhash = State(initialValue: user.avatarThumbhash)
-    }
-
-    private var trimmedName: String {
-        displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var trimmedBio: String {
-        bio.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var accent: AppAccent {
-        AppAccent(rawValue: accentRaw) ?? .blue
-    }
-
-    var avatarName: String {
-        trimmedName.isEmpty ? username : trimmedName
-    }
 
     var body: some View {
-        ZStack {
-            Theme.colors.profileBackground
-                .ignoresSafeArea()
-
-            form
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .profileToolbarBlur(scrollState: scrollState)
-        .overlay {
-            ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatarSource)
-        }
-        .sheet(isPresented: $isAvatarPickerPresented) {
-            avatarPicker
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                saveButton
+        form
+            .sheet(isPresented: $model.isAvatarPickerPresented) {
+                avatarPicker
             }
-        }
-        .alert(item: $alert) { alert in
-            Alert(
-                title: Text(alert.title),
-                message: alert.message.map { Text($0) },
-                dismissButton: .cancel(Text("OK"))
-            )
-        }
-        .task {
-            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
-        }
-        .onChange(of: bio) { _, value in
-            if value.count > Self.bioLimit {
-                bio = String(value.prefix(Self.bioLimit))
+            .alert(item: $model.alert) { alert in
+                Alert(
+                    title: Text(alert.title),
+                    message: alert.message.map { Text($0) },
+                    dismissButton: .cancel(Text("OK"))
+                )
             }
-        }
-        .onChange(of: username) { _, value in
-            let lowered = value.lowercased()
-            if lowered != value {
-                username = lowered
+            .onChange(of: model.bio) { _, value in
+                if value.count > ProfileEditModel.bioLimit {
+                    model.bio = String(value.prefix(ProfileEditModel.bioLimit))
+                }
             }
-        }
+            .onChange(of: model.username) { _, value in
+                let lowered = value.lowercased()
+                if lowered != value {
+                    model.username = lowered
+                }
+            }
     }
 
     private var form: some View {
@@ -128,22 +70,9 @@ struct ProfileEditView: View {
         }
     }
 
-    private var saveButton: some View {
-        Button {
-            Task { await save() }
-        } label: {
-            Text("Save")
-                .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(accent.contentColor)
-        }
-        .buttonStyle(.glassProminent)
-        .tint(accent.color)
-        .accessibilityIdentifier("profileSaveButton")
-    }
-
     private var nameSection: some View {
         section(caption: "Optional. If left blank, your username will be shown instead") {
-            ProfileEditField(prompt: "Name", text: $displayName)
+            ProfileEditField(prompt: "Name", text: $model.displayName)
         }
     }
 
@@ -151,8 +80,8 @@ struct ProfileEditView: View {
         section(caption: "Your bio will be visible to everyone") {
             ProfileEditField(
                 prompt: "Just some info about me...",
-                text: $bio,
-                counter: Self.bioLimit - bio.count,
+                text: $model.bio,
+                counter: ProfileEditModel.bioLimit - model.bio.count,
                 isMultiline: true
             )
         }
@@ -164,7 +93,7 @@ struct ProfileEditView: View {
         ) {
             ProfileEditField(
                 prompt: "Username",
-                text: $username,
+                text: $model.username,
                 prefix: "@",
                 isClearable: true,
                 isUsername: true
@@ -182,27 +111,6 @@ struct ProfileEditView: View {
                 .foregroundStyle(Theme.colors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, SettingsLayout.captionInset)
-        }
-    }
-
-    private func save() async {
-        guard !isSaving else { return }
-        if let error = UsernameRules.validate(username) {
-            alert = .invalidUsername(error)
-            return
-        }
-        isSaving = true
-        let saved = await bloomManager.updateProfile(
-            username: username,
-            displayName: trimmedName.isEmpty ? nil : trimmedName,
-            description: trimmedBio.isEmpty ? nil : trimmedBio
-        )
-        isSaving = false
-
-        if saved {
-            dismiss()
-        } else {
-            alert = .saveFailed
         }
     }
 }

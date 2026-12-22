@@ -78,13 +78,6 @@ extension SettingsView {
     }
 
     @ViewBuilder
-    var editProfileDestination: some View {
-        if let user = bloomManager.currentUser {
-            ProfileEditView(user: user)
-        }
-    }
-
-    @ViewBuilder
     func destination(for route: SettingsRoute) -> some View {
         switch route {
         case let .profile(id):
