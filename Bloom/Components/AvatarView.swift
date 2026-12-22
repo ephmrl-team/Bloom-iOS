@@ -67,7 +67,7 @@ struct AvatarView: View {
         return loadedImage ?? AvatarImageStore.shared.cached(
             identifier: image,
             targetSize: targetSize,
-            scale: 2
+            scale: displayScale
         )
     }
 

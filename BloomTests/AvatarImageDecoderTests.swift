@@ -40,7 +40,7 @@ struct AvatarImageDecoderTests {
     func decodesWebP() {
         let size = 16
         let rgba = [UInt8](repeating: 200, count: size * size * 4)
-        guard let data = AvatarWebP.encode(rgba: rgba, width: size, height: size, quality: 0.8) else {
+        guard let data = AvatarWebP.encode(rgba: rgba, width: size, height: size, quality: 80) else {
             Issue.record("WebP encode failed")
             return
         }

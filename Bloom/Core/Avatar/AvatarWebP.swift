@@ -17,6 +17,7 @@ nonisolated enum AvatarWebP {
             && header[8 ... 11].elementsEqual([0x57, 0x45, 0x42, 0x50])
     }
 
+    /// `quality` uses libwebp's 0...100 scale.
     static func encode(rgba: [UInt8], width: Int, height: Int, quality: Float) -> Data? {
         guard width > 0, height > 0, rgba.count >= width * height * 4 else { return nil }
         var output: UnsafeMutablePointer<UInt8>?
