@@ -24,6 +24,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
     @Environment(Router.self) private var router
+    @Environment(BloomManager.self) private var bloomManager
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     func makeCoordinator() -> Coordinator {
@@ -46,6 +47,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.onForward = { [weak router] item in
             forward(item, router: router)
         }
+        configureLinkCallbacks(controller)
         context.coordinator.collectionView = controller.collectionView
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
         tap.cancelsTouchesInView = false
@@ -70,6 +72,23 @@ struct ChatThreadList: UIViewControllerRepresentable {
         }
         controller.onForward = { [weak router] item in
             forward(item, router: router)
+        }
+        configureLinkCallbacks(controller)
+    }
+
+    private func configureLinkCallbacks(_ controller: ChatMessageCollectionController) {
+        controller.onOpenLink = { url in
+            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+            UIApplication.shared.open(url)
+        }
+        controller.onOpenMention = { [weak bloomManager, weak router] username in
+            Task { @MainActor in
+                guard let user = await bloomManager?.user(username: username) else { return }
+                router?.push(.profile(id: user.id))
+            }
+        }
+        controller.loadPreviewImage = { [weak bloomManager] attachment in
+            await ChatLinkPreviewImageLoader.load(attachment: attachment, manager: bloomManager)
         }
     }
 

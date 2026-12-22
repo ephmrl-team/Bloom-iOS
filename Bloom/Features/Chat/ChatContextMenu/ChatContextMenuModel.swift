@@ -24,6 +24,7 @@ final class ChatContextMenuModel {
     /// Where the row's bubble sits now. The return flight aims at the live frame, because the list
     /// can shift while the menu is open and the lift-time anchor would land on the old spot.
     @ObservationIgnored var anchorProvider: ((MessageItem) -> CGRect?)?
+    @ObservationIgnored var previewImageLoader: ((MediaAttachment) async -> UIImage?)?
 
     @ObservationIgnored private var window: UIWindow?
     @ObservationIgnored private var host: UIHostingController<AnyView>?

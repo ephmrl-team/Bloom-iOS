@@ -21,10 +21,12 @@ extension ChatBubbleView {
         )
     }()
 
-    func attributedText(item: MessageItem, color: UIColor) -> NSAttributedString {
-        let text = NSMutableAttributedString(attributedString: ChatBubbleLayout.text(for: item))
-        let full = NSRange(location: 0, length: text.length)
-        text.addAttribute(.foregroundColor, value: color, range: full)
+    func attributedText(item: MessageItem, color: UIColor, reservesTime: Bool = true) -> NSAttributedString {
+        let text = NSMutableAttributedString(
+            attributedString: ChatBubbleLayout.text(for: item, reservesTime: reservesTime)
+        )
+        ChatTextLinks.apply(to: text, content: item.content, baseColor: color, incoming: !item.me)
+        guard reservesTime else { return text }
         // The timestamp is reserved in the text so the bubble never grows, but drawn by the overlay.
         let contentLength = (item.content as NSString).length
         if contentLength < text.length {
@@ -35,5 +37,17 @@ extension ChatBubbleView {
             )
         }
         return text
+    }
+
+    @objc func handleTextTap(_ gesture: UITapGestureRecognizer) {
+        guard let label = gesture.view as? UILabel else { return }
+        switch ChatTextLinks.target(at: gesture.location(in: label), in: label) {
+        case let .link(url):
+            onOpenLink?(url)
+        case let .mention(username):
+            onOpenMention?(username)
+        case nil:
+            break
+        }
     }
 }

@@ -18,6 +18,34 @@ extension Color {
         )
     }
 
+    /// Lightens or darkens the color by `amount` in HSL lightness while keeping hue and saturation.
+    func shiftedLightnessHSL(by amount: Double) -> Color {
+        guard let components = hslComponents else { return self }
+        return Self.hsl(
+            hue: components.hue,
+            saturation: components.saturation,
+            lightness: min(1, max(0, components.lightness + CGFloat(amount))),
+            alpha: components.alpha
+        )
+    }
+
+    /// Resolves any UIColor (including dynamic ones) and shifts its HSL lightness.
+    static func shiftedLightness(of color: UIColor, by amount: Double) -> UIColor {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return color }
+        let components = hslComponents(red: red, green: green, blue: blue, alpha: alpha)
+        let shifted = hsl(
+            hue: components.hue,
+            saturation: components.saturation,
+            lightness: min(1, max(0, components.lightness + CGFloat(amount))),
+            alpha: components.alpha
+        )
+        return UIColor(shifted)
+    }
+
     private var hslComponents: HSLComponents? {
         let color = UIColor(self)
         var red: CGFloat = 0

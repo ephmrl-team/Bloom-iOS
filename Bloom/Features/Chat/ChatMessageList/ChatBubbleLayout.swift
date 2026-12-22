@@ -17,6 +17,8 @@ struct ChatBubbleMetrics {
     /// The "N replies" badge below the bubble; nil when nobody answered it.
     private(set) var threadSize: CGSize?
     private(set) var threadText: String?
+    /// The link preview card below the text; nil when the message has no preview.
+    private(set) var preview: ChatLinkPreviewMetrics?
 
     init(size: CGSize, textFrame: CGRect, timeFrame: CGRect, emoji: Bool) {
         self.size = size
@@ -26,6 +28,11 @@ struct ChatBubbleMetrics {
         quoteSize = nil
         threadSize = nil
         threadText = nil
+        preview = nil
+    }
+
+    mutating func attachPreview(_ preview: ChatLinkPreviewMetrics) {
+        self.preview = preview
     }
 
     mutating func attachQuote(_ size: CGSize) {
@@ -51,7 +58,7 @@ enum ChatBubbleLayout {
     static let sideSpacer: CGFloat = 55
     static let minWidth: CGFloat = 60
     static let minHeight: CGFloat = 40
-    static let cornerRadius: CGFloat = 22
+    static let cornerRadius: CGFloat = 24
     static let emojiPillCornerRadius: CGFloat = 20
     static let statusPillSize: CGFloat = 21
     /// The pill hangs off the bubble corner by this much.
@@ -65,7 +72,7 @@ enum ChatBubbleLayout {
     static let appearanceDuration: TimeInterval = 0.375
 
     static let bodyFont = rounded(size: 17, weight: .regular)
-    static let timeFont = rounded(size: 13, weight: .regular)
+    static let timeFont = rounded(size: 12, weight: .regular)
     static let dayFont = rounded(size: 13, weight: .medium)
     static let statusFont = rounded(size: 11, weight: .semibold)
 
@@ -81,13 +88,13 @@ enum ChatBubbleLayout {
     /// Left inset, icon, two 5 pt gaps and right inset of the reply count.
     static let threadChrome: CGFloat = 60
 
-    private static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
+    static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
     /// Own bubbles leave room for the status pill; incoming bubbles keep the tight inset.
     private static let ownTimeInset = CGSize(width: 18, height: 10)
     private static let incomingTimeInset = CGSize(width: 13, height: 9)
     /// Space kept between the last line of an own message and its timestamp.
     private static let ownTimeGap: CGFloat = 12
-    private static let unlimited: CGFloat = 100_000
+    static let unlimited: CGFloat = 100_000
 
     static func rounded(size: CGFloat, weight: UIFont.Weight) -> UIFont {
         let font = UIFont.systemFont(ofSize: size, weight: weight)
@@ -105,7 +112,14 @@ enum ChatBubbleLayout {
             return ChatBubbleMetrics(size: typingSize, textFrame: .zero, timeFrame: .zero, emoji: false)
         }
         let maxWidth = max(1, width - horizontalMargin * 2 - sideSpacer)
-        var metrics = item.isOnlyEmojis ? emojiMetrics(item, maxWidth) : textMetrics(item, maxWidth)
+        var metrics: ChatBubbleMetrics
+        if item.isOnlyEmojis {
+            metrics = emojiMetrics(item, maxWidth)
+        } else if let preview = item.preview, hasPreviewContent(preview) {
+            metrics = previewMetrics(item, preview, maxWidth)
+        } else {
+            metrics = textMetrics(item, maxWidth)
+        }
         if showsReplyChrome, let preview = item.replyPreview {
             let limit = min(maxWidth, quoteTextLimit + quoteChrome)
             metrics.attachQuote(capsuleSize(text: preview, font: quoteFont, chrome: quoteChrome, maxWidth: limit))
@@ -130,11 +144,12 @@ enum ChatBubbleLayout {
     }
 
     /// The content with the timestamp reserved at the end, exactly like the SwiftUI bubble.
-    static func text(for item: MessageItem) -> NSAttributedString {
+    static func text(for item: MessageItem, reservesTime: Bool = true) -> NSAttributedString {
         let text = NSMutableAttributedString(
             string: item.content,
             attributes: [.font: bodyFont]
         )
+        guard reservesTime else { return text }
         let timestamp: [NSAttributedString.Key: Any] = [.font: timeFont, .foregroundColor: UIColor.clear]
         let gap = NSMutableAttributedString(string: " ", attributes: timestamp)
         if item.me {
@@ -194,7 +209,7 @@ enum ChatBubbleLayout {
         )
     }
 
-    private static func measure(_ string: NSAttributedString, width: CGFloat) -> CGSize {
+    static func measure(_ string: NSAttributedString, width: CGFloat) -> CGSize {
         let rect = string.boundingRect(
             with: CGSize(width: width, height: unlimited),
             options: [.usesLineFragmentOrigin, .usesFontLeading],

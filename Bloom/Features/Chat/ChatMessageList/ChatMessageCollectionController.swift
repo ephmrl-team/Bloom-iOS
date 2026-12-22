@@ -68,6 +68,9 @@ final class ChatMessageCollectionController: UIViewController {
     var onForward: ((MessageItem) -> Void)?
     var onReply: ((MessageItem) -> Void)?
     var onOpenThread: ((Int) -> Void)?
+    var onOpenLink: ((URL) -> Void)?
+    var onOpenMention: ((String) -> Void)?
+    var loadPreviewImage: ((MediaAttachment) async -> UIImage?)?
     /// Distance from the newest message, in points, on every scroll frame.
     var onScrollDistance: ((CGFloat) -> Void)?
     /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.
@@ -187,6 +190,7 @@ final class ChatMessageCollectionController: UIViewController {
         //     // shortcut: the backend has no delete endpoint, so the row is dropped locally only.
         //     actions.delete = { [weak self] in self?.onDelete?(item) }
         // }
+        contextMenu?.previewImageLoader = loadPreviewImage
         contextMenu?.present(item: item, anchor: rect, actions: actions)
         contextMenu?.anchorProvider = { [weak self] item in self?.visibleBubbleFrames[item.id] }
     }

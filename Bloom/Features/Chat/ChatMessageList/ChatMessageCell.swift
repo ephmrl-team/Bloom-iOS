@@ -25,6 +25,9 @@ struct ChatCellState {
     let onStatusTap: (UUID) -> Void
     let onOpenThread: (Int) -> Void
     let onReplySwipe: (ChatReplySwipeEvent) -> Void
+    let onOpenLink: (URL) -> Void
+    let onOpenMention: (String) -> Void
+    let loadPreviewImage: (MediaAttachment) async -> UIImage?
 }
 
 /// One bubble plus the glass status pill in its corner. Frames are precomputed.
@@ -172,18 +175,6 @@ final class ChatMessageCell: UICollectionViewCell {
         return previous
     }
 
-    private func configureActions(_ state: ChatCellState) {
-        onLongPress = state.onLongPress
-        onStatusTap = state.onStatusTap
-        onOpenThread = state.onOpenThread
-        onReplySwipe = state.onReplySwipe
-        bubble.onTimePillTap = { [weak self] in
-            guard let self, let renderID = self.renderID else { return }
-            self.onStatusTap?(renderID)
-        }
-        statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
-    }
-
     private func resetReplyViews() {
         for view in [quoteView, threadView] {
             view.layer.removeAllAnimations()
@@ -210,7 +201,7 @@ final class ChatMessageCell: UICollectionViewCell {
         contentView.bringSubviewToFront(onTop ? (statusHost ?? bubble) : bubble)
     }
 
-    private func handleStatusLayerChange(_ onTop: Bool) {
+    func handleStatusLayerChange(_ onTop: Bool) {
         guard !UIAccessibility.isReduceMotionEnabled, allowsBlur else { return }
         setStatusOnTop(onTop)
     }

@@ -7,6 +7,21 @@ import BloomCore
 import UIKit
 
 extension ChatMessageCell {
+    func configureActions(_ state: ChatCellState) {
+        onLongPress = state.onLongPress
+        onStatusTap = state.onStatusTap
+        onOpenThread = state.onOpenThread
+        onReplySwipe = state.onReplySwipe
+        bubble.onTimePillTap = { [weak self] in
+            guard let self, let renderID = self.renderID else { return }
+            self.onStatusTap?(renderID)
+        }
+        bubble.onOpenLink = state.onOpenLink
+        bubble.onOpenMention = state.onOpenMention
+        bubble.loadPreviewImage = state.loadPreviewImage
+        statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
+    }
+
     func configureReplyViews(metrics: ChatBubbleMetrics, item: MessageItem) {
         hasQuote = metrics.quoteSize != nil
         hasThread = metrics.threadText != nil

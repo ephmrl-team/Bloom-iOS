@@ -94,7 +94,8 @@ struct ChatContextMenuOverlay: View {
             center: lifted ? layout.content.center : model.anchor.center,
             scale: reduceMotion ? 1 : (lifted ? config.liftScale : 1),
             shadow: config.shadow,
-            shadowOpacity: lifted ? 1 : 0
+            shadowOpacity: lifted ? 1 : 0,
+            imageLoader: model.previewImageLoader
         )
         .animation(animation, value: lifted)
     }

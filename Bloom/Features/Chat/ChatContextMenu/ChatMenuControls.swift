@@ -64,12 +64,13 @@ struct ChatMenuControls<Lifted: View>: View {
 
     private var plate: some View {
         let rect = state.lifted ? plateRect(state.layout.content) : dot(in: anchorPlate, size: config.reactionBarHeight)
+        let radius = min(config.plateCornerRadius, min(rect.width, rect.height) / 2)
         return Color.clear
             .frame(width: rect.width, height: rect.height)
             .glassEffect(
                 (clearGlass ? Glass.clear : Glass.regular)
                     .tint(state.item.me ? config.plateTintMine : config.plateTintTheirs),
-                in: RoundedRectangle(cornerRadius: config.plateCornerRadius, style: .continuous)
+                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
             .glassEffectID("plate", in: glass)
             .offset(x: rect.minX, y: rect.minY)

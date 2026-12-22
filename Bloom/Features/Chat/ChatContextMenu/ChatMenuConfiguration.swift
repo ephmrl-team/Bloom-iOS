@@ -34,8 +34,8 @@ struct ChatMenuConfiguration {
     var backdropOpacity: Double = 0.5
     var reactions: [String] = ["❤️", "👍", "👎", "😂", "‼️", "❓"]
     var shadow = ChatMenuShadowStyle()
-    var plateInset: CGFloat = 0 // the plate sits 2 pt inside the bubble
-    var plateCornerRadius: CGFloat = 23.5
+    var plateInset: CGFloat = 0 // the plate matches the bubble frame
+    var plateCornerRadius: CGFloat = ChatBubbleLayout.cornerRadius
     var menuStartScale: CGFloat = 0.07
     var reactionCollapseAnimation: Animation = .smooth(duration: 0.18)
     var appearUnfoldAnimation: Animation = .spring(response: 0.34, dampingFraction: 0.74)

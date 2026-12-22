@@ -5,6 +5,7 @@
 
 import BloomCore
 import SwiftUI
+import UIKit
 
 /// Everything the feed needs from SwiftUI in one value, so the bridge has a single update call.
 struct ChatFeedUpdate {
@@ -44,6 +45,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
+    @Environment(BloomManager.self) private var bloomManager
 
     func makeUIViewController(context: Context) -> ChatMessageCollectionController {
         let controller = ChatMessageCollectionController()
@@ -69,7 +71,24 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             guard let store else { return }
             openThread(id, store: store, thread: thread, controller: controller)
         }
+        configureLinkCallbacks(controller)
         return controller
+    }
+
+    private func configureLinkCallbacks(_ controller: ChatMessageCollectionController) {
+        controller.onOpenLink = { url in
+            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
+            UIApplication.shared.open(url)
+        }
+        controller.onOpenMention = { [weak bloomManager, weak router] username in
+            Task { @MainActor in
+                guard let user = await bloomManager?.user(username: username) else { return }
+                router?.push(.profile(id: user.id))
+            }
+        }
+        controller.loadPreviewImage = { [weak bloomManager] attachment in
+            await ChatLinkPreviewImageLoader.load(attachment: attachment, manager: bloomManager)
+        }
     }
 
     private func forward(_ item: MessageItem, router: Router?) {

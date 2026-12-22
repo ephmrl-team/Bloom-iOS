@@ -16,14 +16,14 @@ struct ChatFooterTextView: View {
             "",
             text: $text,
             prompt: Text("Type a message...")
-                .font(.system(.headline, design: .rounded, weight: .medium))
+                .font(.system(.headline, design: .rounded, weight: .regular))
                 .foregroundStyle(Theme.colors.secondaryText),
             axis: .vertical
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .lineLimit(1 ... 5)
         .focused($focused)
-        .font(.system(.headline, design: .rounded, weight: .medium))
+        .font(.system(.headline, design: .rounded, weight: .regular))
         .padding(.leading, Theme.spacing.lg)
         .padding(.trailing, Theme.spacing.md)
         .padding(.vertical, Theme.spacing.sm)

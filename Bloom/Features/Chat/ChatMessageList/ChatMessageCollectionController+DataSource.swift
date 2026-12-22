@@ -135,14 +135,13 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             isStatusExpanded: expandedStatus.contains(item.renderID),
             isAfterDay: isAfterDay,
             glassIncoming: glassIncoming,
-            onLongPress: { [weak self] item, anchor in
-                self?.presentMenu(item: item, anchor: anchor)
-            },
-            onStatusTap: { [weak self] renderID in
-                self?.toggleStatus(renderID)
-            },
+            onLongPress: { [weak self] item, anchor in self?.presentMenu(item: item, anchor: anchor) },
+            onStatusTap: { [weak self] renderID in self?.toggleStatus(renderID) },
             onOpenThread: { [weak self] id in self?.onOpenThread?(id) },
-            onReplySwipe: { [weak self] event in self?.handleReplySwipe(event) }
+            onReplySwipe: { [weak self] event in self?.handleReplySwipe(event) },
+            onOpenLink: { [weak self] url in self?.onOpenLink?(url) },
+            onOpenMention: { [weak self] username in self?.onOpenMention?(username) },
+            loadPreviewImage: { [weak self] attachment in await self?.loadPreviewImage?(attachment) }
         )
     }
 }

@@ -83,6 +83,21 @@ enum Theme {
         static let background = Color.dynamic(lightHex: "ffffff", darkHex: "000000")
         /// The incoming bubble fill (`secondarySystemBackground`): #F2F2F7 light, #1C1C1E dark.
         static let secondaryBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "1c1c1e")
+        /// The incoming link preview card: 10% darker than the incoming bubble in light, 10% lighter in dark.
+        static let linkPreviewBackground = Color.dynamic(
+            light: Color(uiColor: UIColor(hex: "f2f2f7")).shiftedLightnessHSL(by: -0.10),
+            dark: Color(uiColor: UIColor(hex: "1c1c1e")).shiftedLightnessHSL(by: 0.10)
+        )
+
+        /// Outgoing link preview card: 10% lighter than the accent, except monochrome in dark (10% darker).
+        static func shiftedPreviewBackground(from base: Color, accent: AppAccent) -> Color {
+            Color(uiColor: UIColor { trait in
+                let resolved = UIColor(base).resolvedColor(with: trait)
+                let amount = accent == .black && trait.userInterfaceStyle == .dark ? -0.10 : 0.10
+                return Color.shiftedLightness(of: resolved, by: amount)
+            })
+        }
+
         /// The profile backdrop: the peer bubble fill (`secondarySystemBackground`) in light, black in dark.
         static let profileBackground = Color.dynamic(lightHex: "f2f2f7", darkHex: "000000")
         static let text = Color.dynamic(lightHex: "000000", darkHex: "ffffff")

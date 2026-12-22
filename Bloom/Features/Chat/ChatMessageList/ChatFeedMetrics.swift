@@ -186,6 +186,7 @@ struct ChatFeedMetrics {
             hasher.combine(item.replyPreview)
             hasher.combine(item.threadRootID)
             hasher.combine(item.threadReplyCount)
+            hasher.combine(item.preview)
             hasher.combine(replyCount)
         }
         return hasher.finalize()
