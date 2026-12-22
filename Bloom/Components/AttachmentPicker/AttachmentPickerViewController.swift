@@ -11,6 +11,9 @@ import UIKit
 /// cell first, optional action cells next and lazily fetched photo thumbnails after them.
 @MainActor
 final class AttachmentPickerViewController: UIViewController {
+    /// Space kept under the grid so the last row clears the floating bottom bar.
+    static let bottomContentInset: CGFloat = 120
+
     let extraActions: [AttachmentPickerAction]
     let callbacks: AttachmentPickerCallbacks
     let library = AttachmentPhotoLibrary()
@@ -22,6 +25,10 @@ final class AttachmentPickerViewController: UIViewController {
     var collectionView: UICollectionView!
     var isSelectingPhoto = false
     var photoRequestTask: Task<Void, Never>?
+    var previewTask: Task<Void, Never>?
+    var activeOverlay: UIView?
+    var isPresentingCamera = false
+    var hiddenSourceIndexPath: IndexPath?
     var layoutSide: CGFloat = 0
 
     var prefixCount: Int {
@@ -60,7 +67,13 @@ final class AttachmentPickerViewController: UIViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        guard !isPresentingCamera else { return }
         photoRequestTask?.cancel()
+        previewTask?.cancel()
+        activeOverlay?.removeFromSuperview()
+        activeOverlay = nil
+        restoreHiddenSourceCell()
+        CameraPreviewSession.shared.stop()
         library.stopPrefetching()
     }
 
@@ -76,6 +89,7 @@ final class AttachmentPickerViewController: UIViewController {
         registerCells()
         collectionView.dataSource = self
         collectionView.delegate = self
+        configureCollectionGestures()
         collectionView.prefetchDataSource = self
         collectionView.isHidden = true
         view.addSubview(collectionView)
@@ -87,14 +101,33 @@ final class AttachmentPickerViewController: UIViewController {
         ])
     }
 
+    private func configureCollectionGestures() {
+        let longPress = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handlePhotoLongPress(_:))
+        )
+        longPress.minimumPressDuration = 0.3
+        collectionView.addGestureRecognizer(longPress)
+    }
+
     private func configureCollectionView() {
         collectionView.backgroundColor = UIColor(Theme.colors.secondaryBackground)
         collectionView.alwaysBounceVertical = true
         collectionView.showsVerticalScrollIndicator = false
         collectionView.isPrefetchingEnabled = true
+        collectionView.delaysContentTouches = false
+        collectionView.topEdgeEffect.isHidden = true
+        collectionView.bottomEdgeEffect.isHidden = true
+        collectionView.leftEdgeEffect.isHidden = true
+        collectionView.rightEdgeEffect.isHidden = true
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.automaticallyAdjustsScrollIndicatorInsets = false
-        collectionView.contentInset = .zero
+        collectionView.contentInset = UIEdgeInsets(
+            top: 0,
+            left: 0,
+            bottom: Self.bottomContentInset,
+            right: 0
+        )
         collectionView.scrollIndicatorInsets = .zero
     }
 
@@ -163,8 +196,8 @@ final class AttachmentPickerViewController: UIViewController {
 
     func prefetch(around assetRange: ClosedRange<Int>) {
         guard library.assetCount > 0 else { return }
-        let lower = max(0, assetRange.lowerBound - 24)
-        let upper = min(library.assetCount, max(assetRange.upperBound, assetRange.lowerBound + 48) + 60)
+        let lower = max(0, assetRange.lowerBound - 12)
+        let upper = min(library.assetCount, max(assetRange.upperBound, assetRange.lowerBound + 24) + 24)
         library.prefetch(range: lower ..< upper, targetSize: thumbnailPixelSize)
     }
 

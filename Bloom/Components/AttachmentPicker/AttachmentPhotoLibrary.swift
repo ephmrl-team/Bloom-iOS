@@ -60,7 +60,12 @@ final class AttachmentPhotoLibrary {
         stopPrefetching()
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        fetchResult = PHAsset.fetchAssets(with: .image, options: options)
+        options.predicate = NSPredicate(
+            format: "mediaType == %d OR mediaType == %d",
+            PHAssetMediaType.image.rawValue,
+            PHAssetMediaType.video.rawValue
+        )
+        fetchResult = PHAsset.fetchAssets(with: options)
         return status
     }
 
@@ -154,17 +159,6 @@ final class AttachmentPhotoLibrary {
     }
 
     func stopPrefetching() {
-        guard let result = fetchResult, let range = prefetchedRange else { return }
-        let upper = min(result.count, range.upperBound)
-        if range.lowerBound < upper {
-            let assets = (range.lowerBound ..< upper).map { result.object(at: $0) }
-            manager.stopCachingImages(
-                for: assets,
-                targetSize: prefetchedSize,
-                contentMode: .aspectFill,
-                options: thumbnailOptions
-            )
-        }
         prefetchedRange = nil
         prefetchedSize = .zero
     }

@@ -15,6 +15,7 @@ final class AttachmentPhotoCell: UICollectionViewCell {
     static let reuseIdentifier = "AttachmentPhotoCell"
 
     private let imageView = UIImageView()
+    private let durationBadge = AttachmentDurationBadge()
     private weak var library: AttachmentPhotoLibrary?
     private var requestID: PHImageRequestID = 0
     private var assetIdentifier = ""
@@ -25,17 +26,31 @@ final class AttachmentPhotoCell: UICollectionViewCell {
         contentView.clipsToBounds = true
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(imageView)
+        contentView.addSubview(durationBadge)
+        configureConstraints()
+        isAccessibilityElement = true
+        accessibilityLabel = String(localized: "Photo")
+        accessibilityTraits = .button
+    }
+
+    private func configureConstraints() {
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        durationBadge.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             imageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             imageView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             imageView.topAnchor.constraint(equalTo: contentView.topAnchor),
             imageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            durationBadge.trailingAnchor.constraint(
+                equalTo: contentView.trailingAnchor,
+                constant: -Theme.spacing.micro
+            ),
+            durationBadge.bottomAnchor.constraint(
+                equalTo: contentView.bottomAnchor,
+                constant: -Theme.spacing.micro
+            ),
         ])
-        isAccessibilityElement = true
-        accessibilityLabel = String(localized: "Photo")
-        accessibilityTraits = .button
     }
 
     required init?(coder: NSCoder) {
@@ -46,14 +61,20 @@ final class AttachmentPhotoCell: UICollectionViewCell {
         super.prepareForReuse()
         cancelRequest()
         imageView.image = nil
+        durationBadge.configure(duration: nil)
         assetIdentifier = ""
         library = nil
     }
 
     func configure(asset: PHAsset, library: AttachmentPhotoLibrary, targetSize: CGSize) {
+        let identifier = asset.localIdentifier
+        durationBadge.configure(duration: asset.mediaType == .video ? asset.duration : nil)
+        if assetIdentifier == identifier, imageView.image != nil {
+            return
+        }
         cancelRequest()
         self.library = library
-        assetIdentifier = asset.localIdentifier
+        assetIdentifier = identifier
         if let cached = library.cachedImage(for: asset) {
             imageView.image = cached
             if library.isHighQualityCached(for: asset) {
@@ -69,6 +90,10 @@ final class AttachmentPhotoCell: UICollectionViewCell {
                 self.requestID = 0
             }
         }
+    }
+
+    func cancelPendingRequest() {
+        cancelRequest()
     }
 
     private func cancelRequest() {

@@ -4,9 +4,10 @@
 //
 
 @preconcurrency import AVFoundation
+import UIKit
 
-/// Shared capture session for the picker's live camera tile. Configuration and start/stop run on a
-/// dedicated queue so opening the sheet never blocks the main thread.
+/// Shared preview-only capture session for the picker's live camera tile. Configuration and
+/// start/stop run on a dedicated queue so opening or closing the sheet never blocks the main thread.
 final nonisolated class CameraPreviewSession: @unchecked Sendable {
     static let shared = CameraPreviewSession()
     let session = AVCaptureSession()

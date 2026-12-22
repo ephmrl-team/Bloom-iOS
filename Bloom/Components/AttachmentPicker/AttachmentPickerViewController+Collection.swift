@@ -79,6 +79,14 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
 
     func collectionView(_: UICollectionView, cancelPrefetchingForItemsAt _: [IndexPath]) {}
 
+    func collectionView(
+        _: UICollectionView,
+        didEndDisplaying cell: UICollectionViewCell,
+        forItemAt _: IndexPath
+    ) {
+        (cell as? AttachmentPhotoCell)?.cancelPendingRequest()
+    }
+
     private func selectPhoto(at assetIndex: Int) {
         guard !isSelectingPhoto, let asset = library.asset(at: assetIndex) else { return }
         isSelectingPhoto = true
@@ -86,15 +94,28 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
         photoRequestTask?.cancel()
         photoRequestTask = Task { [weak self] in
             guard let self else { return }
-            let data = await library.imageData(for: asset)
+            let image = await loadSelectionImage(for: asset)
             guard !Task.isCancelled else { return }
             isSelectingPhoto = false
             selectionSpinner.stopAnimating()
-            guard let data else {
+            guard let image else {
                 showPhotoError()
                 return
             }
-            callbacks.onPhotoData(data)
+            let indexPath = IndexPath(item: assetIndex + prefixCount, section: 0)
+            presentAvatarCrop(image: image, indexPath: indexPath)
+        }
+    }
+
+    private func loadSelectionImage(for asset: PHAsset) async -> UIImage? {
+        switch asset.mediaType {
+        case .image:
+            guard let data = await library.imageData(for: asset) else { return nil }
+            return UIImage(data: data)
+        case .video:
+            return await library.videoPreview(for: asset)?.frame
+        default:
+            return nil
         }
     }
 }

@@ -32,4 +32,12 @@ final class AttachmentCameraCell: UICollectionViewCell {
     required init?(coder: NSCoder) {
         return nil
     }
+
+    func detachPreview() {
+        previewView.detachPreview()
+    }
+
+    func attachPreview() {
+        previewView.attachPreviewIfAuthorized()
+    }
 }

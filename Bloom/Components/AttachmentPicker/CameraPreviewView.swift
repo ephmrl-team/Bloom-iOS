@@ -56,7 +56,7 @@ final class CameraPreviewView: UIView {
             iconView.heightAnchor.constraint(equalToConstant: 44),
         ])
         titleLabel.text = String(localized: "Camera")
-        titleLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        titleLabel.font = .rounded(size: 13, weight: .medium)
         titleLabel.textColor = UIColor(Theme.colors.text)
         titleLabel.textAlignment = .center
         fallbackStack.axis = .vertical
@@ -110,7 +110,6 @@ final class CameraPreviewView: UIView {
         guard isActive else { return }
         isActive = false
         CameraPreviewSession.shared.stop()
-        previewView.previewLayer?.session = nil
     }
 
     private func showPreview() {
@@ -128,6 +127,15 @@ final class CameraPreviewView: UIView {
     private func showFallback() {
         previewView.isHidden = true
         fallbackStack.isHidden = false
+    }
+
+    func detachPreview() {
+        previewView.previewLayer?.session = nil
+    }
+
+    func attachPreviewIfAuthorized() {
+        guard status == .authorized, UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
+        showPreview()
     }
 }
 
