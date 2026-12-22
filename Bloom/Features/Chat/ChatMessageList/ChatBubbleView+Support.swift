@@ -22,21 +22,7 @@ extension ChatBubbleView {
     }()
 
     func attributedText(item: MessageItem, color: UIColor, reservesTime: Bool = true) -> NSAttributedString {
-        let text = NSMutableAttributedString(
-            attributedString: ChatBubbleLayout.text(for: item, reservesTime: reservesTime)
-        )
-        ChatTextLinks.apply(to: text, content: item.content, baseColor: color, incoming: !item.me)
-        guard reservesTime else { return text }
-        // The timestamp is reserved in the text so the bubble never grows, but drawn by the overlay.
-        let contentLength = (item.content as NSString).length
-        if contentLength < text.length {
-            text.addAttribute(
-                .foregroundColor,
-                value: UIColor.clear,
-                range: NSRange(location: contentLength, length: text.length - contentLength)
-            )
-        }
-        return text
+        ChatTextCache.attributedText(item: item, color: color, reservesTime: reservesTime)
     }
 
     @objc func handleTextTap(_ gesture: UITapGestureRecognizer) {

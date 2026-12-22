@@ -16,7 +16,10 @@ enum ChatTextLinks {
 
     static let mentionAttribute = NSAttributedString.Key("bloom.mention")
     static let linkAttribute = NSAttributedString.Key("bloom.link")
-    private static let mentionPattern = "(?<![a-z0-9_-])@([a-z][a-z0-9_-]{1,28}[a-z0-9])"
+    private static let mentionFont = ChatBubbleLayout.rounded(
+        size: ChatBubbleLayout.bodyFont.pointSize,
+        weight: .semibold
+    )
 
     static func apply(
         to text: NSMutableAttributedString,
@@ -27,27 +30,25 @@ enum ChatTextLinks {
         let full = NSRange(location: 0, length: text.length)
         text.addAttribute(.foregroundColor, value: baseColor, range: full)
         let linkColor = incoming ? UIColor(Theme.colors.blue) : baseColor
-        for match in linkMatches(in: content) {
-            let range = match.range
-            guard let url = match.url, range.location != NSNotFound, NSMaxRange(range) <= text.length else {
-                continue
-            }
-            text.addAttributes(
-                [linkAttribute: url, .foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue],
-                range: range
-            )
-        }
-        let mentionFont = ChatBubbleLayout.rounded(
-            size: ChatBubbleLayout.bodyFont.pointSize,
-            weight: .semibold
-        )
-        for match in mentionMatches(in: content) {
-            let range = match.range
+        for span in ChatTextParser.spans(for: content) {
+            let range = span.range
             guard range.location != NSNotFound, NSMaxRange(range) <= text.length else { continue }
-            text.addAttributes(
-                [mentionAttribute: match.username, .foregroundColor: linkColor, .font: mentionFont],
-                range: range
-            )
+            switch span.value {
+            case let .link(url):
+                text.addAttributes(
+                    [
+                        linkAttribute: url,
+                        .foregroundColor: linkColor,
+                        .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    ],
+                    range: range
+                )
+            case let .mention(username):
+                text.addAttributes(
+                    [mentionAttribute: username, .foregroundColor: linkColor, .font: mentionFont],
+                    range: range
+                )
+            }
         }
     }
 
@@ -77,27 +78,5 @@ enum ChatTextLinks {
             return .link(url)
         }
         return nil
-    }
-
-    private static func linkMatches(in content: String) -> [NSTextCheckingResult] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
-            return []
-        }
-        let full = NSRange(location: 0, length: (content as NSString).length)
-        return detector.matches(in: content, options: [], range: full).filter { result in
-            guard let scheme = result.url?.scheme?.lowercased() else { return false }
-            return scheme == "http" || scheme == "https"
-        }
-    }
-
-    private static func mentionMatches(in content: String) -> [(range: NSRange, username: String)] {
-        guard let regex = try? NSRegularExpression(pattern: mentionPattern) else { return [] }
-        let full = NSRange(location: 0, length: (content as NSString).length)
-        return regex.matches(in: content, options: [], range: full).compactMap { result in
-            guard result.numberOfRanges > 1 else { return nil }
-            let username = (content as NSString).substring(with: result.range(at: 1))
-            guard UsernameRules.isValid(username) else { return nil }
-            return (result.range(at: 0), username)
-        }
     }
 }

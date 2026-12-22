@@ -114,6 +114,7 @@ final class ChatMessageCollectionController: UIViewController {
         collectionView.transform = CGAffineTransform(scaleX: 1, y: -1)
         collectionView.dataSource = self
         collectionView.delegate = self
+        collectionView.prefetchDataSource = self
         collectionView.register(ChatMessageCell.self, forCellWithReuseIdentifier: ChatMessageCell.reuseID)
         collectionView.register(ChatDayCell.self, forCellWithReuseIdentifier: ChatDayCell.reuseID)
         flight.attach(collectionView)
