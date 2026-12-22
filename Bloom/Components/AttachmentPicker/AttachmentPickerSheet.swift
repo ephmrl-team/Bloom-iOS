@@ -10,11 +10,28 @@ import UIKit
 /// then an edge-to-edge photo grid. The sheet presentation stays native so it stays detached from
 /// the screen edges on modern iOS.
 struct AttachmentPickerSheet: View {
+    private enum Mode {
+        case gallery
+        case files
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .gallery:
+                return "Gallery"
+            case .files:
+                return "Files"
+            }
+        }
+    }
+
+    private static let buttonSize: CGFloat = 48
+
     let extraActions: [AttachmentPickerAction]
     let onCameraImage: (UIImage) -> Void
     let onPhotoData: (Data) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var mode: Mode = .gallery
 
     var body: some View {
         AttachmentPickerControllerView(
@@ -34,10 +51,52 @@ struct AttachmentPickerSheet: View {
                 }
             )
         )
+        .overlay(alignment: .bottom) {
+            bottomBar
+        }
         .ignoresSafeArea(.container, edges: .bottom)
-        .presentationDetents([.fraction(0.72), .large])
+        .presentationDetents([.fraction(0.6), .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.radius.xxxl)
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: Theme.spacing.md) {
+            Button {
+                dismiss()
+            } label: {
+                Image("chevron.left")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 30, height: 30)
+                    .foregroundStyle(Theme.colors.white)
+                    .frame(width: Self.buttonSize, height: Self.buttonSize)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.clear.tint(Theme.colors.black.opacity(0.5)).interactive(), in: .circle)
+            .accessibilityLabel("Close")
+
+            Spacer(minLength: 0)
+
+            Menu {
+                Button("Gallery") { mode = .gallery }
+                Button("Files") { mode = .files }
+            } label: {
+                Text(mode.title)
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .foregroundStyle(Theme.colors.white)
+                    .padding(.horizontal, Theme.spacing.xl)
+                    .frame(height: Self.buttonSize)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.clear.tint(Theme.colors.black.opacity(0.5)).interactive(), in: Capsule())
+        }
+        .padding(.horizontal, Theme.spacing.xxxl)
+        .padding(.top, Theme.spacing.sm)
+        .padding(.bottom, Theme.spacing.xxxl)
     }
 }
 
