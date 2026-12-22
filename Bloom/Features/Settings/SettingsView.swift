@@ -134,9 +134,9 @@ struct SettingsView: View {
 
     @ToolbarContentBuilder
     private var settingsToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarLeading) {
+        ToolbarItem(placement: .topBarLeading) {
             if isEditingProfile {
-                ProfileEditCancelButton(identifier: "settingsEditCancelButton", action: closeEditing)
+                ProfileEditCancelButton(identifier: "settingsEditCancelButton") { closeEditing() }
             } else {
                 Button {
                     isQRCodePresented = true
@@ -152,11 +152,11 @@ struct SettingsView: View {
             }
         }
 
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarItem(placement: .topBarTrailing) {
             if isEditingProfile {
-                ProfileSaveToolbarButton(action: saveEditing)
+                ProfileSaveToolbarButton { saveEditing() }
             } else {
-                ProfileEditToolbarButton(identifier: "settingsEditButton", action: beginEditing)
+                ProfileEditToolbarButton(identifier: "settingsEditButton") { beginEditing() }
             }
         }
     }

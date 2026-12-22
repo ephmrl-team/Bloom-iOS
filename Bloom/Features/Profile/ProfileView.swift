@@ -88,12 +88,20 @@ struct ProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            profileToolbar(
-                isEditing: isEditingProfile,
-                onEdit: beginEditing,
-                onCancel: closeEditing,
-                onSave: saveEditing
-            )
+            if isMe {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if isEditingProfile {
+                        ProfileSaveToolbarButton { saveEditing() }
+                    } else {
+                        ProfileEditToolbarButton { beginEditing() }
+                    }
+                }
+                if isEditingProfile {
+                    ToolbarItem(placement: .topBarLeading) {
+                        ProfileEditCancelButton { closeEditing() }
+                    }
+                }
+            }
         }
         .animation(.default, value: isEditingProfile)
         .task {
