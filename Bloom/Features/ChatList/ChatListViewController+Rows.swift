@@ -49,9 +49,13 @@ extension ChatListViewController {
                 tableView.reloadData()
             }
         } else {
-            reconfigureVisibleCells(snapshot: snapshot)
+            reconfigureVisibleCells(snapshot: snapshot, changedIDs: changedIDs(from: oldRows, to: newRows))
         }
         updatePinTint(pinned: !newPinned.isEmpty, reduceMotion: snapshot.reduceMotion)
+    }
+
+    private func changedIDs(from old: [ChatListRowModel], to new: [ChatListRowModel]) -> Set<Int> {
+        Set(zip(old, new).compactMap { old, new in old == new ? nil : new.chatID })
     }
 
     private func singleMove(from oldIDs: [Int], to newIDs: [Int]) -> (Int, Int)? {
@@ -77,10 +81,16 @@ extension ChatListViewController {
         return nil
     }
 
-    func reconfigureVisibleCells(snapshot: ChatListSnapshot) {
+    func reconfigureVisibleCells(snapshot: ChatListSnapshot, changedIDs: Set<Int>? = nil) {
+        let appearanceChanged = lastAppliedAccent != snapshot.accent
+            || lastAppliedReduceMotion != snapshot.reduceMotion
+        lastAppliedAccent = snapshot.accent
+        lastAppliedReduceMotion = snapshot.reduceMotion
+        let filter = appearanceChanged ? nil : changedIDs
         for indexPath in tableView.indexPathsForVisibleRows ?? [] {
             guard let cell = tableView.cellForRow(at: indexPath) as? ChatListCell,
-                  let model = row(at: indexPath)
+                  let model = row(at: indexPath),
+                  filter?.contains(model.chatID) ?? true
             else {
                 continue
             }

@@ -21,6 +21,8 @@ final class ChatListCell: UITableViewCell {
     let chatAccessoryView = ChatListAccessoryView()
     let pinIconView = UIImageView()
     private var model: ChatListRowModel?
+    private var appliedAccent: AppAccent?
+    private var appliedReduceMotion = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -45,6 +47,8 @@ final class ChatListCell: UITableViewCell {
         chatAccessoryView.reset()
         typingDots.stop()
         model = nil
+        appliedAccent = nil
+        appliedReduceMotion = false
         accessibilityIdentifier = nil
         accessibilityLabel = nil
         lastMessageLabel.alpha = 1
@@ -52,8 +56,15 @@ final class ChatListCell: UITableViewCell {
     }
 
     func configure(model: ChatListRowModel, accent: AppAccent, reduceMotion: Bool) {
+        if let current = self.model, current == model,
+           appliedAccent == accent, appliedReduceMotion == reduceMotion
+        {
+            return
+        }
         let typingChanged = self.model.map { $0.isTyping != model.isTyping } ?? false
         self.model = model
+        appliedAccent = accent
+        appliedReduceMotion = reduceMotion
         accessibilityIdentifier = "chatRow_\(model.chatID)"
         accessibilityLabel = model.accessibilityDescription
         contentView.backgroundColor = .clear

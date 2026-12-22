@@ -27,6 +27,8 @@ final class ChatListViewController: UIViewController {
     var pinTo: CGFloat = 0
     var pinStart: CFTimeInterval = 0
     var timeCache: [Int64: String] = [:]
+    var lastAppliedAccent: AppAccent?
+    var lastAppliedReduceMotion = false
     var timeCacheDay = Date.distantPast
     var prefetchTasks: [Int: Task<Void, Never>] = [:]
     var pinnedCount = 0
