@@ -31,8 +31,8 @@ final class AvatarImageStore {
 
     private var inFlight: [String: Task<UIImage?, Never>] = [:]
     private nonisolated static let buckets = [64, 128, 256, 512]
-    private nonisolated static let maxBytes = 5 * 1024 * 1024
-    private nonisolated static let session: URLSession = {
+    nonisolated static let maxBytes = 5 * 1024 * 1024
+    nonisolated static let session: URLSession = {
         let configuration = URLSessionConfiguration.default
         configuration.urlCache = URLCache(
             memoryCapacity: 16 * 1024 * 1024,
@@ -202,11 +202,11 @@ final class AvatarImageStore {
         return root.appendingPathComponent("Avatars", isDirectory: true).appendingPathComponent(name)
     }
 
-    private nonisolated static func readDisk(cacheKey: String) -> Data? {
+    nonisolated static func readDisk(cacheKey: String) -> Data? {
         try? Data(contentsOf: diskURL(for: cacheKey))
     }
 
-    private nonisolated static func writeDisk(_ data: Data, cacheKey: String) {
+    nonisolated static func writeDisk(_ data: Data, cacheKey: String) {
         let url = diskURL(for: cacheKey)
         do {
             try FileManager.default.createDirectory(

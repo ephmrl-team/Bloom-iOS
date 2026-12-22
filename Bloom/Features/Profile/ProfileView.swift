@@ -77,7 +77,10 @@ struct ProfileView: View {
         .overlay {
             ProfileFloatingAvatarView(
                 scrollState: scrollState,
-                avatar: editModel?.avatarSource ?? avatarSource
+                avatar: editModel?.avatarSource ?? avatarSource,
+                uploadProgress: editModel?.isUploadingAvatar == true ? editModel?.avatarUploadProgress : nil,
+                previewImage: editModel?.avatarPreviewImage,
+                allowsPreview: !isEditingProfile
             )
         }
         .overlay {

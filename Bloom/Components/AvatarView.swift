@@ -38,6 +38,7 @@ struct AvatarView: View {
     var animated: Bool = false
     /// Stretches the avatar to the space it is given instead of its fixed `size`.
     var fills: Bool = false
+    var localImage: UIImage? = .none
 
     @Environment(\.displayScale) private var displayScale
     @State private var loadedImage: UIImage?
@@ -59,30 +60,54 @@ struct AvatarView: View {
         AvatarURLResolver.url(for: image) != nil
     }
 
+    private var loadedOrLocalImage: UIImage? {
+        if let localImage {
+            return localImage
+        }
+        return loadedImage ?? AvatarImageStore.shared.cached(
+            identifier: image,
+            targetSize: targetSize,
+            scale: 2
+        )
+    }
+
+    private var placeholder: UIImage? {
+        placeholderImage ?? AvatarImageStore.shared.cachedPlaceholder(for: thumbhash)
+    }
+
+    private var contentKey: String {
+        let localID = localImage.map { String(ObjectIdentifier($0).hashValue) } ?? ""
+        let loadedID = loadedImage.map { String(ObjectIdentifier($0).hashValue) } ?? ""
+        let placeholderID = placeholderImage.map { String(ObjectIdentifier($0).hashValue) } ?? ""
+        return "\(localID)|\(loadedID)|\(placeholderID)|\(image ?? "")|\(thumbhash ?? "")"
+    }
+
     var body: some View {
-        Group {
-            if let uiImage = loadedImage ?? AvatarImageStore.shared.cached(
-                identifier: image,
-                targetSize: targetSize,
-                scale: 2
-            ) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFill()
-            } else if let placeholder = placeholderImage
-                ?? AvatarImageStore.shared.cachedPlaceholder(for: thumbhash)
-            {
+        ZStack {
+            if let placeholder {
                 Image(uiImage: placeholder)
                     .resizable()
                     .interpolation(.medium)
                     .scaledToFill()
-            } else if hasRemoteImage {
-                Theme.colors.secondaryBackground
-            } else {
-                defaultAvatarView
+                    .transition(.opacity)
+            }
+            if let uiImage = loadedOrLocalImage {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .transition(.opacity)
+            } else if placeholder == nil {
+                if hasRemoteImage {
+                    Theme.colors.secondaryBackground
+                        .transition(.opacity)
+                } else {
+                    defaultAvatarView
+                        .transition(.opacity)
+                }
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: contentKey)
         .frame(width: fills ? nil : dimension, height: fills ? nil : dimension)
         .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
         .clipShape(square ? AnyShape(Rectangle()) : AnyShape(Circle()))

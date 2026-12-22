@@ -60,7 +60,13 @@ struct SettingsView: View {
         .profileToolbarBlur(scrollState: scrollState, color: Theme.colors.settingsBackground)
         .overlay {
             if let avatar = editModel?.avatarSource ?? profileAvatar {
-                ProfileFloatingAvatarView(scrollState: scrollState, avatar: avatar)
+                ProfileFloatingAvatarView(
+                    scrollState: scrollState,
+                    avatar: avatar,
+                    uploadProgress: editModel?.isUploadingAvatar == true ? editModel?.avatarUploadProgress : nil,
+                    previewImage: editModel?.avatarPreviewImage,
+                    allowsPreview: !isEditingProfile
+                )
             }
         }
         .overlay {

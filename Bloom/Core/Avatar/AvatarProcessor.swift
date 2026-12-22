@@ -14,20 +14,25 @@ nonisolated struct ProcessedAvatar: Sendable {
     let thumbhash: String
 }
 
-/// Turns a picked photo, camera shot or the default blob into a 512×512, metadata-free WebP
-/// plus its ThumbHash. All functions are synchronous and safe to run in a detached task.
+/// Turns a picked photo, camera shot or the default blob into a 512×512 high-quality WebP plus its
+/// ThumbHash. All functions are synchronous and safe to run in a detached task.
 nonisolated enum AvatarProcessor {
-    static let outputSize = 512
+    private static let maxOutputSide = 512
+    private static let sourceMaxPixelSize = 2048
     private static let thumbhashSize = 100
-    private static let quality: Float = 0.85
-    private static let thumbnailSourceSize = 1024
+    private static let quality: Float = 0.92
 
     static func process(data: Data) -> ProcessedAvatar? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let pixelWidth = (properties?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let pixelHeight = (properties?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        let sourceSize = max(pixelWidth, pixelHeight)
+        let maxPixelSize = sourceSize > 0 ? min(sourceSize, sourceMaxPixelSize) : sourceMaxPixelSize
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: thumbnailSourceSize,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
             kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
@@ -49,11 +54,12 @@ nonisolated enum AvatarProcessor {
             width: side,
             height: side
         )
-        guard let square = cgImage.cropping(to: crop), let rgba = render(square, size: outputSize),
+        let outputSide = min(side, maxOutputSide)
+        guard let square = cgImage.cropping(to: crop), let rgba = render(square, size: outputSide),
               let webp = AvatarWebP.encode(
                   rgba: rgba,
-                  width: outputSize,
-                  height: outputSize,
+                  width: outputSide,
+                  height: outputSide,
                   quality: quality
               ),
               let thumbRGBA = render(square, size: thumbhashSize),

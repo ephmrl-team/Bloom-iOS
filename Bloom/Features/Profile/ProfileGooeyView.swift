@@ -18,6 +18,7 @@ struct ProfileGooeyView: View {
     let islandSize: CGSize
     let mergeProgress: CGFloat
     let overscroll: CGFloat
+    let localImage: UIImage?
 
     var body: some View {
         if mergeProgress <= 0 {
@@ -33,7 +34,8 @@ struct ProfileGooeyView: View {
                     name: avatar.name,
                     seed: avatar.seed,
                     animated: true,
-                    fills: true
+                    fills: true,
+                    localImage: localImage
                 )
                 .frame(width: avatarSize, height: avatarSize)
                 .clipShape(Circle())
@@ -55,7 +57,8 @@ struct ProfileGooeyView: View {
             EquatableView(
                 content: ProfileGooeyAvatar(
                     avatar: avatar,
-                    size: avatarSize
+                    size: avatarSize,
+                    localImage: localImage
                 )
             )
             .compositingGroup()
@@ -117,6 +120,11 @@ struct ProfileGooeyView: View {
 private struct ProfileGooeyAvatar: View, Equatable {
     let avatar: AvatarSource
     let size: CGFloat
+    let localImage: UIImage?
+
+    static func == (lhs: ProfileGooeyAvatar, rhs: ProfileGooeyAvatar) -> Bool {
+        lhs.avatar == rhs.avatar && lhs.size == rhs.size && lhs.localImage === rhs.localImage
+    }
 
     var body: some View {
         AvatarView(
@@ -126,7 +134,8 @@ private struct ProfileGooeyAvatar: View, Equatable {
             id: avatar.id,
             name: avatar.name,
             seed: avatar.seed,
-            fills: true
+            fills: true,
+            localImage: localImage
         )
         .frame(width: size, height: size)
     }
