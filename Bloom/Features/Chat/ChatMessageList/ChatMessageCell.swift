@@ -54,7 +54,9 @@ final class ChatMessageCell: UICollectionViewCell {
     /// An emoji bubble has no fill, so a backdrop blur would frost the list behind it.
     var allowsBlur = true
     private var isEmojiMessage = false
+    private var lastAppliedKey: ChatMessageCellAppliedKey?
     var showsStatus = false
+
     /// The untransformed bubble frame, so a reveal's +135 translation cannot move the pill.
     var bubbleFrame: CGRect = .zero
     var isTypingMorphing = false
@@ -128,6 +130,7 @@ final class ChatMessageCell: UICollectionViewCell {
         resetStatus()
         item = nil
         renderID = nil
+        lastAppliedKey = nil
         onLongPress = nil
         onStatusTap = nil
         onOpenThread = nil
@@ -140,9 +143,12 @@ final class ChatMessageCell: UICollectionViewCell {
         state: ChatCellState
     ) {
         guard case let .message(item, isGroupStart, _) = row else { return }
+        configureActions(state)
+        let key = appliedKey(item: item, metrics: metrics, isGroupStart: isGroupStart, state: state)
+        guard key != lastAppliedKey, !isTypingMorphing else { return }
+        lastAppliedKey = key
         let previous = adopt(item)
         isEmojiMessage = metrics.emoji
-        configureActions(state)
         if item.isTyping {
             configureTyping(metrics: metrics, state: state, isGroupStart: isGroupStart)
         } else {

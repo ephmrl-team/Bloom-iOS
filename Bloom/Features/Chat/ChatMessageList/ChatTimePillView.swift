@@ -8,8 +8,9 @@ import UIKit
 
 /// The glass time badge shared by emoji bubbles and link preview cards.
 final class ChatTimePillView: UIView {
-    private let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+    private let glass = UIVisualEffectView(effect: ChatGlassEffect.regular)
     private let label = UILabel()
+    private var isClearGlass = false
     var trailingInset: CGFloat = 0 {
         didSet { setNeedsLayout() }
     }
@@ -35,7 +36,9 @@ final class ChatTimePillView: UIView {
     }
 
     func setStyle(clearGlass: Bool) {
-        glass.effect = UIGlassEffect(style: clearGlass ? .clear : .regular)
+        guard clearGlass != isClearGlass else { return }
+        isClearGlass = clearGlass
+        glass.effect = ChatGlassEffect.effect(clearGlass: clearGlass)
     }
 
     override func layoutSubviews() {

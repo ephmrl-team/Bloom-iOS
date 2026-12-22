@@ -78,9 +78,8 @@ extension ChatBubbleView {
     func updateGlass(clearGlass: Bool) {
         guard isClearGlass != clearGlass else { return }
         isClearGlass = clearGlass
-        let style: UIGlassEffect.Style = clearGlass ? .clear : .regular
         timePill.setStyle(clearGlass: clearGlass)
-        glassBackground.effect = UIGlassEffect(style: style)
+        glassBackground.effect = ChatGlassEffect.effect(clearGlass: clearGlass)
     }
 
     func configureStatusView() {

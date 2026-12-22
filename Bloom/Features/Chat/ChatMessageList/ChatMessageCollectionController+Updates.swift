@@ -132,7 +132,8 @@ extension ChatMessageCollectionController {
             }
             // A pending message is confirmed while its insert is still animating: re-laying out now
             // would snap the shift, so only the cells are refreshed.
-            refreshVisibleCells(invalidate: insertDepth == 0)
+            let invalidate = insertDepth == 0 && (change.structureChanged || change.updates?.isEmpty == false)
+            refreshVisibleCells(invalidate: invalidate)
             return
         }
         typingMorph.startAnimating()

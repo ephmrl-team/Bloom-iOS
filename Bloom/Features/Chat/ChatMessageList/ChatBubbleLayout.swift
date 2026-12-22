@@ -7,7 +7,7 @@ import BloomCore
 import UIKit
 
 /// Sizes and inner frames of one bubble, computed once per message and width.
-struct ChatBubbleMetrics {
+struct ChatBubbleMetrics: Equatable {
     let size: CGSize
     let textFrame: CGRect
     let timeFrame: CGRect

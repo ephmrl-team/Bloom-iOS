@@ -15,7 +15,7 @@ final class ChatBubbleView: UIView {
     }
 
     let background = UIView()
-    let glassBackground = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+    let glassBackground = UIVisualEffectView(effect: ChatGlassEffect.regular)
     let textLabel = UILabel()
     let timeLabel = UILabel()
     let timePill = ChatTimePillView()
