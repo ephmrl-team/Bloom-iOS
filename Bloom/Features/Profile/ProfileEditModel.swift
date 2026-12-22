@@ -6,6 +6,7 @@
 import BloomCore
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
@@ -20,6 +21,8 @@ final class ProfileEditModel {
     var alert: ProfileEditAlert?
     var isAvatarPickerPresented = false
     var isUploadingAvatar = false
+    var avatarPreviewImage: UIImage?
+    var avatarUploadProgress: Double = 0
 
     static let bioLimit = 100
 
