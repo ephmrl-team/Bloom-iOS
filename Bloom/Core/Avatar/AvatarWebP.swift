@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import Accelerate
 import CoreGraphics
 import Foundation
 import libwebp
@@ -51,8 +52,9 @@ nonisolated enum AvatarWebP {
         rgba.withUnsafeMutableBytes { destination in
             destination.copyMemory(from: UnsafeRawBufferPointer(start: decoded, count: byteCount))
         }
-        premultiply(&rgba)
-        guard let source = makeImage(rgba: rgba, width: Int(width), height: Int(height)) else { return nil }
+        guard premultiply(&rgba, width: Int(width), height: Int(height)),
+              let source = makeImage(rgba: rgba, width: Int(width), height: Int(height))
+        else { return nil }
         return downsampled(source, maxPixelSize: maxPixelSize) ?? source
     }
 
@@ -96,16 +98,18 @@ nonisolated enum AvatarWebP {
     }
 
     /// WebPDecodeRGBA returns straight alpha; CGImage expects premultiplied pixels.
-    private static func premultiply(_ rgba: inout [UInt8]) {
-        var index = 0
-        while index + 3 < rgba.count {
-            let alpha = Int(rgba[index + 3])
-            if alpha < 255 {
-                rgba[index] = UInt8(Int(rgba[index]) * alpha / 255)
-                rgba[index + 1] = UInt8(Int(rgba[index + 1]) * alpha / 255)
-                rgba[index + 2] = UInt8(Int(rgba[index + 2]) * alpha / 255)
-            }
-            index += 4
+    private static func premultiply(_ rgba: inout [UInt8], width: Int, height: Int) -> Bool {
+        rgba.withUnsafeMutableBytes { buffer in
+            guard let base = buffer.baseAddress else { return false }
+            var source = vImage_Buffer(
+                data: base,
+                height: vImagePixelCount(height),
+                width: vImagePixelCount(width),
+                rowBytes: width * 4
+            )
+            var destination = source
+            let flags = vImage_Flags(kvImageNoFlags)
+            return vImagePremultiplyData_RGBA8888(&source, &destination, flags) == kvImageNoError
         }
     }
 }

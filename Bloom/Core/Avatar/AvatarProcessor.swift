@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import Accelerate
 import BloomCore
 import CoreGraphics
 import Foundation
@@ -42,11 +43,15 @@ nonisolated enum AvatarProcessor {
     }
 
     static func process(cameraImage: UIImage) -> ProcessedAvatar? {
-        guard let data = cameraImage.jpegData(compressionQuality: 1) else { return nil }
-        return process(data: data)
+        guard let cgImage = cameraImage.cgImage else { return nil }
+        return process(cgImage: cgImage, orientation: cameraImage.imageOrientation)
     }
 
     private static func process(cgImage: CGImage) -> ProcessedAvatar? {
+        process(cgImage: cgImage, orientation: .up)
+    }
+
+    private static func process(cgImage: CGImage, orientation: UIImage.Orientation) -> ProcessedAvatar? {
         let side = min(cgImage.width, cgImage.height)
         let crop = CGRect(
             x: (cgImage.width - side) / 2,
@@ -55,14 +60,15 @@ nonisolated enum AvatarProcessor {
             height: side
         )
         let outputSide = min(side, maxOutputSide)
-        guard let square = cgImage.cropping(to: crop), let rgba = render(square, size: outputSide),
+        guard let square = cgImage.cropping(to: crop),
+              let rgba = render(square, size: outputSide, orientation: orientation),
               let webp = AvatarWebP.encode(
                   rgba: rgba,
                   width: outputSide,
                   height: outputSide,
                   quality: quality
               ),
-              let thumbRGBA = render(square, size: thumbhashSize),
+              let thumbRGBA = render(square, size: thumbhashSize, orientation: orientation),
               let hash = ThumbHash.encode(rgba: thumbRGBA, width: thumbhashSize, height: thumbhashSize)
         else {
             return nil
@@ -71,7 +77,11 @@ nonisolated enum AvatarProcessor {
     }
 
     /// Draws a square into a straight-alpha RGBA buffer; drawing also strips all source metadata.
-    private static func render(_ image: CGImage, size: Int) -> [UInt8]? {
+    private static func render(
+        _ image: CGImage,
+        size: Int,
+        orientation: UIImage.Orientation
+    ) -> [UInt8]? {
         var rgba = [UInt8](repeating: 0, count: size * size * 4)
         let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
             guard let base = buffer.baseAddress,
@@ -88,24 +98,49 @@ nonisolated enum AvatarProcessor {
                 return false
             }
             context.interpolationQuality = .high
+            apply(orientation, to: context, size: CGFloat(size))
             context.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
             return true
         }
         guard drawn else { return nil }
-        unpremultiply(&rgba)
-        return rgba
+        return unpremultiply(&rgba, width: size, height: size) ? rgba : nil
     }
 
-    private static func unpremultiply(_ rgba: inout [UInt8]) {
-        var index = 0
-        while index + 3 < rgba.count {
-            let alpha = Int(rgba[index + 3])
-            if alpha > 0, alpha < 255 {
-                rgba[index] = UInt8(min(255, Int(rgba[index]) * 255 / alpha))
-                rgba[index + 1] = UInt8(min(255, Int(rgba[index + 1]) * 255 / alpha))
-                rgba[index + 2] = UInt8(min(255, Int(rgba[index + 2]) * 255 / alpha))
-            }
-            index += 4
+    private static func apply(_ orientation: UIImage.Orientation, to context: CGContext, size: CGFloat) {
+        var transform = CGAffineTransform.identity
+        switch orientation {
+        case .down, .downMirrored:
+            transform = transform.translatedBy(x: size, y: size).rotated(by: .pi)
+        case .left, .leftMirrored:
+            transform = transform.translatedBy(x: size, y: 0).rotated(by: .pi / 2)
+        case .right, .rightMirrored:
+            transform = transform.translatedBy(x: 0, y: size).rotated(by: -.pi / 2)
+        case .up, .upMirrored:
+            break
+        @unknown default:
+            break
+        }
+        switch orientation {
+        case .upMirrored, .downMirrored, .leftMirrored, .rightMirrored:
+            transform = transform.translatedBy(x: size, y: 0).scaledBy(x: -1, y: 1)
+        default:
+            break
+        }
+        context.concatenate(transform)
+    }
+
+    private static func unpremultiply(_ rgba: inout [UInt8], width: Int, height: Int) -> Bool {
+        rgba.withUnsafeMutableBytes { buffer in
+            guard let base = buffer.baseAddress else { return false }
+            var source = vImage_Buffer(
+                data: base,
+                height: vImagePixelCount(height),
+                width: vImagePixelCount(width),
+                rowBytes: width * 4
+            )
+            var destination = source
+            let flags = vImage_Flags(kvImageNoFlags)
+            return vImageUnpremultiplyData_RGBA8888(&source, &destination, flags) == kvImageNoError
         }
     }
 }
