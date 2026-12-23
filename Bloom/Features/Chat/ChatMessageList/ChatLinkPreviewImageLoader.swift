@@ -27,7 +27,7 @@ enum ChatLinkPreviewImageLoader {
 
     static func image(
         for attachment: MediaAttachment,
-        loader: @escaping (MediaAttachment) async -> UIImage?
+        loader: @escaping @MainActor (MediaAttachment) async -> UIImage?
     ) async -> UIImage? {
         if let cached = cached(attachment.id) {
             return cached

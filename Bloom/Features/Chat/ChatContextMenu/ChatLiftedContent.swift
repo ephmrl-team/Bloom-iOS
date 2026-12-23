@@ -15,7 +15,7 @@ struct ChatLiftedContent: View {
     let scale: CGFloat
     let shadow: ChatMenuShadowStyle
     let shadowOpacity: Double
-    let imageLoader: ((MediaAttachment) async -> UIImage?)?
+    let imageLoader: (@MainActor (MediaAttachment) async -> UIImage?)?
 
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
@@ -47,7 +47,7 @@ private struct ChatBubbleViewRepresentable: UIViewRepresentable {
     let metrics: ChatBubbleMetrics
     let accent: AppAccent
     let clearGlass: Bool
-    let imageLoader: ((MediaAttachment) async -> UIImage?)?
+    let imageLoader: (@MainActor (MediaAttachment) async -> UIImage?)?
 
     func makeUIView(context: Context) -> ChatBubbleView {
         let view = ChatBubbleView()

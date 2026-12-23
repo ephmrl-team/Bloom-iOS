@@ -36,7 +36,7 @@ final class ChatBubbleView: UIView {
     var onOpenLink: ((URL) -> Void)?
     var onOpenMention: ((String, UUID) -> Void)?
     var renderID: UUID?
-    var loadPreviewImage: ((MediaAttachment) async -> UIImage?)?
+    var loadPreviewImage: (@MainActor (MediaAttachment) async -> UIImage?)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)

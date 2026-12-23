@@ -28,7 +28,7 @@ struct ChatCellState {
     let onReplySwipe: (ChatReplySwipeEvent) -> Void
     let onOpenLink: (URL) -> Void
     let onOpenMention: (String, UUID) -> Void
-    let loadPreviewImage: (MediaAttachment) async -> UIImage?
+    let loadPreviewImage: @MainActor (MediaAttachment) async -> UIImage?
 }
 
 /// One bubble plus the glass status pill in its corner. Frames are precomputed.

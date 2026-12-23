@@ -126,7 +126,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
                 router?.push(.profile(id: user.id))
             }
         }
-        controller.loadPreviewImage = { [weak bloomManager] attachment in
+        controller.loadPreviewImage = { @MainActor [weak bloomManager] attachment in
             await ChatLinkPreviewImageLoader.load(attachment: attachment, manager: bloomManager)
         }
     }

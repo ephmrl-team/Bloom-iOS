@@ -69,7 +69,7 @@ final class ChatLinkPreviewView: UIView {
         item: MessageItem,
         metrics: ChatLinkPreviewMetrics,
         clearGlass: Bool,
-        imageLoader: ((MediaAttachment) async -> UIImage?)? = nil
+        imageLoader: (@MainActor (MediaAttachment) async -> UIImage?)? = nil
     ) {
         guard let preview = item.preview else { return }
         if self.metrics != metrics {
@@ -114,7 +114,7 @@ final class ChatLinkPreviewView: UIView {
         timePill.frame = metrics.timePillFrame
     }
 
-    private func loadImage(_ attachment: MediaAttachment?, loader: ((MediaAttachment) async -> UIImage?)?) {
+    private func loadImage(_ attachment: MediaAttachment?, loader: (@MainActor (MediaAttachment) async -> UIImage?)?) {
         guard let attachment else {
             clearImage()
             return
@@ -173,7 +173,7 @@ final class ChatLinkPreviewView: UIView {
     private func startLoad(
         _ attachment: MediaAttachment,
         id: String,
-        loader: @escaping (MediaAttachment) async -> UIImage?
+        loader: @escaping @MainActor (MediaAttachment) async -> UIImage?
     ) {
         imageTask = Task { [weak self] in
             let image = await ChatLinkPreviewImageLoader.image(for: attachment, loader: loader)

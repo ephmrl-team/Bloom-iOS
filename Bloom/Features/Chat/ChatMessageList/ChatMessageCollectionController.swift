@@ -77,7 +77,7 @@ final class ChatMessageCollectionController: UIViewController {
     var onResendUnsent: ((MessageItem) -> Void)?
     var onDeleteUnsent: ((MessageItem) -> Void)?
     var onDeleteMessage: ((MessageItem, Bool) -> Void)?
-    var loadPreviewImage: ((MediaAttachment) async -> UIImage?)?
+    var loadPreviewImage: (@MainActor (MediaAttachment) async -> UIImage?)?
     /// Distance from the newest message, in points, on every scroll frame.
     var onScrollDistance: ((CGFloat) -> Void)?
     /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.

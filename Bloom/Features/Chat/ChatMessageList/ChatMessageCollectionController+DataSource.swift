@@ -142,7 +142,7 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             onReplySwipe: { [weak self] event in self?.handleReplySwipe(event) },
             onOpenLink: { [weak self] url in self?.onOpenLink?(url) },
             onOpenMention: { [weak self] username, renderID in self?.onOpenMention?(username, renderID) },
-            loadPreviewImage: { [weak self] attachment in await self?.loadPreviewImage?(attachment) }
+            loadPreviewImage: { @MainActor [weak self] attachment in await self?.loadPreviewImage?(attachment) }
         )
     }
 }
