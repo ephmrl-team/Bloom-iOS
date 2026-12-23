@@ -50,6 +50,7 @@ struct ChatListView: View {
             currentUserID: bloomManager.currentUser?.id ?? "",
             activeChatID: pending?.chatID,
             pendingMessage: pending?.message,
+            drafts: bloomManager.drafts,
             accent: AppAccent(rawValue: accentRaw) ?? .blue,
             previewWidth: previewWidth,
             reduceMotion: reduceMotion
@@ -76,6 +77,9 @@ struct ChatListView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ChatListToolbar()
+        }
+        .task(id: bloomManager.conversations.map(\.id)) {
+            await bloomManager.refreshDrafts()
         }
         .task {
             #if DEBUG

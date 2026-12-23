@@ -18,8 +18,7 @@ struct ChatFooterView: View {
     @State private var inputBarHeight: CGFloat = Self.controlSize
     @State private var isRecordingLocked: Bool = false
     @State private var typingTask: Task<Void, Never>?
-    @State private var draftTask: Task<Void, Never>?
-    @State private var hasDraft = false
+    @State private var draftSaver: DraftAutosaver?
 
     @FocusState private var focused: Bool
     @Namespace private var inputNS
@@ -67,65 +66,26 @@ struct ChatFooterView: View {
         .onChange(of: keyboard.focusRestores) { focused = true }
         .onChange(of: text) {
             updateTyping()
-            scheduleDraftSave()
+            draftSaver?.contentChanged(text)
         }
         .onChange(of: focused) { updateTyping() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
-                flushDraft()
+                draftSaver?.flush(text)
             }
         }
         .task(id: store.chatID) {
-            await loadDraft()
+            draftSaver?.flush(text)
+            let saver = DraftAutosaver(store: store)
+            draftSaver = saver
+            let draft = await saver.load()
+            guard !Task.isCancelled, text.isEmpty else { return }
+            text = draft
         }
         .onDisappear {
             focused = false
             stopTyping()
-            flushDraft()
-        }
-    }
-
-    private func loadDraft() async {
-        let draft = await store.loadDraft()
-        guard !Task.isCancelled, text.isEmpty else { return }
-        text = draft
-        hasDraft = !draft.isEmpty
-    }
-
-    private func scheduleDraftSave() {
-        draftTask?.cancel()
-        let content = text
-        let shouldDelete = content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard !shouldDelete || hasDraft else { return }
-        let store = store
-        draftTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            if shouldDelete {
-                await store.deleteDraft()
-                hasDraft = false
-            } else {
-                await store.saveDraft(content)
-                hasDraft = true
-            }
-        }
-    }
-
-    private func flushDraft() {
-        draftTask?.cancel()
-        draftTask = nil
-        let content = text
-        let shouldDelete = content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        guard !shouldDelete || hasDraft else { return }
-        let store = store
-        Task { @MainActor in
-            if shouldDelete {
-                await store.deleteDraft()
-                hasDraft = false
-            } else {
-                await store.saveDraft(content)
-                hasDraft = true
-            }
+            draftSaver?.flush(text)
         }
     }
 

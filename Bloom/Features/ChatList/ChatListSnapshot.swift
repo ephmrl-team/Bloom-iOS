@@ -13,6 +13,7 @@ struct ChatListSnapshot: Equatable {
     let currentUserID: String
     let activeChatID: Int?
     let pendingMessage: MessageItem?
+    let drafts: [Int: String]
     let accent: AppAccent
     let previewWidth: CGFloat
     let reduceMotion: Bool

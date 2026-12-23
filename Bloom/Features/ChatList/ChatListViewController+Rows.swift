@@ -103,19 +103,19 @@ extension ChatListViewController {
     }
 
     private func makeRow(for chat: ChatResponse, snapshot: ChatListSnapshot) -> ChatListRowModel {
-        let name = chat.recipient?.displayName
-            ?? chat.recipient?.username
-            ?? String(localized: "Unknown")
+        let name = displayName(for: chat)
         let pending = snapshot.activeChatID == chat.id ? snapshot.pendingMessage : nil
         let lastText = pending?.content
             ?? chat.lastMessage?.content
             ?? String(localized: "No messages")
+        let draft = pending == nil ? snapshot.drafts[chat.id] : nil
         let receipt = receipt(for: chat, pending: pending, currentUserID: snapshot.currentUserID)
         return ChatListRowModel(
             chat: chat,
             chatID: chat.id,
             name: name,
             lastMessage: lastText,
+            draftText: draft?.isEmpty == false ? draft : nil,
             time: formatTime(from: chat.lastMessage?.timestamp),
             isMuted: chat.isMuted,
             isTyping: snapshot.typingChatIDs.contains(chat.id),
@@ -128,6 +128,10 @@ extension ChatListViewController {
             avatarID: chat.recipient?.id ?? String(chat.id),
             avatarSeed: chat.recipient?.username ?? String(chat.id)
         )
+    }
+
+    private func displayName(for chat: ChatResponse) -> String {
+        chat.recipient?.displayName ?? chat.recipient?.username ?? String(localized: "Unknown")
     }
 
     func receipt(

@@ -77,7 +77,7 @@ final class ChatListCell: UITableViewCell {
     private func configureContent(_ model: ChatListRowModel) {
         nameLabel.text = model.name
         timeLabel.text = model.time
-        lastMessageLabel.text = model.lastMessage
+        configureMessageLabel(model)
         mutedIconView.isHidden = !model.isMuted
         pinIconView.isHidden = !model.showsPinIcon
         avatarView.configure(
@@ -86,6 +86,30 @@ final class ChatListCell: UITableViewCell {
             id: model.avatarID,
             seed: model.avatarSeed
         )
+    }
+
+    private func configureMessageLabel(_ model: ChatListRowModel) {
+        guard let draft = model.draftText else {
+            lastMessageLabel.attributedText = nil
+            lastMessageLabel.text = model.lastMessage
+            lastMessageLabel.textColor = UIColor(Theme.colors.secondaryText)
+            return
+        }
+        let attributed = NSMutableAttributedString(
+            string: String(localized: "Draft:") + " ",
+            attributes: [
+                .font: ChatListLayout.messageFont,
+                .foregroundColor: UIColor(Theme.colors.red),
+            ]
+        )
+        attributed.append(NSAttributedString(
+            string: draft,
+            attributes: [
+                .font: ChatListLayout.messageFont,
+                .foregroundColor: UIColor(Theme.colors.secondaryText),
+            ]
+        ))
+        lastMessageLabel.attributedText = attributed
     }
 
     private func configureAccessory(model: ChatListRowModel, accent: AppAccent, reduceMotion: Bool) {

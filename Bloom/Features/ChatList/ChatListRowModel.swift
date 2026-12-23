@@ -18,6 +18,7 @@ struct ChatListRowModel: Equatable, Identifiable {
     let chatID: Int
     let name: String
     let lastMessage: String
+    let draftText: String?
     let time: String
     let isMuted: Bool
     let isTyping: Bool
@@ -36,7 +37,13 @@ struct ChatListRowModel: Equatable, Identifiable {
 
     var accessibilityDescription: String {
         var parts = [name]
-        parts.append(isTyping ? String(localized: "typing") : lastMessage)
+        if isTyping {
+            parts.append(String(localized: "typing"))
+        } else if let draftText {
+            parts.append(String(localized: "Draft:") + " " + draftText)
+        } else {
+            parts.append(lastMessage)
+        }
         if !time.isEmpty {
             parts.append(time)
         }
