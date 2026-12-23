@@ -47,13 +47,12 @@ enum ChatLinkPreviewImageLoader {
     }
 
     static func load(attachment: MediaAttachment, manager: BloomManager?) async -> UIImage? {
-        let id = attachment.id
-        if let cached = await loadFromDisk(id: id) {
+        let url = diskURL(for: attachment.id)
+        if let cached = await loadFromDisk(url: url) {
             return cached
         }
         guard let manager, let result = await manager.downloadMedia(attachment) else { return nil }
         let path = result.path
-        let url = diskURL(for: id)
         let task: Task<CGImage?, Never> = Task.detached(priority: .userInitiated) {
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe),
                   let image = AvatarImageDecoder.decode(
@@ -69,8 +68,8 @@ enum ChatLinkPreviewImageLoader {
         return UIImage(cgImage: cgImage)
     }
 
-    private static func loadFromDisk(id: String) async -> UIImage? {
-        guard let url = diskURL(for: id) else { return nil }
+    private static func loadFromDisk(url: URL?) async -> UIImage? {
+        guard let url else { return nil }
         let task: Task<CGImage?, Never> = Task.detached(priority: .userInitiated) {
             guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
             return AvatarImageDecoder.decode(data, maxPixelSize: maxPixelSize)
@@ -87,7 +86,8 @@ enum ChatLinkPreviewImageLoader {
         if !FileManager.default.fileExists(atPath: directory.path) {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
-        let digest = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        guard let data = id.data(using: .utf8) else { return nil }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         return directory.appendingPathComponent(digest)
     }
 }
