@@ -120,8 +120,13 @@ extension ChatMessageCollectionController {
         wasAtBottom: Bool,
         change: ChatFeedUpdate.RowChange
     ) {
+        let oldHeights = visibleRowHeights()
         rows = newRows
         updateFeed(newRows, change: change)
+        if !morphing, insertDepth == 0, !isScrolling, hasVisibleHeightChange(from: oldHeights) {
+            animateHeightChange()
+            return
+        }
         guard morphing, insertDepth == 0, !isScrolling else {
             if morphing {
                 // A scroll or an insert is in flight: animating the transform without the row
