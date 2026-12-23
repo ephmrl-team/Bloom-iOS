@@ -17,8 +17,10 @@ final class ChatLinkPreviewView: UIView {
     private let timePill = ChatTimePillView()
     private var metrics: ChatLinkPreviewMetrics?
     private var imageTask: Task<Void, Never>?
+    private var placeholderTask: Task<Void, Never>?
     private var imageID: String?
     private var attemptedID: String?
+    private var hasLoadedImage = false
     private var url: URL?
     private var isOutgoing = false
     var accent: AppAccent = .blue
@@ -119,29 +121,51 @@ final class ChatLinkPreviewView: UIView {
         }
         let id = attachment.id
         imageView.isHidden = false
-        if imageID == id, imageView.image != nil || imageTask != nil || attemptedID == id {
+        if imageID == id, hasLoadedImage || imageTask != nil || placeholderTask != nil || attemptedID == id {
             return
         }
         imageID = id
         attemptedID = id
+        hasLoadedImage = false
+        imageTask?.cancel()
+        imageTask = nil
+        placeholderTask?.cancel()
+        placeholderTask = nil
+        imageView.image = nil
         if let cached = ChatLinkPreviewImageLoader.cached(id) {
-            imageTask?.cancel()
-            imageTask = nil
+            imageView.image = cached
+            hasLoadedImage = true
+            return
+        }
+        showThumbhash(attachment.thumbhash, id: id)
+        guard let loader else { return }
+        startLoad(attachment, id: id, loader: loader)
+    }
+
+    private func showThumbhash(_ thumbhash: String?, id: String) {
+        guard let thumbhash, !thumbhash.isEmpty else { return }
+        if let cached = AvatarImageStore.shared.cachedPlaceholder(for: thumbhash) {
             imageView.image = cached
             return
         }
-        guard let loader else {
-            imageView.image = nil
-            return
+        placeholderTask = Task { [weak self] in
+            let image = await AvatarImageStore.shared.placeholder(for: thumbhash)
+            guard !Task.isCancelled, let self, self.imageID == id, !self.hasLoadedImage else { return }
+            self.placeholderTask = nil
+            if let image {
+                self.setImage(image, animated: true)
+            }
         }
-        startLoad(attachment, id: id, loader: loader)
     }
 
     private func clearImage() {
         imageTask?.cancel()
         imageTask = nil
+        placeholderTask?.cancel()
+        placeholderTask = nil
         imageID = nil
         attemptedID = nil
+        hasLoadedImage = false
         imageView.image = nil
         imageView.isHidden = true
     }
@@ -151,13 +175,30 @@ final class ChatLinkPreviewView: UIView {
         id: String,
         loader: @escaping (MediaAttachment) async -> UIImage?
     ) {
-        imageTask?.cancel()
-        imageView.image = nil
         imageTask = Task { [weak self] in
             let image = await ChatLinkPreviewImageLoader.image(for: attachment, loader: loader)
             guard !Task.isCancelled, let self, self.imageID == id else { return }
-            self.imageView.image = image
             self.imageTask = nil
+            guard let image else { return }
+            self.hasLoadedImage = true
+            self.placeholderTask?.cancel()
+            self.placeholderTask = nil
+            self.setImage(image, animated: true)
+        }
+    }
+
+    private func setImage(_ image: UIImage?, animated: Bool) {
+        guard imageView.image !== image else { return }
+        guard animated else {
+            imageView.image = image
+            return
+        }
+        UIView.transition(
+            with: imageView,
+            duration: 0.25,
+            options: [.transitionCrossDissolve, .allowUserInteraction]
+        ) {
+            self.imageView.image = image
         }
     }
 
