@@ -23,30 +23,24 @@ extension ChatMessageCollectionController {
         return false
     }
 
-    /// The typing row is the only one that disappears without a message taking its place.
+    /// A single row that disappeared, either the typing placeholder or a deleted message.
     func typingRemovalIndex(
         old: Rows,
         new: Rows,
-        change: ChatFeedUpdate.RowChange
+        change _: ChatFeedUpdate.RowChange
     ) -> Int? {
-        guard old.count == new.count + 1 else { return nil }
-        if change.updates != nil, change.removed.count == 1,
-           let first = old.first, first.id == change.removed[0],
-           case let .message(item, _, _) = first, item.isTyping
-        {
-            return 0
+        let oldIDs = old.map(\.id)
+        let newIDs = new.map(\.id)
+        guard oldIDs.count == newIDs.count + 1 else { return nil }
+        var removed = newIDs.count
+        for index in 0 ..< newIDs.count where oldIDs[index] != newIDs[index] {
+            removed = index
+            break
         }
-        guard let index = old.firstIndex(where: {
-            if case let .message(item, _, _) = $0 {
-                return item.isTyping
-            }
-            return false
-        })
-        else { return nil }
-        let offset = old.distance(from: old.startIndex, to: index)
-        let oldIDs = old.enumerated().compactMap { $0.offset == offset ? nil : $0.element.id }
-        guard oldIDs == new.map(\.id) else { return nil }
-        return offset
+        guard removed < oldIDs.count else { return nil }
+        var remaining = oldIDs
+        remaining.remove(at: removed)
+        return remaining == newIDs ? removed : nil
     }
 
     func beginTypingRemoval(
@@ -133,6 +127,9 @@ extension ChatMessageCollectionController {
                     animated: false
                 )
                 self.hasPositioned = true
+            }
+            if self.isPinnedToBottom {
+                self.onScrollDistance?(0)
             }
             // Grouping and the read receipt move between rows on every insert. No invalidation:
             // the batch already asked for the new sizes, and invalidating mid-scroll stops it.

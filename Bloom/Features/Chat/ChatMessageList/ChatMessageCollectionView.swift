@@ -25,6 +25,7 @@ struct ChatFeedUpdate {
     let lifted: UUID?
     var hiddenMessages: Set<Int> = []
     var returnSources: [Int: CGRect] = [:]
+    var unsentIDs: Set<Int> = []
     let accent: AppAccent
     let clearGlass: Bool
     let topInset: CGFloat
@@ -58,6 +59,12 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.onDelete = { [weak store] item in
             store?.removeItems { $0.id == item.id }
         }
+        configureMessageCallbacks(controller)
+        configureLinkCallbacks(controller)
+        return controller
+    }
+
+    private func configureMessageCallbacks(_ controller: ChatMessageCollectionController) {
         controller.onForward = { [weak router] item in
             forward(item, router: router)
         }
@@ -71,8 +78,18 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             guard let store else { return }
             openThread(id, store: store, thread: thread, controller: controller)
         }
-        configureLinkCallbacks(controller)
-        return controller
+        controller.onResendUnsent = { [weak store] item in
+            guard let store else { return }
+            Task { _ = await store.resendUnsent(item) }
+        }
+        controller.onDeleteUnsent = { [weak store] item in
+            guard let store else { return }
+            Task { _ = await store.deleteUnsent(item) }
+        }
+        controller.onDeleteMessage = { [weak store] item, forEveryone in
+            guard let store else { return }
+            Task { _ = await store.deleteMessage(item.id, forEveryone: forEveryone) }
+        }
     }
 
     private func configureLinkCallbacks(_ controller: ChatMessageCollectionController) {
@@ -80,9 +97,19 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
             UIApplication.shared.open(url)
         }
-        controller.onOpenMention = { [weak bloomManager, weak router] username in
+        controller.onOpenMention = { [weak bloomManager, weak router, weak controller] username, renderID in
             Task { @MainActor in
-                guard let user = await bloomManager?.user(username: username) else { return }
+                guard let bloomManager else { return }
+                if username == bloomManager.currentUser?.username {
+                    controller?.mentionFailed(renderID: renderID)
+                    return
+                }
+                guard let user = await bloomManager.user(username: username),
+                      user.id != bloomManager.currentUser?.id
+                else {
+                    controller?.mentionFailed(renderID: renderID)
+                    return
+                }
                 router?.push(.profile(id: user.id))
             }
         }
@@ -121,9 +148,10 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     }
 
     private func attach(_ controller: ChatMessageCollectionController) {
-        scroll.controller = controller
-        controller.onScrollDistance = { [weak scroll] distance in
-            scroll?.update(distance: distance)
+        scroll.attachMain(controller)
+        controller.onScrollDistance = { [weak scroll, weak controller] distance in
+            guard let controller else { return }
+            scroll?.update(distance: distance, from: controller)
         }
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
@@ -141,6 +169,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             lifted: contextMenu.liftedRenderID,
             hiddenMessages: Set(thread.sources.keys),
             returnSources: thread.returnSources,
+            unsentIDs: store.unsentMessageIDs,
             accent: accent,
             clearGlass: clearGlass,
             topInset: topInset,

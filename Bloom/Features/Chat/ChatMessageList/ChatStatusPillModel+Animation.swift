@@ -17,7 +17,11 @@ extension ChatStatusPillModel {
         self.accent = accent
         self.phase = phase
         self.text = text
-        updateExpandedText(readTime)
+        if phase == .failed {
+            applyExpandedText(String(localized: "Not sent"))
+        } else {
+            updateExpandedText(readTime)
+        }
         if changed {
             updateDraw(animated: isVisible && isSettled)
         }
@@ -71,7 +75,7 @@ extension ChatStatusPillModel {
             scaleProgress = 1
             opacity = 1
             blur = 0
-            firstDrawn = phase != .sending
+            firstDrawn = phase == .sent || phase == .read
             secondDrawn = phase == .read
         }
     }
@@ -179,14 +183,18 @@ extension ChatStatusPillModel {
     }
 
     private func updateExpandedText(_ readTime: String?) {
-        expandedText = readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read")
+        applyExpandedText(readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read"))
+    }
+
+    private func applyExpandedText(_ text: String) {
+        expandedText = text
         let font: UIFont = ChatBubbleLayout.statusFont
         let labelWidth = ceil((expandedText as NSString).size(withAttributes: [.font: font]).width)
         expandedWidth = max(Self.size, labelWidth + 20)
     }
 
     private func updateDraw(animated: Bool) {
-        let first = phase != .sending
+        let first = phase == .sent || phase == .read
         let second = phase == .read
         let shift = tickShiftValue(expanded: isExpanded)
         guard animated else {

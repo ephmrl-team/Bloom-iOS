@@ -19,11 +19,12 @@ extension ChatMessageCell {
     func applyStatus(item: MessageItem, metrics: ChatBubbleMetrics, state: ChatCellState) {
         let isSeen = item.id > 0 && (item.seenAt != nil || item.id <= state.seenID)
         // The newest own message keeps the pill; while it is unread, the newest read one keeps its too.
-        showsStatus = item.me && (item.id == state.lastOwnID || item.id == state.lastReadOwnID)
-        let phase: ChatStatusPillModel.Phase = item.id < 0 ? .sending : (isSeen ? .read : .sent)
+        showsStatus = item.me && (state.isUnsent || item.id == state.lastOwnID || item.id == state.lastReadOwnID)
+        let phase: ChatStatusPillModel.Phase = state.isUnsent
+            ? .failed
+            : (item.id < 0 ? .sending : (isSeen ? .read : .sent))
         if metrics.emoji {
-            let readTime = item.seenAt.map(MessagesStore.formatted)
-            let expandedText = readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read")
+            let expandedText = emojiExpandedText(item: item, isUnsent: state.isUnsent)
             updateEmojiStatus(
                 phase: showsStatus ? phase : nil,
                 accent: state.accent,
@@ -40,13 +41,23 @@ extension ChatMessageCell {
         applyReceipt(item: item, state: state, phase: phase)
     }
 
+    private func emojiExpandedText(item: MessageItem, isUnsent: Bool) -> String {
+        if isUnsent {
+            return String(localized: "Not sent")
+        }
+        let readTime = item.seenAt.map(MessagesStore.formatted)
+        return readTime.map { String(localized: "Read at \($0)") } ?? String(localized: "Read")
+    }
+
     private func applyReceipt(
         item: MessageItem,
         state: ChatCellState,
         phase: ChatStatusPillModel.Phase
     ) {
-        let text = item.seenAt.map(MessagesStore.formatted) ?? String(localized: "Read")
-        let readTime = item.seenAt.map(MessagesStore.formatted)
+        let text = state.isUnsent
+            ? String(localized: "Not sent")
+            : (item.seenAt.map(MessagesStore.formatted) ?? String(localized: "Read"))
+        let readTime = state.isUnsent ? nil : item.seenAt.map(MessagesStore.formatted)
         statusPill.configure(phase: phase, text: text, accent: state.accent, readTime: readTime)
         // The receipt hangs off the bubble's corner, never the reply badge: the badge grows the row
         // and the bubble rises, so an extra offset here would pin the pill while the bubble moves.

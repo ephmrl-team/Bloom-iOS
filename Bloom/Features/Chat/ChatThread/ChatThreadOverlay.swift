@@ -12,6 +12,7 @@ struct ChatThreadOverlay: View {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let scroll: ChatScrollModel
 
     @Environment(ChatThreadModel.self) private var thread
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +27,7 @@ struct ChatThreadOverlay: View {
                     accent: accent,
                     topInset: topInset,
                     composerHeight: composerHeight,
+                    scroll: scroll,
                     keyboard: keyboard,
                     sources: thread.sources,
                     onReply: { store.beginReply($0) },

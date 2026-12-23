@@ -14,6 +14,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let scroll: ChatScrollModel
     let keyboard: KeyboardTracker
     /// Window frames of the same bubbles in the feed, so the thread's copies fly out of them.
     let sources: [Int: CGRect]
@@ -28,13 +29,28 @@ struct ChatThreadList: UIViewControllerRepresentable {
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onClose: onClose)
+        Coordinator(onClose: onClose, scroll: scroll)
     }
 
     func makeUIViewController(context: Context) -> ChatMessageCollectionController {
         let controller = ChatMessageCollectionController()
+        configureThreadController(controller)
+        context.coordinator.collectionView = controller.collectionView
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        controller.collectionView.addGestureRecognizer(tap)
+        return controller
+    }
+
+    private func configureThreadController(_ controller: ChatMessageCollectionController) {
         controller.glassIncoming = true
         thread.controller = controller
+        scroll.bindThread(controller)
+        controller.onScrollDistance = { [weak scroll, weak controller] distance in
+            guard let controller else { return }
+            scroll?.update(distance: distance, from: controller)
+        }
         controller.hidesReplyChrome = true
         controller.animatesEntrance = true
         controller.keyboard = keyboard
@@ -48,12 +64,6 @@ struct ChatThreadList: UIViewControllerRepresentable {
             forward(item, router: router)
         }
         configureLinkCallbacks(controller)
-        context.coordinator.collectionView = controller.collectionView
-        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.close))
-        tap.cancelsTouchesInView = false
-        tap.delegate = context.coordinator
-        controller.collectionView.addGestureRecognizer(tap)
-        return controller
     }
 
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
@@ -61,6 +71,13 @@ struct ChatThreadList: UIViewControllerRepresentable {
         configureCallbacks(controller)
         refreshRows(context)
         controller.update(makeUpdate(context))
+    }
+
+    static func dismantleUIViewController(
+        _ controller: ChatMessageCollectionController,
+        coordinator: Coordinator
+    ) {
+        coordinator.scroll.restoreMain()
     }
 
     private func configureCallbacks(_ controller: ChatMessageCollectionController) {
@@ -73,6 +90,18 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.onForward = { [weak router] item in
             forward(item, router: router)
         }
+        controller.onResendUnsent = { [weak store] item in
+            guard let store else { return }
+            Task { _ = await store.resendUnsent(item) }
+        }
+        controller.onDeleteUnsent = { [weak store] item in
+            guard let store else { return }
+            Task { _ = await store.deleteUnsent(item) }
+        }
+        controller.onDeleteMessage = { [weak store] item, forEveryone in
+            guard let store else { return }
+            Task { _ = await store.deleteMessage(item.id, forEveryone: forEveryone) }
+        }
         configureLinkCallbacks(controller)
     }
 
@@ -81,9 +110,19 @@ struct ChatThreadList: UIViewControllerRepresentable {
             guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return }
             UIApplication.shared.open(url)
         }
-        controller.onOpenMention = { [weak bloomManager, weak router] username in
+        controller.onOpenMention = { [weak bloomManager, weak router, weak controller] username, renderID in
             Task { @MainActor in
-                guard let user = await bloomManager?.user(username: username) else { return }
+                guard let bloomManager else { return }
+                if username == bloomManager.currentUser?.username {
+                    controller?.mentionFailed(renderID: renderID)
+                    return
+                }
+                guard let user = await bloomManager.user(username: username),
+                      user.id != bloomManager.currentUser?.id
+                else {
+                    controller?.mentionFailed(renderID: renderID)
+                    return
+                }
                 router?.push(.profile(id: user.id))
             }
         }
@@ -111,6 +150,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
             hasMore: false,
             isLoadingOlder: false,
             lifted: contextMenu.liftedRenderID,
+            unsentIDs: store.unsentMessageIDs,
             accent: accent,
             clearGlass: clearGlass,
             topInset: topInset,
@@ -141,14 +181,16 @@ struct ChatThreadList: UIViewControllerRepresentable {
     /// A tap on the empty space between bubbles closes the thread; taps on bubbles do not.
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var onClose: () -> Void
+        let scroll: ChatScrollModel
         weak var collectionView: UICollectionView?
         var appliedRevision = Int.min
         var parentID: Int?
         var rows: [MessageRow] = []
         var localRevision = 0
 
-        init(onClose: @escaping () -> Void) {
+        init(onClose: @escaping () -> Void, scroll: ChatScrollModel) {
             self.onClose = onClose
+            self.scroll = scroll
         }
 
         @objc func close() {

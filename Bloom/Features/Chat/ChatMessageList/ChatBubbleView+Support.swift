@@ -31,7 +31,8 @@ extension ChatBubbleView {
         case let .link(url):
             onOpenLink?(url)
         case let .mention(username):
-            onOpenMention?(username)
+            guard let renderID else { return }
+            onOpenMention?(username, renderID)
         case nil:
             break
         }

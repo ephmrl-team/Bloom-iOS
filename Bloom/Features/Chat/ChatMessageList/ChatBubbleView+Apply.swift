@@ -91,6 +91,11 @@ extension ChatBubbleView {
         spinner.frame = CGRect(x: 0, y: 0, width: 20, height: 20)
         spinner.transform = CGAffineTransform(scaleX: 0.45, y: 0.45)
         statusView.addSubview(spinner)
+        failedLabel.text = "!"
+        failedLabel.font = ChatBubbleLayout.rounded(size: 13, weight: .bold)
+        failedLabel.textAlignment = .center
+        failedLabel.isHidden = true
+        statusView.addSubview(failedLabel)
         statusView.isHidden = true
         addSubview(statusView)
     }

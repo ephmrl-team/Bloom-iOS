@@ -23,6 +23,7 @@ final class ChatBubbleView: UIView {
     let statusView = UIView()
     let firstCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
     let secondCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
+    let failedLabel = UILabel()
     let spinner = UIActivityIndicatorView(style: .medium)
     var metrics: ChatBubbleMetrics?
     var isClearGlass = false
@@ -33,7 +34,8 @@ final class ChatBubbleView: UIView {
     var isExpanded = false
     var onTimePillTap: (() -> Void)?
     var onOpenLink: ((URL) -> Void)?
-    var onOpenMention: ((String) -> Void)?
+    var onOpenMention: ((String, UUID) -> Void)?
+    var renderID: UUID?
     var loadPreviewImage: ((MediaAttachment) async -> UIImage?)?
 
     override init(frame: CGRect) {
@@ -65,6 +67,7 @@ final class ChatBubbleView: UIView {
 
     func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: GlassStyle) {
         self.metrics = metrics
+        renderID = item.renderID
         isOutgoing = item.me
         setNeedsLayout()
         updateGlass(clearGlass: glass.clear)
@@ -109,9 +112,12 @@ final class ChatBubbleView: UIView {
         firstCheck.tintColor = color
         secondCheck.tintColor = color
         spinner.color = color
-        firstCheck.isHidden = phase == nil || phase == .sending
+        failedLabel.textColor = UIColor(Theme.colors.red)
+        let failed = phase == .failed
+        firstCheck.isHidden = phase == nil || phase == .sending || failed
         secondCheck.isHidden = phase != .read
         spinner.isHidden = phase != .sending
+        failedLabel.isHidden = !failed
         if phase == .sending {
             spinner.startAnimating()
         } else {

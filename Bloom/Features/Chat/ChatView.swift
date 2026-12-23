@@ -171,7 +171,13 @@ extension ChatView {
     private func messages(_ store: MessagesStore) -> some View {
         feed(store)
             .overlay {
-                ChatThreadOverlay(store: store, accent: accent, topInset: topInset, composerHeight: composerHeight)
+                ChatThreadOverlay(
+                    store: store,
+                    accent: accent,
+                    topInset: topInset,
+                    composerHeight: composerHeight,
+                    scroll: scroll
+                )
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ChatComposerInset(scroll: scroll) { composerHeight = $0 }

@@ -15,14 +15,37 @@ final class ChatScrollModel {
 
     private(set) var isScrolledUp = false
     weak var controller: ChatMessageCollectionController?
+    @ObservationIgnored private weak var mainController: ChatMessageCollectionController?
+    @ObservationIgnored private var mainScrolledUp = false
 
-    func update(distance: CGFloat) {
+    func attachMain(_ controller: ChatMessageCollectionController) {
+        mainController = controller
+        self.controller = controller
+    }
+
+    func bindThread(_ controller: ChatMessageCollectionController) {
+        if self.controller === mainController {
+            mainScrolledUp = isScrolledUp
+        }
+        self.controller = controller
+        isScrolledUp = false
+    }
+
+    func restoreMain() {
+        guard let mainController else { return }
+        controller = mainController
+        isScrolledUp = mainScrolledUp
+    }
+
+    func update(distance: CGFloat, from source: ChatMessageCollectionController) {
+        guard controller === source else { return }
         let scrolledUp = distance > Self.threshold
         guard scrolledUp != isScrolledUp else { return }
         isScrolledUp = scrolledUp
     }
 
     func scrollToBottom() {
+        isScrolledUp = false
         controller?.scrollToBottom()
     }
 }

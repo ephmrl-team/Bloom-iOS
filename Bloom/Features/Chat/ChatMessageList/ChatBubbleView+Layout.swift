@@ -28,10 +28,11 @@ extension ChatBubbleView {
     }
 
     private func layoutStatus(_ pillFrame: CGRect) {
-        let trailing: CGFloat = status == .sending ? 26 : 24
+        let trailing: CGFloat = status == .sending || status == .failed ? 26 : 24
         statusView.frame = CGRect(x: pillFrame.maxX - trailing, y: pillFrame.midY - 6, width: 16, height: 12)
         firstCheck.frame = CGRect(x: status == .read ? 0 : 2, y: 0, width: 12, height: 12)
         secondCheck.frame = CGRect(x: 4, y: 0, width: 12, height: 12)
         spinner.center = CGPoint(x: statusView.bounds.midX, y: statusView.bounds.midY)
+        failedLabel.frame = statusView.bounds
     }
 }

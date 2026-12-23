@@ -24,6 +24,7 @@ final class ChatMessageCollectionController: UIViewController {
     var lastOwnID = 0
     var lastReadOwnID = 0
     var appearing: Set<UUID> = []
+    var unsentIDs: Set<Int> = []
     var lifted: UUID?
     /// Window frames of the bubbles already on screen when a thread opens; they fly from there.
     var transferSources: [Int: CGRect] = [:]
@@ -46,6 +47,7 @@ final class ChatMessageCollectionController: UIViewController {
     private var composerHeight: CGFloat = 0
     /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
     var bottomInset: CGFloat {
+        guard !previewMode else { return Theme.spacing.lg }
         let keyboardHeight = keyboard?.visibleHeight ?? 0
         return composerHeight
             + Theme.spacing.md
@@ -69,7 +71,10 @@ final class ChatMessageCollectionController: UIViewController {
     var onReply: ((MessageItem) -> Void)?
     var onOpenThread: ((Int) -> Void)?
     var onOpenLink: ((URL) -> Void)?
-    var onOpenMention: ((String) -> Void)?
+    var onOpenMention: ((String, UUID) -> Void)?
+    var onResendUnsent: ((MessageItem) -> Void)?
+    var onDeleteUnsent: ((MessageItem) -> Void)?
+    var onDeleteMessage: ((MessageItem, Bool) -> Void)?
     var loadPreviewImage: ((MediaAttachment) async -> UIImage?)?
     /// Distance from the newest message, in points, on every scroll frame.
     var onScrollDistance: ((CGFloat) -> Void)?
@@ -79,6 +84,9 @@ final class ChatMessageCollectionController: UIViewController {
     var hidesReplyChrome = false {
         didSet { feed.showsReplyChrome = !hidesReplyChrome }
     }
+
+    /// Context-menu preview: non-scrolling, no composer insets or pagination.
+    var previewMode = false
 
     weak var keyboard: KeyboardTracker? {
         didSet {
@@ -110,11 +118,12 @@ final class ChatMessageCollectionController: UIViewController {
         collectionView.rightEdgeEffect.isHidden = true
         collectionView.contentInsetAdjustmentBehavior = .never
         collectionView.showsVerticalScrollIndicator = false
-        collectionView.alwaysBounceVertical = true
+        collectionView.alwaysBounceVertical = !previewMode
+        collectionView.isScrollEnabled = !previewMode
         collectionView.transform = CGAffineTransform(scaleX: 1, y: -1)
         collectionView.dataSource = self
         collectionView.delegate = self
-        collectionView.prefetchDataSource = self
+        collectionView.prefetchDataSource = previewMode ? nil : self
         collectionView.register(ChatMessageCell.self, forCellWithReuseIdentifier: ChatMessageCell.reuseID)
         collectionView.register(ChatDayCell.self, forCellWithReuseIdentifier: ChatDayCell.reuseID)
         flight.attach(collectionView)
@@ -156,45 +165,18 @@ final class ChatMessageCollectionController: UIViewController {
         accent = update.accent
         let clearGlassChanged = update.clearGlass != clearGlass
         clearGlass = update.clearGlass
+        let unsentChanged = update.unsentIDs != unsentIDs
+        unsentIDs = update.unsentIDs
         apply(ApplyState(
             rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
-            force: accentChanged || clearGlassChanged,
+            force: accentChanged || clearGlassChanged || unsentChanged,
             rowChange: update.rowChange
         ))
     }
 
     // MARK: - Insets and lift
-
-    func presentMenu(item: MessageItem, anchor: CGRect) {
-        guard anchor.width > 0, anchor.height > 0 else { return }
-        cancelReplySwipe()
-        flight.cancel()
-        // The menu bubble must wrap exactly like the row, so its size comes from the same metrics.
-        let metrics = ChatBubbleLayout.metrics(for: item, width: collectionView.bounds.width)
-        let rect = CGRect(origin: anchor.origin, size: metrics.size)
-        let frame = collectionView.convert(collectionView.bounds, to: nil)
-        keyboard?.suspendForContextMenu(viewportBottom: frame.maxY - collectionView.contentInset.top)
-        var actions = ChatMenuActions()
-        actions.copy = {
-            UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: item.content]], options: [.localOnly: true])
-        }
-        if let onReply {
-            actions.reply = { onReply(item) }
-        }
-        if let onForward {
-            actions.forward = { onForward(item) }
-        }
-        // Delete is paused for now.
-        // if item.me {
-        //     // shortcut: the backend has no delete endpoint, so the row is dropped locally only.
-        //     actions.delete = { [weak self] in self?.onDelete?(item) }
-        // }
-        contextMenu?.previewImageLoader = loadPreviewImage
-        contextMenu?.present(item: item, anchor: rect, actions: actions)
-        contextMenu?.anchorProvider = { [weak self] item in self?.visibleBubbleFrames[item.id] }
-    }
 
     func loadOlderIfNeeded() {
         guard hasMore, !isLoadingOlder, !rows.isEmpty else { return }
@@ -228,6 +210,13 @@ final class ChatMessageCollectionController: UIViewController {
             self?.expandedStatus = []
             self?.messageCell(for: renderID)?.setStatusExpanded(false, animated: true)
         }
+    }
+
+    func mentionFailed(renderID: UUID) {
+        if let cell = messageCell(for: renderID) {
+            ChatMentionFeedback.shake(cell)
+        }
+        ChatMentionFeedback.playHaptic()
     }
 
     private func messageCell(for renderID: UUID) -> ChatMessageCell? {

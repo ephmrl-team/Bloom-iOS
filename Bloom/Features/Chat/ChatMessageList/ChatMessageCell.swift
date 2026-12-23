@@ -21,12 +21,13 @@ struct ChatCellState {
     let isStatusExpanded: Bool
     let isAfterDay: Bool
     let glassIncoming: Bool
+    let isUnsent: Bool
     let onLongPress: (MessageItem, CGRect) -> Void
     let onStatusTap: (UUID) -> Void
     let onOpenThread: (Int) -> Void
     let onReplySwipe: (ChatReplySwipeEvent) -> Void
     let onOpenLink: (URL) -> Void
-    let onOpenMention: (String) -> Void
+    let onOpenMention: (String, UUID) -> Void
     let loadPreviewImage: (MediaAttachment) async -> UIImage?
 }
 
@@ -114,10 +115,12 @@ final class ChatMessageCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        layer.removeAnimation(forKey: "mentionShake")
         bubble.layer.removeAllAnimations()
         bubble.transform = .identity
         bubble.alpha = 1
         bubble.isHidden = false
+        contentView.alpha = 1
         cancelSwipe(animated: false)
         cancelTypingMorph()
         blurView.isHidden = true

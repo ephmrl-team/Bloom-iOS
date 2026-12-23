@@ -78,13 +78,20 @@ struct ChatStatusPillView: View {
 
     private var collapsedContent: some View {
         ZStack(alignment: .trailing) {
-            ticks
-            if model.phase == .sending {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(model.accent.contentColor)
-                    .scaleEffect(0.55)
+            if model.phase == .failed {
+                Text("!")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.colors.red)
                     .frame(width: Self.size, height: Self.size)
+            } else {
+                ticks
+                if model.phase == .sending {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(model.accent.contentColor)
+                        .scaleEffect(0.55)
+                        .frame(width: Self.size, height: Self.size)
+                }
             }
         }
     }
@@ -92,13 +99,16 @@ struct ChatStatusPillView: View {
     private var expandedLabel: some View {
         Text(model.expandedText)
             .font(.system(size: 11, weight: .semibold, design: .rounded))
-            .foregroundStyle(model.accent.contentColor)
+            .foregroundStyle(model.phase == .failed ? Theme.colors.red : model.accent.contentColor)
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 10)
     }
 
     private var tint: Color {
+        if model.phase == .failed {
+            return Theme.colors.red.opacity(0.25)
+        }
         let base = model.accent.color
         guard model.phase != .read else { return base.opacity(0.5) }
         return base.desaturatedHSL(by: 0.5).opacity(0.5)

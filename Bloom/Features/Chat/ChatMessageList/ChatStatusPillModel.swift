@@ -13,6 +13,7 @@ final class ChatStatusPillModel {
         case sending
         case sent
         case read
+        case failed
     }
 
     static let size = ChatBubbleLayout.statusPillSize

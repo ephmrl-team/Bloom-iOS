@@ -22,6 +22,7 @@ struct ChatMessageCellAppliedKey: Equatable {
     let isStatusExpanded: Bool
     let isAfterDay: Bool
     let glassIncoming: Bool
+    let isUnsent: Bool
 }
 
 extension ChatMessageCell {
@@ -46,7 +47,8 @@ extension ChatMessageCell {
             isAppearing: state.appearing.contains(item.renderID),
             isStatusExpanded: state.isStatusExpanded,
             isAfterDay: state.isAfterDay,
-            glassIncoming: state.glassIncoming
+            glassIncoming: state.glassIncoming,
+            isUnsent: state.isUnsent
         )
     }
 }

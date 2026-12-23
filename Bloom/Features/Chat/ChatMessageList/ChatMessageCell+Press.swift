@@ -76,6 +76,7 @@ extension ChatMessageCell {
             options: [.beginFromCurrentState]
         ) {
             self.bubble.alpha = 0
+            self.contentView.alpha = 0
             self.bubble.transform = CGAffineTransform(scaleX: 0.96, y: 0.96)
         } completion: { _ in
             completion()

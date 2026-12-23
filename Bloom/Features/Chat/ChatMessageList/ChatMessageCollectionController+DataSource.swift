@@ -135,12 +135,13 @@ extension ChatMessageCollectionController: UICollectionViewDataSource {
             isStatusExpanded: expandedStatus.contains(item.renderID),
             isAfterDay: isAfterDay,
             glassIncoming: glassIncoming,
+            isUnsent: unsentIDs.contains(item.id),
             onLongPress: { [weak self] item, anchor in self?.presentMenu(item: item, anchor: anchor) },
             onStatusTap: { [weak self] renderID in self?.toggleStatus(renderID) },
             onOpenThread: { [weak self] id in self?.onOpenThread?(id) },
             onReplySwipe: { [weak self] event in self?.handleReplySwipe(event) },
             onOpenLink: { [weak self] url in self?.onOpenLink?(url) },
-            onOpenMention: { [weak self] username in self?.onOpenMention?(username) },
+            onOpenMention: { [weak self] username, renderID in self?.onOpenMention?(username, renderID) },
             loadPreviewImage: { [weak self] attachment in await self?.loadPreviewImage?(attachment) }
         )
     }
@@ -199,7 +200,9 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
             loadOlderIfNeeded()
         }
         updateStickyDay()
-        onScrollDistance?(max(0, scrollView.contentOffset.y + scrollView.contentInset.top))
+        if insertDepth == 0 {
+            onScrollDistance?(max(0, scrollView.contentOffset.y + scrollView.contentInset.top))
+        }
         if collectionView.isDragging || collectionView.isDecelerating {
             isPinnedToBottom = scrollView.contentOffset.y <= -scrollView.contentInset.top + 4
             showStickyDay()
