@@ -18,4 +18,13 @@ struct ChatMenuConfigurationTests {
         #expect(abs((with.height - without.height) - extra) < 0.001)
         #expect(with.width == configuration.menuWidth)
     }
+
+    @Test("Delete opens a two-row submenu")
+    func deleteSubmenuRows() {
+        var actions = ChatMenuActions()
+        actions.deleteForEveryone = {}
+        actions.deleteForMe = {}
+        #expect(actions.rows.contains(.delete))
+        #expect(actions.deleteRows == [.deleteForEveryone, .deleteForMe])
+    }
 }
