@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 
 enum Theme {
-    enum spacing {
+    nonisolated enum spacing {
         static let xxs: CGFloat = 2
         static let micro: CGFloat = 6
         static let xs: CGFloat = 4

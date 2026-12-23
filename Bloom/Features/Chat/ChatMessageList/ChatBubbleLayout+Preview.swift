@@ -18,9 +18,9 @@ extension ChatBubbleLayout {
     static let previewMinWidth: CGFloat = 240
     static let previewMinImageHeight: CGFloat = 120
     static let previewMaxImageHeight: CGFloat = 240
-    static let previewTitleFont = rounded(size: 15, weight: .semibold)
-    static let previewDescriptionFont = rounded(size: 13, weight: .regular)
-    static let previewSiteFont = rounded(size: 12, weight: .regular)
+    nonisolated(unsafe) static let previewTitleFont = rounded(size: 15, weight: .semibold)
+    nonisolated(unsafe) static let previewDescriptionFont = rounded(size: 13, weight: .regular)
+    nonisolated(unsafe) static let previewSiteFont = rounded(size: 12, weight: .regular)
 
     private struct MetadataFrames {
         let title: CGRect?

@@ -53,7 +53,7 @@ struct ChatBubbleMetrics: Equatable {
 }
 
 /// Deterministic bubble layout: no Auto Layout, no estimated sizes, no measurement while scrolling.
-enum ChatBubbleLayout {
+nonisolated enum ChatBubbleLayout {
     static let horizontalMargin: CGFloat = Theme.spacing.lg
     static let sideSpacer: CGFloat = 55
     static let minWidth: CGFloat = 60
@@ -71,13 +71,13 @@ enum ChatBubbleLayout {
     static let appearanceRise: CGFloat = 135
     static let appearanceDuration: TimeInterval = 0.375
 
-    static let bodyFont = rounded(size: 17, weight: .regular)
-    static let timeFont = rounded(size: 12, weight: .regular)
-    static let dayFont = rounded(size: 13, weight: .medium)
-    static let statusFont = rounded(size: 11, weight: .semibold)
+    nonisolated(unsafe) static let bodyFont = rounded(size: 17, weight: .regular)
+    nonisolated(unsafe) static let timeFont = rounded(size: 12, weight: .regular)
+    nonisolated(unsafe) static let dayFont = rounded(size: 13, weight: .medium)
+    nonisolated(unsafe) static let statusFont = rounded(size: 11, weight: .semibold)
 
-    static let quoteFont = rounded(size: 14, weight: .regular)
-    static let threadFont = rounded(size: 14, weight: .regular)
+    nonisolated(unsafe) static let quoteFont = rounded(size: 14, weight: .regular)
+    nonisolated(unsafe) static let threadFont = rounded(size: 14, weight: .regular)
     static let quoteGap: CGFloat = Theme.spacing.xxs
     static let threadGap: CGFloat = Theme.spacing.xs
     static let capsuleHeight: CGFloat = 26
@@ -95,6 +95,10 @@ enum ChatBubbleLayout {
     /// Space kept between the last line of an own message and its timestamp.
     private static let ownTimeGap: CGFloat = 12
     static let unlimited: CGFloat = 100_000
+    private static let ownGapKern: CGFloat = {
+        let space = measure(NSAttributedString(string: " ", attributes: [.font: timeFont]), width: unlimited)
+        return ownTimeGap - space.width
+    }()
 
     static func rounded(size: CGFloat, weight: UIFont.Weight) -> UIFont {
         let font = UIFont.systemFont(ofSize: size, weight: weight)
@@ -108,6 +112,9 @@ enum ChatBubbleLayout {
         replyCount: Int = 0,
         showsReplyChrome: Bool = true
     ) -> ChatBubbleMetrics {
+        if let cached = cachedMetrics(for: item, width: width, replyCount: replyCount, chrome: showsReplyChrome) {
+            return cached
+        }
         if item.isTyping {
             return ChatBubbleMetrics(size: typingSize, textFrame: .zero, timeFrame: .zero, emoji: false)
         }
@@ -153,8 +160,7 @@ enum ChatBubbleLayout {
         let timestamp: [NSAttributedString.Key: Any] = [.font: timeFont, .foregroundColor: UIColor.clear]
         let gap = NSMutableAttributedString(string: " ", attributes: timestamp)
         if item.me {
-            let space = measure(NSAttributedString(string: " ", attributes: [.font: timeFont]), width: unlimited)
-            gap.addAttribute(.kern, value: ownTimeGap - space.width, range: NSRange(location: 0, length: 1))
+            gap.addAttribute(.kern, value: ownGapKern, range: NSRange(location: 0, length: 1))
         } else {
             gap.append(NSAttributedString(string: "\u{00A0}", attributes: timestamp))
         }

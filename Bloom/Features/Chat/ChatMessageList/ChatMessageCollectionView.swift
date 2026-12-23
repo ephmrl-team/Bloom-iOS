@@ -51,6 +51,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> ChatMessageCollectionController {
         let controller = ChatMessageCollectionController()
         attach(controller)
+        syncOlderPremeasure(controller)
         controller.onLoadOlder = { [weak store] in
             guard let store else { return }
             Task { await store.loadOlder() }
@@ -157,7 +158,16 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.contextMenu = contextMenu
     }
 
+    private func syncOlderPremeasure(_ controller: ChatMessageCollectionController) {
+        guard controller.hookedStore !== store else { return }
+        controller.hookedStore = store
+        store.prepareOlderPage = { [weak controller] items in
+            await controller?.premeasureOlderPage(items)
+        }
+    }
+
     func updateUIViewController(_ controller: ChatMessageCollectionController, context: Context) {
+        syncOlderPremeasure(controller)
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
         controller.update(ChatFeedUpdate(
