@@ -8,7 +8,10 @@ import SwiftUI
 
 struct SettingsAboutView: View {
     @Environment(Router.self) private var router
+    @Environment(BloomManager.self) private var bloomManager
     @Environment(\.openURL) private var openURL
+    @State private var logoTapCount = 0
+    @State private var logoTapReset: Task<Void, Never>?
 
     private let contactEmail = "contact@thebloom.pw"
 
@@ -65,6 +68,8 @@ struct SettingsAboutView: View {
                 .scaledToFit()
                 .frame(width: SettingsLayout.aboutLogoSize, height: SettingsLayout.aboutLogoSize)
                 .clipShape(RoundedRectangle(cornerRadius: SettingsLayout.aboutLogoRadius, style: .continuous))
+                .contentShape(Rectangle())
+                .onTapGesture { handleLogoTap() }
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Theme.spacing.micro) {
@@ -152,6 +157,25 @@ struct SettingsAboutView: View {
     private func openContact() {
         guard let url = URL(string: "mailto:\(contactEmail)") else { return }
         openURL(url)
+    }
+
+    private func handleLogoTap() {
+        #if DEBUG
+            logoTapReset?.cancel()
+            logoTapCount += 1
+            if logoTapCount >= 10 {
+                logoTapCount = 0
+                DebugOverlayWindow.shared.toggle(
+                    bloomRootMemory: { await bloomManager.bloomRootMemory() }
+                )
+                return
+            }
+            logoTapReset = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                logoTapCount = 0
+            }
+        #endif
     }
 }
 

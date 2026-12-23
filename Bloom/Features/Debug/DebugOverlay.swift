@@ -107,6 +107,20 @@ import BloomCore
             window.isHidden = false
             self.window = window
         }
+
+        func hide() {
+            window?.isHidden = true
+            window?.rootViewController = nil
+            window = nil
+        }
+
+        func toggle(bloomRootMemory: @escaping @MainActor () async -> BloomRootMemory) {
+            if window == nil {
+                show(bloomRootMemory: bloomRootMemory)
+            } else {
+                hide()
+            }
+        }
     }
 
     @MainActor
