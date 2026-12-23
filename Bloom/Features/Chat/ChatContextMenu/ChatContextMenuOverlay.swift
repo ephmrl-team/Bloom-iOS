@@ -47,6 +47,12 @@ struct ChatContextMenuOverlay: View {
                 animateOut()
             }
         }
+        .onChange(of: model.menuPage) { _, _ in
+            guard let item = model.item, !model.isDismissing else { return }
+            withAnimation(reduceMotion ? config.reduceMotionAnimation : config.controlAnimation) {
+                layout = ChatMenuLayoutEngine.make(layoutRequest(item))
+            }
+        }
     }
 
     private var config: ChatMenuConfiguration {

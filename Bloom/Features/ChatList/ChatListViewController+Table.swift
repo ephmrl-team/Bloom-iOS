@@ -118,13 +118,14 @@ extension ChatListViewController: UITableViewDataSource, UITableViewDelegate {
             store = bloomManager.makeMessagesStore(chatID: model.chatID)
         }
         let width = snapshot?.previewWidth ?? 320
-        let controller = UIHostingController(
-            rootView: ChatPreviewView(
-                chat: model.chat,
-                store: store,
-                width: width,
-                isTyping: model.isTyping
-            )
+        let controller = ChatPreviewViewController(
+            chat: model.chat,
+            store: store,
+            width: width,
+            accent: snapshot?.accent ?? .blue,
+            clearGlass: UserDefaults.standard.bool(forKey: ClearGlassSetting.storageKey),
+            bloomManager: bloomManager,
+            isTyping: model.isTyping
         )
         controller.preferredContentSize = CGSize(width: width, height: 480)
         controller.view.backgroundColor = UIColor(Theme.colors.background)
@@ -172,9 +173,8 @@ extension ChatListViewController: UITableViewDataSource, UITableViewDelegate {
             attributes: .destructive
         ) { [weak self] _ in
             guard let self else { return }
-            let chatID = model.chatID
             self.performAfterContextMenuDismissal {
-                Task { await self.bloomManager.deleteChat(chatID) }
+                self.confirmDeleteChat(model)
             }
         }
     }

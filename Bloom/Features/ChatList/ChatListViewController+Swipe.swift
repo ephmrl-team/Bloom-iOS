@@ -53,8 +53,9 @@ extension ChatListViewController {
             color: UIColor(Theme.colors.red)
         ) { [weak self] in
             guard let self else { return }
-            let chatID = model.chatID
-            Task { await self.bloomManager.deleteChat(chatID) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                self.confirmDeleteChat(model)
+            }
         }
     }
 

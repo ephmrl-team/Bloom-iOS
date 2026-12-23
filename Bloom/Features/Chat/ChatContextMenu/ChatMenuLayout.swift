@@ -27,8 +27,8 @@ extension ChatMenuLayoutRequest {
             safeArea: model.safeArea,
             configuration: model.configuration,
             isMine: item.me,
-            actionRows: model.actions.rows.count,
-            showsDeleteDivider: model.actions.rows.contains(.delete),
+            actionRows: model.visibleRows.count,
+            showsDeleteDivider: model.visibleRows.contains(.delete),
             scale: scale
         )
     }

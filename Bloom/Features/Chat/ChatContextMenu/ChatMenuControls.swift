@@ -101,6 +101,7 @@ struct ChatMenuControls<Lifted: View>: View {
         let rect = actionRect
         return ChatMenuActionsView(
             actions: model.actions,
+            page: model.menuPage,
             shown: !state.menuDot,
             blur: state.contentBlur,
             configuration: config,
@@ -116,6 +117,7 @@ struct ChatMenuControls<Lifted: View>: View {
         .offset(x: rect.minX, y: rect.minY)
         .animation(state.collapseAnimation, value: state.menuFull)
         .animation(state.morphAnimation, value: state.menuDot)
+        .animation(config.controlAnimation, value: state.layout)
     }
 
     /// Full bar, then a pill squeezed around its centre, then a dot inside the plate.
@@ -166,15 +168,31 @@ struct ChatMenuControls<Lifted: View>: View {
         case .copy:
             model.run(actions.copy)
         case .reply:
-            if let reply = actions.reply {
-                model.run(reply)
-            }
+            run(actions.reply)
         case .forward:
-            model.run(actions.forward)
+            run(actions.forward)
+        case .resend:
+            run(actions.resend)
         case .delete:
-            if let delete = actions.delete {
-                model.run(delete)
-            }
+            runDelete(actions)
+        case .deleteForEveryone:
+            run(actions.deleteForEveryone)
+        case .deleteForMe:
+            run(actions.deleteForMe)
+        }
+    }
+
+    private func run(_ action: (() -> Void)?) {
+        if let action {
+            model.run(action)
+        }
+    }
+
+    private func runDelete(_ actions: ChatMenuActions) {
+        if let delete = actions.delete {
+            model.run(delete)
+        } else {
+            model.showDeleteOptions()
         }
     }
 }

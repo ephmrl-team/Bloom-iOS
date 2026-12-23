@@ -8,31 +8,26 @@ import SwiftUI
 /// Copy / Reply / Forward (and Delete for own messages) under the lifted bubble.
 struct ChatMenuActionsView: View {
     let actions: ChatMenuActions
+    let page: ChatContextMenuModel.MenuPage
     let shown: Bool
     let blur: CGFloat
     let configuration: ChatMenuConfiguration
     let onSelect: (ChatMenuAction) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// One finger, one highlight: it slides to the row under the finger and runs it on release.
     @State private var hovered: ChatMenuAction?
     /// Kept while the highlight fades, so it never slides back to the first row.
     @State private var hoveredIndex = 0
 
     private var rows: [ChatMenuAction] {
-        actions.rows
+        page == .main ? actions.rows : actions.deleteRows
     }
 
     var body: some View {
         ZStack(alignment: .top) {
             highlight
-            VStack(spacing: configuration.rowSpacing) {
-                ForEach(rows, id: \.self) { action in
-                    if action == .delete {
-                        divider
-                    }
-                    row(action)
-                }
-            }
+            content
         }
         .contentShape(.rect)
         .gesture(drag)
@@ -40,6 +35,47 @@ struct ChatMenuActionsView: View {
         .blur(radius: blur)
         .opacity(shown ? 1 : 0)
         .animation(configuration.controlAnimation, value: shown)
+        .onChange(of: page) { _, _ in
+            hovered = nil
+            hoveredIndex = 0
+        }
+    }
+
+    private var content: some View {
+        ZStack(alignment: .top) {
+            if page == .main {
+                list(actions.rows)
+                    .transition(swap)
+            } else {
+                list(actions.deleteRows)
+                    .transition(swap)
+            }
+        }
+        .animation(reduceMotion ? configuration.reduceMotionAnimation : configuration.controlAnimation, value: page)
+    }
+
+    private func list(_ rows: [ChatMenuAction]) -> some View {
+        VStack(spacing: configuration.rowSpacing) {
+            ForEach(rows, id: \.self) { action in
+                if action == .delete {
+                    divider
+                }
+                row(action)
+            }
+        }
+        .compositingGroup()
+    }
+
+    private var swap: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity
+                .combined(with: .offset(x: 14))
+                .combined(with: .blur(radius: 6)),
+            removal: .opacity
+                .combined(with: .offset(x: -14))
+                .combined(with: .blur(radius: 6))
+        )
     }
 
     private var highlight: some View {
@@ -55,16 +91,18 @@ struct ChatMenuActionsView: View {
 
     private func row(_ action: ChatMenuAction) -> some View {
         HStack(spacing: configuration.iconSpacing) {
-            Image(symbol(for: action))
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: configuration.iconSize, height: configuration.iconSize)
+            if let name = symbol(for: action) {
+                Image(name)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: configuration.iconSize, height: configuration.iconSize)
+            }
             Text(title(for: action))
                 .font(.system(size: configuration.rowFontSize, design: .rounded))
             Spacer(minLength: 0)
         }
-        .foregroundStyle(action == .delete ? Theme.colors.red : Theme.colors.text)
+        .foregroundStyle(isDestructive(action) ? Theme.colors.red : Theme.colors.text)
         .padding(.horizontal, configuration.rowInset + configuration.rowContentInset)
         .frame(height: configuration.rowHeight)
         .contentShape(.rect)
@@ -125,21 +163,35 @@ struct ChatMenuActionsView: View {
         return CGFloat(index) * step + CGFloat(dividers) * (rule + configuration.rowSpacing)
     }
 
+    private func isDestructive(_ action: ChatMenuAction) -> Bool {
+        switch action {
+        case .delete, .deleteForEveryone, .deleteForMe:
+            true
+        default:
+            false
+        }
+    }
+
     private func title(for action: ChatMenuAction) -> LocalizedStringKey {
         switch action {
         case .copy: "Copy"
         case .reply: "Reply"
         case .forward: "Forward"
+        case .resend: "Resend"
         case .delete: "Delete"
+        case .deleteForEveryone: "Delete for everyone"
+        case .deleteForMe: "Delete for me"
         }
     }
 
-    private func symbol(for action: ChatMenuAction) -> String {
+    private func symbol(for action: ChatMenuAction) -> String? {
         switch action {
         case .copy: "doc.on.doc"
         case .reply: "arrowshape.turn.left"
         case .forward: "arrowshape.turn.right"
+        case .resend: "arrow.clockwise"
         case .delete: "trash"
+        case .deleteForEveryone, .deleteForMe: nil
         }
     }
 }

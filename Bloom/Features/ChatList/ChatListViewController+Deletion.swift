@@ -3,6 +3,7 @@
 //  Bloom
 //
 
+import BloomCore
 import UIKit
 
 extension ChatListViewController {
@@ -16,6 +17,32 @@ extension ChatListViewController {
             }
         }
         return nil
+    }
+
+    func confirmDeleteChat(_ model: ChatListRowModel) {
+        let alert = UIAlertController(
+            title: String(localized: "Delete chat?"),
+            message: nil,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(
+            title: String(localized: "Delete for everyone"),
+            style: .destructive
+        ) { [weak self] _ in
+            guard let self else { return }
+            let chatID = model.chatID
+            Task { await self.bloomManager.deleteChat(chatID, forEveryone: true) }
+        })
+        alert.addAction(UIAlertAction(
+            title: String(localized: "Delete for me"),
+            style: .destructive
+        ) { [weak self] _ in
+            guard let self else { return }
+            let chatID = model.chatID
+            Task { await self.bloomManager.deleteChat(chatID, forEveryone: false) }
+        })
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        present(alert, animated: true)
     }
 
     func applyDeletion(at index: Int, snapshot: ChatListSnapshot) {

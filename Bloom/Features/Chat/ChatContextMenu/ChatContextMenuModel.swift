@@ -12,11 +12,17 @@ import UIKit
 @Observable
 @MainActor
 final class ChatContextMenuModel {
+    enum MenuPage: Equatable {
+        case main
+        case delete
+    }
+
     private(set) var item: MessageItem?
     private(set) var anchor: CGRect = .zero
     private(set) var bounds: CGRect = .zero
     private(set) var safeArea: UIEdgeInsets = .zero
     private(set) var actions = ChatMenuActions()
+    private(set) var menuPage: MenuPage = .main
     private(set) var isDismissing = false
     private(set) var reactions: [Int: String] = [:]
     var configuration = ChatMenuConfiguration()
@@ -44,6 +50,10 @@ final class ChatContextMenuModel {
         item?.renderID
     }
 
+    var visibleRows: [ChatMenuAction] {
+        menuPage == .main ? actions.rows : actions.deleteRows
+    }
+
     func present(item: MessageItem, anchor: CGRect, actions: ChatMenuActions) {
         guard anchor.width > 0, anchor.height > 0 else { return }
         guard let scene = activeScene else {
@@ -55,6 +65,7 @@ final class ChatContextMenuModel {
         self.anchor = anchor
         anchorProvider = nil
         self.actions = actions
+        menuPage = .main
         bounds = scene.effectiveGeometry.coordinateSpace.bounds
         safeArea = scene.keyWindowInsets
         pendingAction = nil
@@ -78,6 +89,7 @@ final class ChatContextMenuModel {
     func dismissImmediately() {
         pendingAction = nil
         isDismissing = false
+        menuPage = .main
         item = nil
         window?.isHidden = true
         window?.rootViewController = nil
@@ -90,6 +102,7 @@ final class ChatContextMenuModel {
     /// frame shows both or neither; the window itself is hidden a beat later, once it draws nothing.
     func finishDismiss() {
         isDismissing = false
+        menuPage = .main
         let action = pendingAction
         pendingAction = nil
         item = nil
@@ -112,6 +125,12 @@ final class ChatContextMenuModel {
         pendingAction = action
         ChatMenuHaptics.action()
         dismiss()
+    }
+
+    func showDeleteOptions() {
+        guard !actions.deleteRows.isEmpty else { return }
+        ChatMenuHaptics.select()
+        menuPage = .delete
     }
 
     private var activeScene: UIWindowScene? {
