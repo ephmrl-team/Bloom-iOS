@@ -14,6 +14,7 @@ struct ChatViewToolbar: ToolbarContent {
     let chatID: Int
     let idealWidth: CGFloat
     let threadOpen: Bool
+    let hidesAvatar: Bool
     let onThreadClose: () -> Void
     let onExport: (Int) -> Void
     let onAvatarFrame: (CGRect) -> Void
@@ -21,7 +22,7 @@ struct ChatViewToolbar: ToolbarContent {
     @ToolbarContentBuilder
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            ChatViewToolbarUser(chat: chat, onAvatarFrame: onAvatarFrame)
+            ChatViewToolbarUser(chat: chat, hidesAvatar: hidesAvatar, onAvatarFrame: onAvatarFrame)
                 .frame(minWidth: 0, idealWidth: idealWidth, maxWidth: .infinity, alignment: .leading)
         }
         .sharedBackgroundVisibility(.hidden)
@@ -66,6 +67,7 @@ struct ChatViewToolbar: ToolbarContent {
 
 struct ChatViewToolbarUser: View {
     let chat: ChatResponse?
+    let hidesAvatar: Bool
     let onAvatarFrame: (CGRect) -> Void
 
     @Environment(BloomManager.self) private var bloomManager
@@ -109,6 +111,7 @@ struct ChatViewToolbarUser: View {
                 seed: avatarSeed,
                 animated: true
             )
+            .opacity(hidesAvatar ? 0 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 onAvatarFrame(frame)
             }
@@ -132,25 +135,34 @@ struct ChatViewToolbarUser: View {
 
 /// The zoom's source for the profile transition. A `matchedTransitionSource` inside a toolbar item
 /// resolves against the bar's own space, so the real avatar reports its global frame and this
-/// invisible copy sits exactly over it in the screen's space.
+/// painted copy sits exactly over it in the screen's space. The copy has to be drawn: a transparent
+/// source has no snapshot, and the zoom falls back to the centre of the screen.
 struct ChatAvatarZoomAnchor: View {
-    let avatarID: String
+    let avatar: AvatarSource
     let avatarFrame: CGRect
     let profileZoom: Namespace.ID
 
     var body: some View {
         GeometryReader { proxy in
             let origin = proxy.frame(in: .global).origin
-            Color.clear
-                .frame(width: avatarFrame.width, height: avatarFrame.height)
-                .clipShape(Circle())
-                .offset(x: avatarFrame.minX - origin.x, y: avatarFrame.minY - origin.y)
-                .matchedTransitionSource(id: avatarID, in: profileZoom) {
-                    $0.background(.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: avatarFrame.width / 2))
-                }
+            AvatarView(
+                size: .md,
+                image: avatar.image,
+                thumbhash: avatar.thumbhash,
+                id: avatar.id,
+                name: avatar.name,
+                seed: avatar.seed,
+                animated: true
+            )
+            .frame(width: avatarFrame.width, height: avatarFrame.height)
+            .clipShape(Circle())
+            .matchedTransitionSource(id: avatar.id, in: profileZoom) {
+                $0.clipShape(RoundedRectangle(cornerRadius: avatarFrame.width / 2))
+            }
+            .offset(x: avatarFrame.minX - origin.x, y: avatarFrame.minY - origin.y)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

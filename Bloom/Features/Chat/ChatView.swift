@@ -35,8 +35,16 @@ struct ChatView: View {
         bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
     }
 
-    private var avatarID: String {
-        chat?.recipient?.id ?? String(chat?.id ?? 0)
+    private var avatarSource: AvatarSource {
+        let recipient = chat?.recipient
+        let name = chat?.title ?? recipient?.displayName ?? recipient?.username ?? String(localized: "Chat")
+        return AvatarSource(
+            id: recipient?.id ?? String(chat?.id ?? 0),
+            name: name,
+            seed: recipient?.username ?? "",
+            image: recipient?.avatar,
+            thumbhash: recipient?.avatarThumbhash
+        )
     }
 
     private var threadOpen: Bool {
@@ -76,11 +84,6 @@ struct ChatView: View {
 
     var body: some View {
         scaffold
-            .overlay {
-                if avatarFrame.width > 0 {
-                    ChatAvatarZoomAnchor(avatarID: avatarID, avatarFrame: avatarFrame, profileZoom: profileZoom)
-                }
-            }
             .environment(keyboard)
             .background {
                 KeyboardTrackerHost(tracker: keyboard)
@@ -92,6 +95,15 @@ struct ChatView: View {
             }
             .bottomSafeAreaGradient()
             .topVariableBlur()
+            .overlay {
+                if avatarFrame.width > 0 {
+                    ChatAvatarZoomAnchor(
+                        avatar: avatarSource,
+                        avatarFrame: avatarFrame,
+                        profileZoom: profileZoom
+                    )
+                }
+            }
             .onAppear {
                 lifecycle.appear(chatID: chatId, manager: bloomManager)
             }
@@ -141,6 +153,7 @@ struct ChatView: View {
             chatID: store?.chatID ?? chatId,
             idealWidth: toolbarIdealWidth,
             threadOpen: threadOpen,
+            hidesAvatar: avatarFrame.width > 0,
             onThreadClose: { thread.close() },
             onExport: { router.presentModal(.chatExport(chatID: $0)) },
             onAvatarFrame: { avatarFrame = $0 }
