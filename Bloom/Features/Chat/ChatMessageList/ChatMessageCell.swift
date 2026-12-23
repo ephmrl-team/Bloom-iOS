@@ -146,9 +146,9 @@ final class ChatMessageCell: UICollectionViewCell {
         state: ChatCellState
     ) {
         guard case let .message(item, isGroupStart, _) = row else { return }
-        configureActions(state)
         let key = appliedKey(item: item, metrics: metrics, isGroupStart: isGroupStart, state: state)
         guard key != lastAppliedKey, !isTypingMorphing else { return }
+        configureActions(state)
         lastAppliedKey = key
         let previous = adopt(item)
         isEmojiMessage = metrics.emoji

@@ -12,6 +12,13 @@ struct ChatStickyDayState {
     var title: String?
     var dayID: MessageRow.RowID?
     var occludedDayID: MessageRow.RowID?
+    var cachedTop: Int?
+    var cachedDay: (id: MessageRow.RowID, title: String)?
+
+    mutating func invalidateCache() {
+        cachedTop = nil
+        cachedDay = nil
+    }
 
     mutating func cancelHide() {
         hideTask?.cancel()

@@ -36,19 +36,19 @@ extension ChatMessageCell {
             item: item,
             metrics: metrics,
             isGroupStart: isGroupStart,
-            seenID: state.seenID,
-            lastOwnID: state.lastOwnID,
-            lastReadOwnID: state.lastReadOwnID,
+            seenID: item.me ? state.seenID : 0,
+            lastOwnID: item.me ? state.lastOwnID : 0,
+            lastReadOwnID: item.me ? state.lastReadOwnID : 0,
             isLifted: state.isLifted,
             isTransferred: state.isTransferred,
             accent: state.accent,
             clearGlass: state.clearGlass,
             width: state.width,
             isAppearing: state.appearing.contains(item.renderID),
-            isStatusExpanded: state.isStatusExpanded,
+            isStatusExpanded: item.me ? state.isStatusExpanded : false,
             isAfterDay: state.isAfterDay,
             glassIncoming: state.glassIncoming,
-            isUnsent: state.isUnsent
+            isUnsent: item.me ? state.isUnsent : false
         )
     }
 }

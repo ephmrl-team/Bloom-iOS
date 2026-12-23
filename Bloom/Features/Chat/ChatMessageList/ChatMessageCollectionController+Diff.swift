@@ -29,9 +29,9 @@ extension ChatMessageCollectionController {
         new: Rows,
         change _: ChatFeedUpdate.RowChange
     ) -> Int? {
+        guard old.count == new.count + 1 else { return nil }
         let oldIDs = old.map(\.id)
         let newIDs = new.map(\.id)
-        guard oldIDs.count == newIDs.count + 1 else { return nil }
         var removed = newIDs.count
         for index in 0 ..< newIDs.count where oldIDs[index] != newIDs[index] {
             removed = index

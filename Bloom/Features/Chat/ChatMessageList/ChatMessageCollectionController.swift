@@ -63,6 +63,8 @@ final class ChatMessageCollectionController: UIViewController {
     var insertDepth = 0
     var needsRelayout = false
     var typingMorph = ChatTypingMorphState()
+    var prefetchTasks: [IndexPath: (id: UUID, task: Task<Void, Never>)] = [:]
+    weak var hookedStore: MessagesStore?
 
     var onLoadOlder: (() -> Void)?
     var onDidShow: ((UUID) -> Void)?

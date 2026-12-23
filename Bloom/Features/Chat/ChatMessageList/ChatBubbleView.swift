@@ -15,7 +15,7 @@ final class ChatBubbleView: UIView {
     }
 
     let background = UIView()
-    let glassBackground = UIVisualEffectView(effect: ChatGlassEffect.regular)
+    var glassBackground: UIVisualEffectView?
     let textLabel = UILabel()
     let timeLabel = UILabel()
     let timePill = ChatTimePillView()
@@ -42,7 +42,6 @@ final class ChatBubbleView: UIView {
         super.init(frame: frame)
         background.isUserInteractionEnabled = false
         addSubview(background)
-        configureGlass()
 
         textLabel.numberOfLines = 0
         textLabel.isUserInteractionEnabled = true
@@ -142,10 +141,10 @@ final class ChatBubbleView: UIView {
         super.layoutSubviews()
         guard let metrics else { return }
         background.frame = bounds
-        glassBackground.frame = bounds
         let radius = min(ChatBubbleLayout.cornerRadius, min(bounds.width, bounds.height) / 2)
         background.layer.cornerRadius = radius
-        glassBackground.layer.cornerRadius = radius
+        glassBackground?.frame = bounds
+        glassBackground?.layer.cornerRadius = radius
         textLabel.frame = metrics.textFrame
         if metrics.emoji {
             layoutEmoji(metrics)

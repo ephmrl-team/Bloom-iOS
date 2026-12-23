@@ -63,23 +63,35 @@ extension ChatBubbleView {
         let radius = min(ChatBubbleLayout.cornerRadius, min(metrics.size.width, metrics.size.height) / 2)
         background.layer.cornerRadius = radius
         background.layer.cornerCurve = .continuous
-        glassBackground.isHidden = !glassIncoming || metrics.emoji
+        if glassIncoming, !metrics.emoji {
+            let glass = ensureGlassBackground()
+            glass.isHidden = false
+            glass.frame = bounds
+            glass.layer.cornerRadius = radius
+        } else {
+            glassBackground?.isHidden = true
+        }
     }
 
-    func configureGlass() {
-        glassBackground.layer.cornerRadius = ChatBubbleLayout.cornerRadius
-        glassBackground.layer.cornerCurve = .continuous
-        glassBackground.clipsToBounds = true
-        glassBackground.isUserInteractionEnabled = false
-        glassBackground.isHidden = true
-        addSubview(glassBackground)
+    private func ensureGlassBackground() -> UIVisualEffectView {
+        if let glassBackground {
+            return glassBackground
+        }
+        let glass = UIVisualEffectView(effect: ChatGlassEffect.effect(clearGlass: isClearGlass))
+        glass.layer.cornerRadius = ChatBubbleLayout.cornerRadius
+        glass.layer.cornerCurve = .continuous
+        glass.clipsToBounds = true
+        glass.isUserInteractionEnabled = false
+        insertSubview(glass, aboveSubview: background)
+        glassBackground = glass
+        return glass
     }
 
     func updateGlass(clearGlass: Bool) {
         guard isClearGlass != clearGlass else { return }
         isClearGlass = clearGlass
         timePill.setStyle(clearGlass: clearGlass)
-        glassBackground.effect = ChatGlassEffect.effect(clearGlass: clearGlass)
+        glassBackground?.effect = ChatGlassEffect.effect(clearGlass: clearGlass)
     }
 
     func configureStatusView() {

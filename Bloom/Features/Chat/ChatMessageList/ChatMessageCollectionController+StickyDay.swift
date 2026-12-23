@@ -34,7 +34,7 @@ extension ChatMessageCollectionController {
         let probe = collectionView.convert(CGPoint(x: view.bounds.midX, y: probeY), from: view)
         let top = collectionView.indexPathForItem(at: probe)?.item
             ?? collectionView.indexPathsForVisibleItems.max(by: { $0.item < $1.item })?.item
-        guard let top, top < rows.count, let day = stickyDay(from: top) else {
+        guard let top, top < rows.count, let day = cachedStickyDay(at: top) else {
             sticky.clearDay()
             hideStickyDay(animated: sticky.isVisible)
             return
@@ -95,6 +95,16 @@ private extension ChatMessageCollectionController {
         let frame = cell.convert(cell.bounds, to: view)
         let pillMinY = frame.minY + (frame.height - ChatDayPillView.height) / 2
         return pillMinY <= stickyDay.frame.maxY
+    }
+
+    func cachedStickyDay(at top: Int) -> (id: MessageRow.RowID, title: String)? {
+        if sticky.cachedTop == top {
+            return sticky.cachedDay
+        }
+        let day = stickyDay(from: top)
+        sticky.cachedTop = top
+        sticky.cachedDay = day
+        return day
     }
 
     func stickyDay(from index: Int) -> (id: MessageRow.RowID, title: String)? {

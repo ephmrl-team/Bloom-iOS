@@ -97,8 +97,9 @@ struct ChatFeedMetrics {
             // The server knows about replies outside the loaded window; only roots show the badge.
             replyCount = item.threadRootID == nil ? max(loaded, item.threadReplyCount ?? 0) : loaded
         }
-        let fingerprint = Self.fingerprint(of: row, afterDay: afterDay, replyCount: replyCount)
-        if let cached = cache[row.id], cached.fingerprint == fingerprint {
+        if let cached = cache[row.id],
+           cached.fingerprint == Self.fingerprint(of: row, afterDay: afterDay, replyCount: replyCount)
+        {
             return Row(
                 fingerprint: cached.fingerprint,
                 bubble: cached.bubble,

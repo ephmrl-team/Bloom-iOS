@@ -149,6 +149,7 @@ extension ChatMessageCollectionController {
     }
 
     func updateFeed(_ rows: Rows, change: ChatFeedUpdate.RowChange) {
+        sticky.invalidateCache()
         let width = collectionView.bounds.width
         if let updates = change.updates {
             feed.update(rows: rows, width: width, changed: updates, removed: change.removed)
