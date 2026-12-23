@@ -19,7 +19,7 @@ struct LocalCacheView: View {
     }
 
     private var totalBytes: Int64 {
-        LocalCacheCategory.allCases.reduce(0) { $0 + $1.bytes(in: current) }
+        current.total
     }
 
     private var usageFraction: Double {
@@ -60,8 +60,13 @@ struct LocalCacheView: View {
         selectedCategory?.title ?? String(localized: "In use by Bloom")
     }
 
+    private var allCategoriesSelected: Bool {
+        clearSelection.count == LocalCacheCategory.allCases.count
+    }
+
     private var clearBytes: Int64 {
-        clearSelection.reduce(0) { $0 + $1.bytes(in: current) }
+        guard !allCategoriesSelected else { return totalBytes }
+        return clearSelection.reduce(0) { $0 + $1.bytes(in: current) }
     }
 
     var body: some View {
@@ -190,7 +195,9 @@ struct LocalCacheView: View {
 
     private func clear() async {
         isClearing = true
-        let buckets = Set(clearSelection.map(\.bucket))
+        let buckets: Set<StorageBucket> = allCategoriesSelected
+            ? [.chats, .documents, .media, .cache, .caches, .httpStorages, .splashBoard]
+            : Set(clearSelection.map(\.bucket))
         await StorageUsageReader.clear(buckets)
         usage = await StorageUsageReader.read()
         isClearing = false

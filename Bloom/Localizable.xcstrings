@@ -5978,6 +5978,38 @@
         }
       }
     },
+    "Network cache" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network cache"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сетевой кэш"
+          }
+        }
+      }
+    },
+    "System cache" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System cache"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системный кэш"
+          }
+        }
+      }
+    },
     "Reset avatar" : {
       "localizations" : {
         "en" : {

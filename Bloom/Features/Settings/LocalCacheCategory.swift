@@ -12,6 +12,10 @@ enum LocalCacheCategory: Int, CaseIterable, Identifiable {
     case documents
     case photos
     case videos
+    case caches
+    case httpStorages
+    case splashBoard
+    case temporary
 
     var id: Int {
         rawValue
@@ -27,6 +31,14 @@ enum LocalCacheCategory: Int, CaseIterable, Identifiable {
             String(localized: "Photos")
         case .videos:
             String(localized: "Videos")
+        case .caches:
+            String(localized: "Cache")
+        case .httpStorages:
+            String(localized: "Network cache")
+        case .splashBoard:
+            String(localized: "System cache")
+        case .temporary:
+            String(localized: "Temporary files")
         }
     }
 
@@ -40,6 +52,14 @@ enum LocalCacheCategory: Int, CaseIterable, Identifiable {
             Theme.colors.red
         case .videos:
             Theme.colors.accentGreen
+        case .caches:
+            Theme.colors.blue
+        case .httpStorages:
+            Theme.colors.accentPurple
+        case .splashBoard:
+            Theme.colors.accentOrange
+        case .temporary:
+            Theme.colors.gray
         }
     }
 
@@ -53,6 +73,14 @@ enum LocalCacheCategory: Int, CaseIterable, Identifiable {
             .photos
         case .videos:
             .videos
+        case .caches:
+            .caches
+        case .httpStorages:
+            .httpStorages
+        case .splashBoard:
+            .splashBoard
+        case .temporary:
+            .cache
         }
     }
 
@@ -66,6 +94,14 @@ enum LocalCacheCategory: Int, CaseIterable, Identifiable {
             usage.photos
         case .videos:
             usage.videos
+        case .caches:
+            usage.caches
+        case .httpStorages:
+            usage.httpStorages
+        case .splashBoard:
+            usage.splashBoard
+        case .temporary:
+            usage.cache
         }
     }
 }
