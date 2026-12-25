@@ -67,6 +67,7 @@ struct ChatFooterView: View {
         .onChange(of: text) {
             updateTyping()
             draftSaver?.contentChanged(text)
+            store.updateLinkPreview(text)
         }
         .onChange(of: focused) { updateTyping() }
         .onChange(of: scenePhase) { _, phase in
