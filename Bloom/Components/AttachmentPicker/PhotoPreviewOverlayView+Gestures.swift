@@ -41,11 +41,26 @@ extension PhotoPreviewOverlayView {
         let scale = max(0.55, 1 - distance / 900)
         let size = CGSize(width: panStartSize.width * scale, height: panStartSize.height * scale)
         let offset = CGPoint(x: translation.x * 0.65, y: translation.y * 0.65)
+        let center = CGPoint(x: panStartCenter.x + offset.x, y: panStartCenter.y + offset.y)
+        if isBlob {
+            let frame = CGRect(
+                x: center.x - size.width / 2,
+                y: center.y - size.height / 2,
+                width: size.width,
+                height: size.height
+            )
+            applyBlobFrame(frame, cornerRadius: 32)
+        } else {
+            applyDragFrame(size: size, center: center, scale: scale)
+        }
+        backgroundView.alpha = max(0.15, 1 - distance / 650)
+    }
+
+    private func applyDragFrame(size: CGSize, center: CGPoint, scale: CGFloat) {
         shadowContainer.bounds = CGRect(origin: .zero, size: size)
-        shadowContainer.center = CGPoint(x: panStartCenter.x + offset.x, y: panStartCenter.y + offset.y)
+        shadowContainer.center = center
         setContentFrame(CGRect(origin: .zero, size: size))
         contentView.layer.cornerRadius = 32 * scale
-        backgroundView.alpha = max(0.15, 1 - distance / 650)
         updateShadowPath(cornerRadius: 32 * scale)
     }
 
@@ -57,12 +72,20 @@ extension PhotoPreviewOverlayView {
             initialSpringVelocity: 0.2,
             options: [.allowUserInteraction, .beginFromCurrentState]
         ) {
-            self.shadowContainer.bounds = CGRect(origin: .zero, size: self.targetFrame.size)
-            self.shadowContainer.center = CGPoint(x: self.targetFrame.midX, y: self.targetFrame.midY)
-            self.setContentFrame(CGRect(origin: .zero, size: self.targetFrame.size))
-            self.contentView.layer.cornerRadius = 32
-            self.backgroundView.alpha = 1
-            self.updateShadowPath(cornerRadius: 32)
+            self.applyRestoredState()
+        }
+    }
+
+    private func applyRestoredState() {
+        backgroundView.alpha = 1
+        if isBlob {
+            applyBlobFrame(targetFrame, cornerRadius: 32)
+        } else {
+            shadowContainer.bounds = CGRect(origin: .zero, size: targetFrame.size)
+            shadowContainer.center = CGPoint(x: targetFrame.midX, y: targetFrame.midY)
+            setContentFrame(CGRect(origin: .zero, size: targetFrame.size))
+            contentView.layer.cornerRadius = 32
+            updateShadowPath(cornerRadius: 32)
         }
     }
 
@@ -79,17 +102,30 @@ extension PhotoPreviewOverlayView {
             initialSpringVelocity: 0.2,
             options: [.allowUserInteraction, .beginFromCurrentState]
         ) {
-            self.backgroundView.alpha = 0
-            self.shadowContainer.frame = destination
-            self.setContentFrame(CGRect(origin: .zero, size: destination.size))
-            self.contentView.layer.cornerRadius = self.sourceCornerRadius
-            self.shadowContainer.layer.shadowOpacity = 0
-            self.updateShadowPath(cornerRadius: self.sourceCornerRadius)
+            self.applyDismissedState(to: destination)
         } completion: { _ in
-            self.cleanupPlayer()
-            self.removeFromSuperview()
-            self.onDismiss?()
+            self.finishDismiss()
         }
+    }
+
+    private func applyDismissedState(to destination: CGRect) {
+        backgroundView.alpha = 0
+        shadowContainer.layer.shadowOpacity = 0
+        if isBlob {
+            applyBlobFrame(destination, cornerRadius: destination.width / 2)
+        } else {
+            shadowContainer.frame = destination
+            setContentFrame(CGRect(origin: .zero, size: destination.size))
+            contentView.layer.cornerRadius = sourceCornerRadius
+            updateShadowPath(cornerRadius: sourceCornerRadius)
+        }
+    }
+
+    private func finishDismiss() {
+        blobHost?.endPreview()
+        cleanupPlayer()
+        removeFromSuperview()
+        onDismiss?()
     }
 
     private func cleanupPlayer() {

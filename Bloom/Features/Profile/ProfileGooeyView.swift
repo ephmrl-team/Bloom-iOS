@@ -19,6 +19,7 @@ struct ProfileGooeyView: View {
     let mergeProgress: CGFloat
     let overscroll: CGFloat
     let localImage: UIImage?
+    let blobHost: BlobAvatarHost?
 
     var body: some View {
         if mergeProgress <= 0 {
@@ -35,7 +36,8 @@ struct ProfileGooeyView: View {
                     seed: avatar.seed,
                     animated: true,
                     fills: true,
-                    localImage: localImage
+                    localImage: localImage,
+                    blobHost: blobHost
                 )
                 .frame(width: avatarSize, height: avatarSize)
                 .clipShape(Circle())
@@ -58,7 +60,8 @@ struct ProfileGooeyView: View {
                 content: ProfileGooeyAvatar(
                     avatar: avatar,
                     size: avatarSize,
-                    localImage: localImage
+                    localImage: localImage,
+                    blobHost: blobHost
                 )
             )
             .compositingGroup()
@@ -121,9 +124,11 @@ private struct ProfileGooeyAvatar: View, Equatable {
     let avatar: AvatarSource
     let size: CGFloat
     let localImage: UIImage?
+    let blobHost: BlobAvatarHost?
 
     static func == (lhs: ProfileGooeyAvatar, rhs: ProfileGooeyAvatar) -> Bool {
         lhs.avatar == rhs.avatar && lhs.size == rhs.size && lhs.localImage === rhs.localImage
+            && lhs.blobHost === rhs.blobHost
     }
 
     var body: some View {
@@ -134,8 +139,10 @@ private struct ProfileGooeyAvatar: View, Equatable {
             id: avatar.id,
             name: avatar.name,
             seed: avatar.seed,
+            animated: true,
             fills: true,
-            localImage: localImage
+            localImage: localImage,
+            blobHost: blobHost
         )
         .frame(width: size, height: size)
     }

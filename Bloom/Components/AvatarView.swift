@@ -39,6 +39,7 @@ struct AvatarView: View {
     /// Stretches the avatar to the space it is given instead of its fixed `size`.
     var fills: Bool = false
     var localImage: UIImage? = .none
+    var blobHost: BlobAvatarHost?
 
     @Environment(\.displayScale) private var displayScale
     @State private var loadedImage: UIImage?
@@ -141,12 +142,17 @@ struct AvatarView: View {
         }
     }
 
+    @ViewBuilder
     private var defaultAvatarView: some View {
-        BlobAvatar(
-            seed: seed.isEmpty ? id : seed,
-            size: fills ? nil : dimension,
-            container: square ? .rectangle : .circle,
-            animated: animated
-        )
+        if animated, let blobHost {
+            BlobAvatarHost.HostedView(host: blobHost)
+        } else {
+            BlobAvatar(
+                seed: seed.isEmpty ? id : seed,
+                size: fills ? nil : dimension,
+                container: square ? .rectangle : .circle,
+                animated: animated
+            )
+        }
     }
 }

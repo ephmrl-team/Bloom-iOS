@@ -15,12 +15,28 @@ struct ProfileFloatingAvatarView: View {
     let previewImage: UIImage?
     var allowsPreview: Bool = true
 
+    @State private var blobHost: BlobAvatarHost
     @State private var isPreviewing = false
     @State private var isLoadingPreview = false
     @State private var previewOverlay: PhotoPreviewOverlayView?
 
+    init(
+        scrollState: ProfileScrollState,
+        avatar: AvatarSource,
+        uploadProgress: Double?,
+        previewImage: UIImage?,
+        allowsPreview: Bool = true
+    ) {
+        self.scrollState = scrollState
+        self.avatar = avatar
+        self.uploadProgress = uploadProgress
+        self.previewImage = previewImage
+        self.allowsPreview = allowsPreview
+        _blobHost = State(initialValue: BlobAvatarHost(seed: avatar.blobSeed))
+    }
+
     var body: some View {
-        if scrollState.avatarRestMidY != nil, scrollState.mergeProgress < 1, !isPreviewing {
+        if scrollState.avatarRestMidY != nil, scrollState.mergeProgress < 1 {
             GeometryReader { proxy in
                 let globalFrame = proxy.frame(in: .global)
                 let originY = globalFrame.minY
@@ -49,7 +65,8 @@ struct ProfileFloatingAvatarView: View {
                         islandSize: scrollState.gooeyIslandSize,
                         mergeProgress: scrollState.mergeProgress,
                         overscroll: scrollState.overscroll,
-                        localImage: previewImage
+                        localImage: previewImage,
+                        blobHost: blobHost
                     )
                     .position(x: proxy.size.width / 2, y: height / 2)
                     .allowsHitTesting(false)
@@ -78,6 +95,7 @@ struct ProfileFloatingAvatarView: View {
                     }
                 }
                 .allowsHitTesting(allowsPreview)
+                .opacity(isPreviewing ? 0 : 1)
                 .onDisappear {
                     guard !isPreviewing else { return }
                     previewOverlay?.removeFromSuperview()
@@ -87,6 +105,9 @@ struct ProfileFloatingAvatarView: View {
             }
             .ignoresSafeArea()
             .allowsHitTesting(allowsPreview)
+            .onChange(of: avatar.blobSeed, initial: true) { _, seed in
+                blobHost.update(seed: seed)
+            }
         }
     }
 
@@ -103,7 +124,7 @@ struct ProfileFloatingAvatarView: View {
             if let image {
                 media = .photo(image)
             } else {
-                media = .blob(seed: avatarSource.blobSeed)
+                media = .blob(host: blobHost)
             }
             isPreviewing = true
             showPreview(media: media, sourceFrame: sourceFrame, in: window)

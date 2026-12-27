@@ -4,8 +4,6 @@
 //
 
 @preconcurrency import AVFoundation
-import Blobs
-import SwiftUI
 import UIKit
 
 /// Full-screen photo, silent looping video or animated blob preview reached by a spring teleport.
@@ -14,7 +12,7 @@ final class PhotoPreviewOverlayView: UIView {
     enum Media {
         case photo(UIImage)
         case video(asset: AVAsset, frame: UIImage)
-        case blob(seed: String)
+        case blob(host: BlobAvatarHost)
     }
 
     let backgroundView = UIView()
@@ -27,6 +25,7 @@ final class PhotoPreviewOverlayView: UIView {
     let targetFrame: CGRect
     let isVideo: Bool
     let isBlob: Bool
+    let blobHost: BlobAvatarHost?
     var player: AVQueuePlayer?
     var looper: AVPlayerLooper?
     var isInteractive = false
@@ -35,7 +34,6 @@ final class PhotoPreviewOverlayView: UIView {
     var panStartSize: CGSize = .zero
     var onDismiss: (() -> Void)?
     private let imageView = UIImageView()
-    private var blobHosting: UIHostingController<BlobAvatar>?
 
     var contentView: UIView {
         if isVideo {
@@ -61,14 +59,17 @@ final class PhotoPreviewOverlayView: UIView {
         case let .photo(image):
             isVideo = false
             isBlob = false
+            blobHost = nil
             targetFrame = Self.aspectFit(size: image.size, in: frame.insetBy(dx: 28, dy: 28))
         case let .video(_, frameImage):
             isVideo = true
             isBlob = false
+            blobHost = nil
             targetFrame = Self.aspectFit(size: frameImage.size, in: frame.insetBy(dx: 28, dy: 28))
-        case .blob:
+        case let .blob(host):
             isVideo = false
             isBlob = true
+            blobHost = host
             targetFrame = Self.aspectFit(
                 size: CGSize(width: 1, height: 1),
                 in: frame.insetBy(dx: 28, dy: 28)
@@ -89,10 +90,7 @@ final class PhotoPreviewOverlayView: UIView {
 
     func present() {
         layoutIfNeeded()
-        shadowContainer.frame = sourceFrame
-        setContentFrame(CGRect(origin: .zero, size: sourceFrame.size))
-        contentView.layer.cornerRadius = sourceCornerRadius
-        updateShadowPath(cornerRadius: sourceCornerRadius)
+        preparePresent()
         player?.play()
         UIView.animate(
             withDuration: 0.38,
@@ -101,15 +99,34 @@ final class PhotoPreviewOverlayView: UIView {
             initialSpringVelocity: 0.2,
             options: [.allowUserInteraction, .beginFromCurrentState]
         ) {
-            self.backgroundView.alpha = 1
-            self.shadowContainer.frame = self.targetFrame
-            self.setContentFrame(CGRect(origin: .zero, size: self.targetFrame.size))
-            self.contentView.layer.cornerRadius = 32
-            self.shadowContainer.layer.shadowOpacity = 0.22
-            self.updateShadowPath(cornerRadius: 32)
+            self.applyPresentedState()
         } completion: { _ in
             self.isInteractive = true
         }
+    }
+
+    private func preparePresent() {
+        if isBlob {
+            prepareBlobPresent()
+            return
+        }
+        shadowContainer.frame = sourceFrame
+        setContentFrame(CGRect(origin: .zero, size: sourceFrame.size))
+        contentView.layer.cornerRadius = sourceCornerRadius
+        updateShadowPath(cornerRadius: sourceCornerRadius)
+    }
+
+    private func applyPresentedState() {
+        backgroundView.alpha = 1
+        if isBlob {
+            applyBlobFrame(targetFrame, cornerRadius: 32)
+        } else {
+            shadowContainer.frame = targetFrame
+            setContentFrame(CGRect(origin: .zero, size: targetFrame.size))
+            contentView.layer.cornerRadius = 32
+            updateShadowPath(cornerRadius: 32)
+        }
+        shadowContainer.layer.shadowOpacity = 0.22
     }
 
     private func configure(media: Media) {
@@ -134,6 +151,10 @@ final class PhotoPreviewOverlayView: UIView {
     }
 
     private func configureMedia(_ media: Media) {
+        if isBlob {
+            configureBlob()
+            return
+        }
         let view: UIView
         switch media {
         case let .photo(image):
@@ -144,8 +165,8 @@ final class PhotoPreviewOverlayView: UIView {
             view = imageView
         case let .video(asset, _):
             view = configureVideo(asset: asset)
-        case let .blob(seed):
-            view = configureBlob(seed: seed)
+        case .blob:
+            return
         }
         shadowContainer.addSubview(view)
     }
@@ -164,22 +185,8 @@ final class PhotoPreviewOverlayView: UIView {
         return videoView
     }
 
-    private func configureBlob(seed: String) -> UIView {
-        let host = UIHostingController(
-            rootView: BlobAvatar(seed: seed, container: .rectangle, animated: true)
-        )
-        host.view.backgroundColor = .clear
-        host.view.isUserInteractionEnabled = false
-        host.safeAreaRegions = []
-        blobContainer.clipsToBounds = true
-        blobContainer.addSubview(host.view)
-        blobHosting = host
-        return blobContainer
-    }
-
     func setContentFrame(_ frame: CGRect) {
         contentView.frame = frame
-        blobHosting?.view.frame = CGRect(origin: .zero, size: frame.size)
     }
 
     func updateShadowPath(cornerRadius: CGFloat) {
