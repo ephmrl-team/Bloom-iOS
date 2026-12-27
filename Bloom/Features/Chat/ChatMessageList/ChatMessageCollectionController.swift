@@ -157,6 +157,7 @@ final class ChatMessageCollectionController: UIViewController {
     func update(_ update: ChatFeedUpdate) {
         hasMore = update.hasMore
         isLoadingOlder = update.isLoadingOlder
+        let topInsetChanged = topInset != update.topInset
         topInset = update.topInset
         composerHeight = update.composerHeight
         applyInsets(animated: false)
@@ -176,6 +177,9 @@ final class ChatMessageCollectionController: UIViewController {
             force: accentChanged || clearGlassChanged || unsentChanged,
             rowChange: update.rowChange
         ))
+        if topInsetChanged {
+            updateStickyDay(animated: false)
+        }
     }
 
     // MARK: - Insets and lift

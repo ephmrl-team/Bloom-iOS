@@ -21,7 +21,7 @@ extension ChatMessageCollectionController {
 
     /// Pins the day of the topmost visible message, like Telegram's floating date. It appears
     /// only while the feed scrolls and fades back out three seconds after the scroll settles.
-    func updateStickyDay() {
+    func updateStickyDay(animated: Bool = true) {
         guard !rows.isEmpty else {
             sticky.clearDay()
             hideStickyDay(animated: sticky.isVisible)
@@ -40,8 +40,8 @@ extension ChatMessageCollectionController {
             return
         }
         sticky.dayID = day.id
-        setStickyTitle(day.title, animated: sticky.isVisible)
-        updateInlineDayOcclusion(animated: sticky.isVisible)
+        setStickyTitle(day.title, animated: animated && sticky.isVisible)
+        updateInlineDayOcclusion(animated: animated && sticky.isVisible)
     }
 
     /// Cancels a pending hide and brings the pill in when the feed starts moving.
