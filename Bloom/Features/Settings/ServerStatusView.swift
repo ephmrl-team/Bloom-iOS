@@ -167,8 +167,6 @@ struct ServerStatusView: View {
             infoRow(title: "Address", value: monitor.address)
             cardDivider
             infoRow(title: "Connection type", value: connectionType)
-            cardDivider
-            infoRow(title: "API version", value: monitor.apiVersion)
         }
         .background(
             Theme.colors.settingsCard,
@@ -206,7 +204,6 @@ struct ServerStatusView: View {
         NavigationStack {
             ServerStatusView(
                 monitor: ServerStatusMonitor(
-                    apiVersion: BloomManager.bloomRootVersion,
                     historyLimit: SettingsLayout.serverHistoryLimit
                 )
             )

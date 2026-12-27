@@ -5546,22 +5546,6 @@
         }
       }
     },
-    "API version" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API version"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Версия API"
-          }
-        }
-      }
-    },
     "Working (%lld ms)" : {
       "localizations" : {
         "en" : {

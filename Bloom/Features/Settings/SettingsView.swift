@@ -22,7 +22,6 @@ struct SettingsView: View {
     }
 
     @State var serverMonitor = ServerStatusMonitor(
-        apiVersion: BloomManager.bloomRootVersion,
         historyLimit: SettingsLayout.serverHistoryLimit
     )
 

@@ -13,7 +13,6 @@ struct MainTabView: View {
 
     @Namespace private var profileZoom
     @State private var serverMonitor = ServerStatusMonitor(
-        apiVersion: BloomManager.bloomRootVersion,
         historyLimit: SettingsLayout.serverHistoryLimit
     )
 
