@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 enum AppAccent: String, CaseIterable, Identifiable {
     case blue
@@ -50,6 +51,19 @@ enum AppAccent: String, CaseIterable, Identifiable {
     /// Text and icons drawn on the accent. The monochrome accent inverts with the theme.
     var contentColor: Color {
         self == .black ? Theme.colors.background : Theme.colors.white
+    }
+
+    /// Dynamic UIKit colours for the chat list badges: monochrome must follow the current theme.
+    var uiColor: UIColor {
+        self == .black
+            ? UIColor.dynamic(lightHex: "000000", darkHex: "ffffff")
+            : UIColor(color)
+    }
+
+    var uiContentColor: UIColor {
+        self == .black
+            ? UIColor.dynamic(lightHex: "ffffff", darkHex: "000000")
+            : UIColor(Theme.colors.white)
     }
 
     /// The gooey bridge only makes sense between two neighbours in the swatch row.

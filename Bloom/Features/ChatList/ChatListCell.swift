@@ -117,8 +117,8 @@ final class ChatListCell: UITableViewCell {
             unreadCount: model.unreadCount,
             receipt: model.receipt,
             appearance: ChatListAccessoryView.Appearance(
-                accent: UIColor(accent.color),
-                content: UIColor(accent.contentColor),
+                accent: accent.uiColor,
+                content: accent.uiContentColor,
                 reduceMotion: reduceMotion
             )
         )
