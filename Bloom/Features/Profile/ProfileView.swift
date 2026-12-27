@@ -80,7 +80,8 @@ struct ProfileView: View {
                 avatar: editModel?.avatarSource ?? avatarSource,
                 uploadProgress: editModel?.isUploadingAvatar == true ? editModel?.avatarUploadProgress : nil,
                 previewImage: editModel?.avatarPreviewImage,
-                allowsPreview: !isEditingProfile
+                allowsPreview: !isEditingProfile,
+                showsEditBadge: isEditingProfile
             )
         }
         .overlay {

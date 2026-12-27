@@ -19,7 +19,7 @@ extension ProfileEditView {
                 }
             }
             .frame(width: Theme.profileHeader.avatarSize, height: Theme.profileHeader.avatarSize)
-            .contentShape(Circle())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(model.isUploadingAvatar)

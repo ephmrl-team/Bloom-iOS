@@ -57,6 +57,8 @@ enum Theme {
     /// The profile header: the avatar and how far it slides under the navigation bar.
     enum profileHeader {
         static let avatarSize: CGFloat = 120
+        static let editBadgeSize: CGFloat = 32
+        static let editBadgeIconSize: CGFloat = 20
         static let actionSize: CGFloat = 52
         static let actionIconSize: CGFloat = 32
         /// The collapsed cutout: 95 pt wide, a plain rectangle, 32 pt tall on the island phones and

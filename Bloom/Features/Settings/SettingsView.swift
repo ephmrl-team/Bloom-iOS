@@ -64,7 +64,8 @@ struct SettingsView: View {
                     avatar: avatar,
                     uploadProgress: editModel?.isUploadingAvatar == true ? editModel?.avatarUploadProgress : nil,
                     previewImage: editModel?.avatarPreviewImage,
-                    allowsPreview: !isEditingProfile
+                    allowsPreview: !isEditingProfile,
+                    showsEditBadge: isEditingProfile
                 )
             }
         }

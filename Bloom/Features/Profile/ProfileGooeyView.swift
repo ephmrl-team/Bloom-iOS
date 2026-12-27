@@ -20,6 +20,7 @@ struct ProfileGooeyView: View {
     let overscroll: CGFloat
     let localImage: UIImage?
     let blobHost: BlobAvatarHost?
+    let badgeModel: ProfileAvatarEditBadgeModel
 
     var body: some View {
         if mergeProgress <= 0 {
@@ -27,20 +28,27 @@ struct ProfileGooeyView: View {
             let pull = min(max(overscroll, 0) / Theme.profileHeader.overscrollDistance, 1)
             let scale = 1 + pull * Theme.profileHeader.overscrollScale
             ZStack {
-                AvatarView(
-                    size: .xxl,
-                    image: avatar.image,
-                    thumbhash: avatar.thumbhash,
-                    id: avatar.id,
-                    name: avatar.name,
-                    seed: avatar.seed,
-                    animated: true,
-                    fills: true,
-                    localImage: localImage,
-                    blobHost: blobHost
-                )
+                ZStack(alignment: .bottomTrailing) {
+                    AvatarView(
+                        size: .xxl,
+                        image: avatar.image,
+                        thumbhash: avatar.thumbhash,
+                        id: avatar.id,
+                        name: avatar.name,
+                        seed: avatar.seed,
+                        animated: true,
+                        fills: true,
+                        localImage: localImage,
+                        blobHost: blobHost
+                    )
+                    .frame(width: avatarSize, height: avatarSize)
+                    .clipShape(Circle())
+                    if badgeModel.isPresented {
+                        ProfileAvatarEditBadge(model: badgeModel)
+                            .padding(Theme.spacing.xxs)
+                    }
+                }
                 .frame(width: avatarSize, height: avatarSize)
-                .clipShape(Circle())
                 .scaleEffect(scale, anchor: .bottom)
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("profileAvatar")
@@ -56,25 +64,54 @@ struct ProfileGooeyView: View {
         ZStack {
             Theme.colors.black
 
-            EquatableView(
-                content: ProfileGooeyAvatar(
-                    avatar: avatar,
-                    size: avatarSize,
-                    localImage: localImage,
-                    blobHost: blobHost
+            ZStack {
+                EquatableView(
+                    content: ProfileGooeyAvatar(
+                        avatar: avatar,
+                        size: avatarSize,
+                        localImage: localImage,
+                        blobHost: blobHost
+                    )
                 )
-            )
+                .position(avatarCenter)
+
+                if badgeModel.isPresented {
+                    ProfileAvatarEditBadge(model: badgeModel)
+                        .scaleEffect(badgeScale)
+                        .position(badgeCenter)
+                }
+            }
+            .frame(width: frame.width, height: frame.height)
             .compositingGroup()
             .blur(radius: imageBlur)
             .opacity(1 - 0.5 * Double(easedProgress))
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("profileAvatar")
-            .position(avatarCenter)
 
             neckFade
         }
         .frame(width: frame.width, height: frame.height)
         .mask(silhouette)
+    }
+
+    private var badgeScale: CGFloat {
+        let avatarScale = avatarRadius / (avatarSize / 2)
+        let retract = max(1 - easedProgress * 1.25, 0)
+        return max(avatarScale * retract, 0.01)
+    }
+
+    private var badgeCenter: CGPoint {
+        let offset = (
+            avatarSize / 2
+                - Theme.profileHeader.editBadgeSize / 2
+                - Theme.spacing.xxs
+        ) * badgeScale
+        return CGPoint(x: avatarCenter.x + offset, y: avatarCenter.y + offset)
+    }
+
+    private var badgeRadius: CGFloat {
+        guard badgeModel.isPresented else { return 0 }
+        return Theme.profileHeader.editBadgeSize / 2 * badgeScale * CGFloat(badgeModel.opacity)
     }
 
     private var easedProgress: CGFloat {
@@ -112,6 +149,8 @@ struct ProfileGooeyView: View {
                     .float(Float(avatarRadius)),
                     .float2(Float(islandCenter.x), Float(islandCenter.y)),
                     .float2(Float(islandSize.width / 2), Float(islandSize.height / 2)),
+                    .float2(Float(badgeCenter.x), Float(badgeCenter.y)),
+                    .float(Float(badgeRadius)),
                     .float(gooeyness),
                     .float(0.5)
                 )

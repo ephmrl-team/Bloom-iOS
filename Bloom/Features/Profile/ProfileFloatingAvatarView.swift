@@ -13,25 +13,30 @@ struct ProfileFloatingAvatarView: View {
     let avatar: AvatarSource
     let uploadProgress: Double?
     let previewImage: UIImage?
+    let showsEditBadge: Bool
     var allowsPreview: Bool = true
 
     @State private var blobHost: BlobAvatarHost
+    @State private var badgeModel = ProfileAvatarEditBadgeModel()
     @State private var isPreviewing = false
     @State private var isLoadingPreview = false
     @State private var previewOverlay: PhotoPreviewOverlayView?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         scrollState: ProfileScrollState,
         avatar: AvatarSource,
         uploadProgress: Double?,
         previewImage: UIImage?,
-        allowsPreview: Bool = true
+        allowsPreview: Bool = true,
+        showsEditBadge: Bool = false
     ) {
         self.scrollState = scrollState
         self.avatar = avatar
         self.uploadProgress = uploadProgress
         self.previewImage = previewImage
         self.allowsPreview = allowsPreview
+        self.showsEditBadge = showsEditBadge
         _blobHost = State(initialValue: BlobAvatarHost(seed: avatar.blobSeed))
     }
 
@@ -66,7 +71,8 @@ struct ProfileFloatingAvatarView: View {
                         mergeProgress: scrollState.mergeProgress,
                         overscroll: scrollState.overscroll,
                         localImage: previewImage,
-                        blobHost: blobHost
+                        blobHost: blobHost,
+                        badgeModel: badgeModel
                     )
                     .position(x: proxy.size.width / 2, y: height / 2)
                     .allowsHitTesting(false)
@@ -107,6 +113,9 @@ struct ProfileFloatingAvatarView: View {
             .allowsHitTesting(allowsPreview)
             .onChange(of: avatar.blobSeed, initial: true) { _, seed in
                 blobHost.update(seed: seed)
+            }
+            .onChange(of: showsEditBadge, initial: true) { _, shows in
+                badgeModel.setVisible(shows, reduceMotion: reduceMotion)
             }
         }
     }

@@ -23,6 +23,8 @@ static float profileRoundedBox(float2 p, float2 halfSize, float radius) {
     float avatarRadius,
     float2 islandCenter,
     float2 islandHalfSize,
+    float2 badgeCenter,
+    float badgeRadius,
     float gooeyness,
     float edgeSoftness
 ) {
@@ -33,6 +35,10 @@ static float profileRoundedBox(float2 p, float2 halfSize, float radius) {
     float clipPlane = islandCenter.y + 6.0f - position.y;
     float dAvatarClipped = max(dAvatar, clipPlane);
     float merged = profileSmoothMin(dAvatarClipped, dIsland, gooeyness);
+    if (badgeRadius > 0.0f) {
+        float dBadge = length(position - badgeCenter) - badgeRadius;
+        merged = profileSmoothMin(merged, dBadge, gooeyness);
+    }
     float alphaMerged = 1.0f - smoothstep(-edgeSoftness, edgeSoftness, merged);
 
     /// Subtract the cutout itself so the drop is only the bridge below it.

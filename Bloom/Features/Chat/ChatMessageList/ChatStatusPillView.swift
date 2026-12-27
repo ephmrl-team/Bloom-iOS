@@ -172,7 +172,7 @@ struct ChatStatusPillView: View {
 
 /// The pill's flight: a scale from its trailing edge plus the exit orbit. The appearance keeps
 /// the offset at zero and rides the host with the bubble, so there is no second travel to desync.
-private struct ChatStatusPillFlight: ViewModifier, Animatable {
+struct ChatStatusPillFlight: ViewModifier, Animatable {
     var progress: CGFloat
     var scaleProgress: CGFloat
     let rise: CGFloat
