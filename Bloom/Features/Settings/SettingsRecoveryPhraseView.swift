@@ -68,7 +68,12 @@ struct SettingsRecoveryPhraseView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your old recovery phrase will stop working and other devices will be signed out. The new phrase will replace the current one on this device.")
+            Text(
+                """
+                Your old recovery phrase will stop working and other devices will be signed out. \
+                The new phrase will replace the current one on this device.
+                """
+            )
         }
         .task {
             words = bloomManager.recoveryPhrase()?.split(separator: " ").map(String.init) ?? []
