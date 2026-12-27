@@ -2248,6 +2248,70 @@
         }
       }
     },
+    "Could Not Reset Phrase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Reset Phrase"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сбросить фразу"
+          }
+        }
+      }
+    },
+    "Reset phrase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset phrase"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить фразу"
+          }
+        }
+      }
+    },
+    "Reset recovery phrase?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset recovery phrase?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить фразу восстановления?"
+          }
+        }
+      }
+    },
+    "Your old recovery phrase will stop working and other devices will be signed out. The new phrase will replace the current one on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your old recovery phrase will stop working and other devices will be signed out. The new phrase will replace the current one on this device."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старая фраза восстановления перестанет работать, а другие устройства будут разлогинены. Новая фраза заменит текущую на этом устройстве."
+          }
+        }
+      }
+    },
     "Red" : {
       "localizations" : {
         "en" : {

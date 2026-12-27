@@ -15,6 +15,9 @@ struct SettingsRecoveryPhraseView: View {
     @State private var hasLoaded = false
     @State private var isRevealed = false
     @State private var isUnlocking = false
+    @State private var isResetting = false
+    @State private var isResetConfirmationPresented = false
+    @State private var isResetErrorPresented = false
 
     private let columns = [
         GridItem(.flexible(), spacing: Theme.spacing.xxl),
@@ -38,6 +41,8 @@ struct SettingsRecoveryPhraseView: View {
                             .padding(.top, SettingsLayout.captionSpacing)
                         testButton
                             .padding(.top, SettingsLayout.sectionSpacing)
+                        resetButton
+                            .padding(.top, Theme.spacing.md)
                     }
                 }
             }
@@ -54,6 +59,16 @@ struct SettingsRecoveryPhraseView: View {
         .onChange(of: scenePhase) { _, phase in
             guard !isUnlocking, phase != .active, isRevealed else { return }
             isRevealed = false
+        }
+        .alert("Reset recovery phrase?", isPresented: $isResetConfirmationPresented) {
+            Button("Reset phrase", role: .destructive) {
+                Task {
+                    await resetPhrase()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your old recovery phrase will stop working and other devices will be signed out. The new phrase will replace the current one on this device.")
         }
         .task {
             words = bloomManager.recoveryPhrase()?.split(separator: " ").map(String.init) ?? []
@@ -137,6 +152,46 @@ struct SettingsRecoveryPhraseView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private var resetButton: some View {
+        Button {
+            isResetConfirmationPresented = true
+        } label: {
+            Group {
+                if isResetting {
+                    ProgressView()
+                        .tint(Theme.colors.text)
+                } else {
+                    Text("Reset phrase")
+                        .font(.system(size: SettingsLayout.actionButtonFontSize, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.colors.text)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: SettingsLayout.actionButtonHeight)
+            .background(Theme.colors.settingsCard, in: shape)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isResetting)
+        .alert("Could Not Reset Phrase", isPresented: $isResetErrorPresented) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check your connection and try again.")
+        }
+    }
+
+    private func resetPhrase() async {
+        guard !isResetting else { return }
+        isResetting = true
+        defer { isResetting = false }
+        do {
+            let phrase = try await bloomManager.resetRecoveryPhrase()
+            words = phrase.split(separator: " ").map(String.init)
+        } catch {
+            isResetErrorPresented = true
+        }
     }
 
     private func togglePhrase() {
