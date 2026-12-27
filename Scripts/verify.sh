@@ -51,6 +51,7 @@ build() {
     if xcodebuild -project Bloom.xcodeproj -scheme Bloom \
         -destination 'generic/platform=iOS' \
         -derivedDataPath "$derived" \
+        -skipPackageUpdates \
         -configuration Debug CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO "$@" build > "$log" 2>&1; then
         echo "BUILD SUCCEEDED ($label), log: $log"
         grep -E "warning:" "$log" | grep -v appintentsmetadataprocessor | sort -u | head -10

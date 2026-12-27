@@ -64,6 +64,8 @@ for device in devices:
         continue
     props = device.get("deviceProperties", {})
     connection = device.get("connectionProperties", {})
+    if connection.get("tunnelState") != "connected":
+        continue
     print("\t".join([
         device["identifier"],
         hardware.get("udid") or "",
@@ -120,6 +122,7 @@ xcodebuild -project Bloom.xcodeproj -scheme Bloom \
     -configuration "$CONFIGURATION" \
     -destination "id=$UDID" \
     -derivedDataPath "$DERIVED" \
+    -skipPackageUpdates \
     COMPILER_INDEX_STORE_ENABLE=NO \
     -allowProvisioningUpdates \
     build
