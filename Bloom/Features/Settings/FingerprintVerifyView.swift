@@ -84,11 +84,12 @@ struct FingerprintVerifyView: View {
         .toolbarTitle("Fingerprint")
         .toolbar {
             if !isMe {
-                ToolbarItem(id: "fingerprintTrust", placement: .topBarTrailing) {
+                MorphingToolbarItem(placement: .topBarTrailing, value: status == .verified) {
                     verifyButton
                 }
             }
         }
+        .animation(.default, value: status == .verified)
         .topVariableBlur(color: Theme.colors.settingsBackground)
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .sensoryFeedback(.impact(weight: .light), trigger: copyCount)
@@ -164,15 +165,27 @@ struct FingerprintVerifyView: View {
         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
     }
 
+    @ViewBuilder
     private var verifyButton: some View {
-        let isVerified = status == .verified
-        return Button(action: toggleTrust) {
-            Text(isVerified ? LocalizedStringKey("Reset") : LocalizedStringKey("Verify"))
+        if status == .verified {
+            trustButton(title: "Reset", foreground: Theme.colors.text, tint: .clear)
+        } else {
+            trustButton(title: "Verify", foreground: accent.contentColor, tint: accent.color)
+        }
+    }
+
+    private func trustButton(
+        title: LocalizedStringKey,
+        foreground: Color,
+        tint: Color
+    ) -> some View {
+        Button(action: toggleTrust) {
+            Text(title)
                 .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
-                .foregroundStyle(isVerified ? Theme.colors.text : accent.contentColor)
+                .foregroundStyle(foreground)
         }
         .buttonStyle(.glassProminent)
-        .tint(isVerified ? Color.clear : accent.color)
+        .tint(tint)
     }
 
     private var noKeys: some View {

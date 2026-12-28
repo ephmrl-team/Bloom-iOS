@@ -140,7 +140,7 @@ struct SettingsView: View {
 
     @ToolbarContentBuilder
     private var settingsToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+        MorphingToolbarItem(placement: .topBarLeading, value: isEditingProfile) {
             if isEditingProfile {
                 ProfileEditCancelButton(identifier: "settingsEditCancelButton") { closeEditing() }
             } else {
@@ -158,7 +158,7 @@ struct SettingsView: View {
             }
         }
 
-        ToolbarItem(placement: .topBarTrailing) {
+        MorphingToolbarItem(placement: .topBarTrailing, value: isEditingProfile) {
             if isEditingProfile {
                 ProfileSaveToolbarButton { saveEditing() }
             } else {

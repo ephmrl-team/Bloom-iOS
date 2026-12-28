@@ -93,7 +93,7 @@ struct ProfileView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             if isMe {
-                ToolbarItem(placement: .topBarTrailing) {
+                MorphingToolbarItem(placement: .topBarTrailing, value: isEditingProfile) {
                     if isEditingProfile {
                         ProfileSaveToolbarButton { saveEditing() }
                     } else {
