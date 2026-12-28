@@ -34,6 +34,25 @@ struct ChatBubbleLayoutPreviewTests {
         #expect(metrics.size.height == card.cardFrame.maxY + ChatBubbleLayout.previewInset)
     }
 
+    @Test func longTextWithPreviewMeasuresAtFinalWidth() throws {
+        let preview = LinkPreview(
+            url: "https://example.com",
+            title: "Title",
+            description: "Description",
+            siteName: "example.com"
+        )
+        let content = String(repeating: "long message text with a link https://example.com ", count: 6)
+        let item = MessageItem(id: 2, content: content, date: "9:41", me: true, preview: preview)
+        let metrics = ChatBubbleLayout.metrics(for: item, width: 390)
+        let attributed = NSAttributedString(
+            string: content,
+            attributes: [.font: ChatBubbleLayout.bodyFont]
+        )
+        let expected = ChatBubbleLayout.measure(attributed, width: metrics.textFrame.width)
+        #expect(metrics.textFrame.height == expected.height)
+        #expect(metrics.textFrame.maxY < metrics.preview?.cardFrame.minY ?? 0)
+    }
+
     @Test func contextMenuPlateMatchesMessageCornerRadius() {
         #expect(ChatMenuConfiguration().plateCornerRadius == ChatBubbleLayout.cornerRadius)
     }

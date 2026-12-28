@@ -46,9 +46,10 @@ extension ChatBubbleLayout {
         _ maxWidth: CGFloat
     ) -> ChatBubbleMetrics {
         let text = text(for: item, reservesTime: false)
-        let textWidth = max(1, maxWidth - textInsets.left - textInsets.right)
+        let natural = measure(text, width: unlimited)
+        let width = previewWidth(preview, naturalWidth: natural.width, maxWidth: maxWidth)
+        let textWidth = max(1, width - textInsets.left - textInsets.right)
         let measured = measure(text, width: textWidth)
-        let width = previewWidth(preview, measured: measured, maxWidth: maxWidth)
         let top = textInsets.top + measured.height + previewTextSpacing
         let card = cardLayout(preview, date: item.date, width: width, top: top)
         var metrics = ChatBubbleMetrics(
@@ -56,7 +57,7 @@ extension ChatBubbleLayout {
             textFrame: CGRect(
                 x: textInsets.left,
                 y: textInsets.top,
-                width: width - textInsets.left - textInsets.right,
+                width: textWidth,
                 height: measured.height
             ),
             timeFrame: .zero,
@@ -66,9 +67,13 @@ extension ChatBubbleLayout {
         return metrics
     }
 
-    private static func previewWidth(_ preview: LinkPreview, measured: CGSize, maxWidth: CGFloat) -> CGFloat {
+    private static func previewWidth(
+        _ preview: LinkPreview,
+        naturalWidth: CGFloat,
+        maxWidth: CGFloat
+    ) -> CGFloat {
         guard preview.image == nil else { return maxWidth }
-        let textBubbleWidth = measured.width + textInsets.left + textInsets.right
+        let textBubbleWidth = naturalWidth + textInsets.left + textInsets.right
         return min(maxWidth, max(minWidth, max(textBubbleWidth, previewMinWidth)))
     }
 
