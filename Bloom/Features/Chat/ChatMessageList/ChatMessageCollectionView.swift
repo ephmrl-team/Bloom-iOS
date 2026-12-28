@@ -69,7 +69,11 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.onForward = { [weak router] item in
             forward(item, router: router)
         }
-        configureReplyCallback(controller)
+        controller.onReply = { [weak store, weak keyboard] item in
+            guard let store else { return }
+            store.beginReply(item)
+            keyboard?.focusComposer()
+        }
         controller.onOpenThread = { [weak store, weak thread, weak controller] id in
             guard let store else { return }
             openThread(id, store: store, thread: thread, controller: controller)
@@ -85,23 +89,6 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.onDeleteMessage = { [weak store] item, forEveryone in
             guard let store else { return }
             Task { _ = await store.deleteMessage(item.id, forEveryone: forEveryone) }
-        }
-    }
-
-    private func configureReplyCallback(_ controller: ChatMessageCollectionController) {
-        controller.onReply = { [weak store, weak thread, weak controller, weak keyboard] item in
-            guard let store else { return }
-            guard thread?.parentID == nil else {
-                store.beginReply(item)
-                return
-            }
-            if store.threadRoot(for: item.id) == item.id {
-                store.beginReply(item)
-                keyboard?.focusComposer()
-            } else {
-                openThread(item.id, store: store, thread: thread, controller: controller)
-                store.beginReply(item)
-            }
         }
     }
 
@@ -138,8 +125,8 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         router?.presentModal(.forward(messageID: item.id))
     }
 
-    /// Replying to a reply joins its root thread instead of opening a new one; the server can
-    /// resolve a deeper root while the list loads, so the open thread follows it.
+    /// A quote tap opens the message's root thread; the server can resolve a deeper root while
+    /// the list loads, so the open thread follows it.
     private func openThread(
         _ id: Int,
         store: MessagesStore,

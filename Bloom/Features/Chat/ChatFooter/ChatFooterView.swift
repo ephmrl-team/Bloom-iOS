@@ -40,7 +40,7 @@ struct ChatFooterView: View {
 
     private var previews: ChatComposerPreviews.State {
         ChatComposerPreviews.State(
-            replyTarget: store.threadRootID == nil ? store.replyTarget : nil,
+            replyTarget: store.replyTarget,
             linkState: bloomManager.linkPreviewState(chatID: store.chatID),
             text: text
         )

@@ -15,6 +15,7 @@ struct ChatThreadOverlay: View {
     let scroll: ChatScrollModel
 
     @Environment(ChatThreadModel.self) private var thread
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(KeyboardTracker.self) private var keyboard
 
     var body: some View {
@@ -37,5 +38,6 @@ struct ChatThreadOverlay: View {
             }
         }
         .allowsHitTesting(thread.parentID != nil)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: thread.parentID)
     }
 }

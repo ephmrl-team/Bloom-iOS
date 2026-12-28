@@ -81,7 +81,7 @@ final class ChatMessageCell: UICollectionViewCell {
         threadView.isHidden = true
         contentView.addSubview(threadView)
         quoteView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleQuoteTap)))
-        threadView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleThreadTap)))
+        threadView.isUserInteractionEnabled = false
         blurView.layer.cornerRadius = ChatBubbleLayout.cornerRadius
         blurView.clipsToBounds = true
         blurView.isUserInteractionEnabled = false

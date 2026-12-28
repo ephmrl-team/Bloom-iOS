@@ -30,11 +30,6 @@ extension ChatMessageCell {
         onOpenThread?(item.threadID)
     }
 
-    @objc func handleThreadTap() {
-        guard let item, !item.isTyping else { return }
-        onOpenThread?(item.threadID)
-    }
-
     /// The typing row is about to leave the feed: fall it back out before the batch collapses the row.
     func fadeOut(completion: @escaping @MainActor () -> Void) {
         guard !UIAccessibility.isReduceMotionEnabled else {

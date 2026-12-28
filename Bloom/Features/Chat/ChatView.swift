@@ -138,7 +138,6 @@ struct ChatView: View {
         if id == nil {
             store?.cancelReply()
         } else if store?.replyTarget != nil {
-            // Reply opens the thread with the composer already up, ready to type.
             keyboard.focusComposer()
         } else {
             keyboard.dismiss()
