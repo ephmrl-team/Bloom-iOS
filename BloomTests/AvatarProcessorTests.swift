@@ -12,7 +12,9 @@ struct AvatarProcessorTests {
     @Test("Processes a rotated camera image into a square WebP")
     func processesRotatedCameraImage() {
         let size = CGSize(width: 80, height: 40)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         let image = renderer.image { context in
             UIColor.systemPink.setFill()
             context.fill(CGRect(origin: .zero, size: size))
