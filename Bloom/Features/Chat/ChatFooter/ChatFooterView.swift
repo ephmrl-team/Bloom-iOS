@@ -6,11 +6,12 @@
 //
 
 import BloomCore
+import Foundation
 import SwiftUI
 
 struct ChatFooterView: View {
     /// One height for the bar and the send circle: the glass morph needs both to line up.
-    private static let controlSize = ChatFooterSendView.size
+    private static let controlSize = Theme.composer.controlSize
 
     let scroll: ChatScrollModel
 
@@ -26,6 +27,7 @@ struct ChatFooterView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(KeyboardTracker.self) private var keyboard
     @Environment(MessagesStore.self) private var store
+    @Environment(BloomManager.self) private var bloomManager
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     private var isExpanded: Bool {
@@ -36,21 +38,36 @@ struct ChatFooterView: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var previews: ChatComposerPreviews.State {
+        ChatComposerPreviews.State(
+            replyTarget: store.threadRootID == nil ? store.replyTarget : nil,
+            linkState: bloomManager.linkPreviewState(chatID: store.chatID),
+            text: text
+        )
+    }
+
+    private var previewAnimation: Animation {
+        reduceMotion ? .smooth(duration: 0.2) : ChatScrollButton.morph
+    }
+
     var body: some View {
         GlassEffectContainer(spacing: Theme.spacing.lg) {
             HStack(alignment: .bottom, spacing: Theme.spacing.md) {
-                input
-                if hasText {
-                    ChatFooterSendView(
-                        text: $text,
-                        barHeight: $inputBarHeight,
-                        isRecordingLocked: $isRecordingLocked,
-                        namespace: inputNS
-                    )
-                    // The transition belongs to the view that is inserted, and the
-                    // container spacing (16) is wider than the 12 pt gap so the glass
-                    // grows out of the input instead of popping in.
-                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+                if !isExpanded {
+                    ChatFooterPlusButton(namespace: inputNS)
+                        .transition(.opacity)
+                }
+                VStack(alignment: .leading, spacing: Theme.spacing.md) {
+                    if previews.hasSeparate {
+                        ChatComposerPreviews(
+                            state: previews,
+                            namespace: inputNS,
+                            isInline: false,
+                            onCancelReply: { store.cancelReply() }
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    input
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -59,7 +76,8 @@ struct ChatFooterView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .animation(.smooth(duration: 0.235), value: hasText)
+        .animation(previewAnimation, value: store.replyTarget?.id)
+        .animation(previewAnimation, value: previews.hasLink)
         // The container owns the animation: the glass morph is driven by it, not by the button.
         .animation(reduceMotion ? nil : ChatScrollButton.morph, value: scroll.isScrolledUp)
         .onChange(of: keyboard.focusResets) { focused = false }
@@ -121,6 +139,44 @@ struct ChatFooterView: View {
     }
 
     private var input: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if previews.hasInline {
+                ChatComposerPreviews(
+                    state: previews,
+                    namespace: inputNS,
+                    isInline: true,
+                    onCancelReply: { store.cancelReply() }
+                )
+                .padding(Theme.composer.actionInset)
+            }
+            HStack(alignment: .bottom, spacing: 0) {
+                field
+                if !isExpanded {
+                    ChatFooterSendView(
+                        text: $text,
+                        barHeight: $inputBarHeight,
+                        isRecordingLocked: $isRecordingLocked
+                    )
+                }
+            }
+        }
+        .frame(
+            maxWidth: .infinity,
+            minHeight: Self.controlSize,
+            maxHeight: isExpanded ? inputBarHeight : nil,
+            alignment: .leading
+        )
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius.composer, style: .continuous))
+        .glassEffect(
+            (clearGlass ? Glass.clear : Glass.regular).interactive(),
+            in: RoundedRectangle(cornerRadius: Theme.radius.composer, style: .continuous)
+        )
+        .glassEffectID("messageInput", in: inputNS)
+        .animation(.smooth(duration: 0.2), value: isExpanded)
+        .animation(.smooth(duration: 0.2), value: inputBarHeight)
+    }
+
+    private var field: some View {
         ZStack(alignment: .leading) {
             if isExpanded {
                 HStack(spacing: Theme.spacing.xs) {
@@ -130,23 +186,10 @@ struct ChatFooterView: View {
                 ChatFooterTextView(focused: $focused, text: animatedText)
             }
         }
-        .frame(
-            maxWidth: .infinity,
-            minHeight: Self.controlSize,
-            maxHeight: isExpanded ? inputBarHeight : nil,
-            alignment: .leading
-        )
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius.composer))
-        .glassEffect(
-            (clearGlass ? Glass.clear : Glass.regular).interactive(),
-            in: RoundedRectangle(cornerRadius: Theme.radius.composer)
-        )
-        .glassEffectID("messageInput", in: inputNS)
+        .frame(maxWidth: .infinity, minHeight: Self.controlSize, alignment: .leading)
         .onTapGesture {
             focused = true
         }
-        .animation(.smooth(duration: 0.2), value: isExpanded)
-        .animation(.smooth(duration: 0.2), value: inputBarHeight)
     }
 
     /// The field grows by a line at a time; animate the composer's height with it.
@@ -166,5 +209,6 @@ struct ChatFooterView: View {
     ChatFooterView(scroll: ChatScrollModel())
         .environment(MessagesStore())
         .environment(KeyboardTracker())
+        .environment(BloomManager(backend: MockAPI()))
         .padding(.vertical, KeyboardTracker.hiddenPadding)
 }

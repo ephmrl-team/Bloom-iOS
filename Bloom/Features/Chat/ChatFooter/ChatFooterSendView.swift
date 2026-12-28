@@ -9,15 +9,12 @@ import BloomCore
 import SwiftUI
 
 struct ChatFooterSendView: View {
-    static let size: CGFloat = 44
-
     @Binding var text: String
     @Binding var barHeight: CGFloat
     @Binding var isRecordingLocked: Bool
-    let namespace: Namespace.ID
 
     @Environment(MessagesStore.self) private var store
-    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
     @State private var holdTask: Task<Void, Never>?
@@ -30,45 +27,73 @@ struct ChatFooterSendView: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    var body: some View {
-        Button {
-            send()
-        } label: {
-            Image(systemName: "arrow.up")
-                .font(.headline)
-                .foregroundStyle(accent.contentColor)
-                .frame(width: Self.size, height: Self.size)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .glassEffect(
-            (clearGlass ? Glass.clear : Glass.regular).tint(Theme.colors.primary).interactive(),
-            in: .circle
-        )
-        .glassEffectID("sendButton", in: namespace)
-        .accessibilityLabel("Send message")
-        .accessibilityIdentifier("chatSendButton")
+    private var sendIconColor: Color {
+        accent == .black ? Theme.colors.black : accent.color
     }
 
-    // Voice note button, parked for now. The recording logic below is kept as is;
-    // re-enable this button (and the press style) when voice notes ship again.
-    //
-    // Button {
-    //     guard hasText else { return }
-    //     send()
-    // } label: {
-    //     Image(systemName: hasText ? "arrow.up" : "microphone.fill")
-    //         .font(.headline)
-    //         .foregroundStyle(hasText ? Theme.colors.white : Theme.colors.secondaryText)
-    //         .frame(width: Self.size, height: Self.size)
-    // }
-    // .buttonStyle(InstantPressButtonStyle { pressing in
-    //     handlePress(pressing)
-    // })
-    // .glassEffect(
-    //     hasText ? .regular.tint(Theme.colors.primary).interactive() : .regular.interactive(),
-    //     in: .circle
-    // )
+    private var circleTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .scale(scale: 0.5)
+            .combined(with: .opacity)
+            .combined(with: .blur(radius: 4))
+    }
+
+    private var arrowTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let insertion = AnyTransition.offset(y: 12)
+            .combined(with: .opacity)
+            .combined(with: .blur(radius: 3))
+        let removal = AnyTransition.offset(y: -12)
+            .combined(with: .opacity)
+            .combined(with: .blur(radius: 3))
+        return .asymmetric(insertion: insertion, removal: removal)
+    }
+
+    private var waveformTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .scale(scale: 0.6)
+            .combined(with: .opacity)
+            .combined(with: .blur(radius: 3))
+    }
+
+    var body: some View {
+        Button {
+            guard hasText else { return }
+            send()
+        } label: {
+            ZStack {
+                if hasText {
+                    Circle()
+                        .fill(Theme.colors.white)
+                        .transition(circleTransition)
+                    Image(systemName: "arrow.up")
+                        .font(.headline)
+                        .foregroundStyle(sendIconColor)
+                        .transition(arrowTransition)
+                } else {
+                    Image("waveform")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(
+                            width: Theme.composer.waveformIconSize,
+                            height: Theme.composer.waveformIconSize
+                        )
+                        .foregroundStyle(Theme.colors.secondaryText)
+                        .transition(waveformTransition)
+                }
+            }
+            .frame(width: Theme.composer.actionSize, height: Theme.composer.actionSize)
+            .frame(width: Theme.composer.controlSize, height: Theme.composer.controlSize)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(InstantPressButtonStyle { pressing in
+            handlePress(pressing)
+        })
+        .animation(.smooth(duration: 0.3), value: hasText)
+        .accessibilityLabel(hasText ? "Send message" : "Record voice message")
+        .accessibilityIdentifier("chatSendButton")
+    }
 
     private func handlePress(_ pressing: Bool) {
         guard !hasText else { return }
@@ -108,7 +133,7 @@ struct ChatFooterSendView: View {
 
         if !isRecordingLocked {
             withAnimation(.smooth(duration: 0.235)) {
-                barHeight = Self.size
+                barHeight = Theme.composer.controlSize
             }
         }
     }

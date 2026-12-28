@@ -32,11 +32,22 @@ enum Theme {
         static let xxl: CGFloat = 32
         static let xxxl: CGFloat = 42
         static let composer: CGFloat = 22
+        /// Inner composer cards sit 4 pt inside the composer: 22 - 4.
+        static let composerInner: CGFloat = 18
         static let full: CGFloat = 999
     }
 
     enum borderWidth {
         static let md: CGFloat = 0.85
+    }
+
+    /// The chat composer controls.
+    enum composer {
+        static let controlSize: CGFloat = 44
+        static let actionSize: CGFloat = 36
+        static let actionInset: CGFloat = 4
+        static let waveformIconSize: CGFloat = 24
+        static let plusIconSize: CGFloat = 26
     }
 
     /// Every toolbar title except the chat list (see AGENTS.md, "Toolbar titles").
