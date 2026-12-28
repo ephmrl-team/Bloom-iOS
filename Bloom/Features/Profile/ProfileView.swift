@@ -12,10 +12,10 @@ struct ProfileView: View {
     let fingerprintDestination: FingerprintDestination
 
     @Environment(BloomManager.self) private var bloomManager
-    @Environment(Router.self) private var router
     @State private var user: User?
     @State private var loadFailed = false
     @State private var exportBytes: Int?
+    @State private var isExportPresented = false
     @State private var editModel: ProfileEditModel?
     @State private var scrollState = ProfileScrollState()
 
@@ -108,6 +108,7 @@ struct ProfileView: View {
             }
         }
         .animation(.default, value: isEditingProfile)
+        .chatExportAlert(isPresented: $isExportPresented, chatID: chat?.id ?? 0)
         .task {
             scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
             await load()
@@ -186,8 +187,8 @@ extension ProfileView {
                         ProfileLinksView(
                             user: user, chat: chat, me: bloomManager.currentUser,
                             exportBytes: exportBytes, destination: fingerprintDestination,
-                            onExport: isMe ? nil : chat.map { chat in
-                                { router.presentModal(.chatExport(chatID: chat.id)) }
+                            onExport: isMe ? nil : chat.map { _ in
+                                { isExportPresented = true }
                             }
                         )
                         if isMe {

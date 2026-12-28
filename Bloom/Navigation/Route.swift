@@ -27,7 +27,6 @@ enum FingerprintDestination {
 enum ModalRoute: Hashable, Identifiable {
     case newMessage
     case mnemonicQuiz(String)
-    case chatExport(chatID: Int)
     case forward(messageID: Int)
     case legalDocument(LegalDocument)
 

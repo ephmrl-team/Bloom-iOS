@@ -80,10 +80,6 @@ struct ContentView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.hidden)
             .presentationBackground(Theme.colors.background)
-        case let .chatExport(chatID):
-            ChatExportView(chatID: chatID)
-                .presentationDragIndicator(.hidden)
-                .presentationBackground(Theme.colors.secondaryBackground)
         case let .forward(messageID):
             ChatForwardView(messageID: messageID)
                 .presentationDetents([.medium, .large])

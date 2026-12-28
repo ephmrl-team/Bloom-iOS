@@ -12,7 +12,6 @@ struct ChatView: View {
 
     @Environment(BloomManager.self) private var bloomManager
     @Environment(NetworkMonitor.self) private var networkMonitor
-    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lifecycle = ChatLifecycle()
@@ -155,7 +154,6 @@ struct ChatView: View {
             threadOpen: threadOpen,
             hidesAvatar: avatarFrame.width > 0,
             onThreadClose: { thread.close() },
-            onExport: { router.presentModal(.chatExport(chatID: $0)) },
             onAvatarFrame: { avatarFrame = $0 }
         )
     }

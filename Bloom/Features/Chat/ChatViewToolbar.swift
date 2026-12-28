@@ -16,7 +16,6 @@ struct ChatViewToolbar: ToolbarContent {
     let threadOpen: Bool
     let hidesAvatar: Bool
     let onThreadClose: () -> Void
-    let onExport: (Int) -> Void
     let onAvatarFrame: (CGRect) -> Void
 
     @ToolbarContentBuilder
@@ -27,40 +26,21 @@ struct ChatViewToolbar: ToolbarContent {
         }
         .sharedBackgroundVisibility(.hidden)
 
-        ToolbarItem(placement: .topBarTrailing) {
-            Group {
-                if threadOpen {
-                    Button(action: onThreadClose) {
-                        Image("x.mark")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 28, height: 28)
-                    }
-                    .tint(Theme.colors.text)
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("chatOptionsButton")
-                } else {
-                    Menu {
-                        Button {
-                            onExport(chatID)
-                        } label: {
-                            Label("Export chat", image: "chat.bubble.badge.arrow")
-                        }
-                        .disabled(chatID < 0)
-                    } label: {
-                        Image("dots.row")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 28, height: 28)
-                    }
-                    .tint(Theme.colors.text)
-                    .accessibilityLabel("Chat options")
-                    .accessibilityIdentifier("chatOptionsButton")
+        MorphingToolbarItem(placement: .topBarTrailing, value: threadOpen) {
+            if threadOpen {
+                Button(action: onThreadClose) {
+                    Image("x.mark")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
                 }
+                .tint(Theme.colors.text)
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("chatOptionsButton")
+            } else {
+                ChatHeaderMenu(chat: chat, chatID: chatID)
             }
-            .animation(.smooth, value: threadOpen)
         }
     }
 }
