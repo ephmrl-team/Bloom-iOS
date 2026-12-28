@@ -23,7 +23,7 @@ struct LocalCacheCategoryRow: View {
     var body: some View {
         Button(action: onToggle) {
             HStack(spacing: SettingsLayout.rowIconSpacing) {
-                checkBadge
+                SelectionCheckbox(isChecked: isChecked, tint: category.color)
                 labels
                 Spacer(minLength: Theme.spacing.sm)
                 size
@@ -39,47 +39,6 @@ struct LocalCacheCategoryRow: View {
         .buttonStyle(.plain)
         .opacity(isDimmed ? SettingsLayout.storageCategoryDimOpacity : 1)
         .animation(.smooth(duration: SettingsLayout.storageCategoryAnimationDuration), value: isDimmed)
-    }
-
-    private var checkBadge: some View {
-        ZStack {
-            Circle()
-                .fill(category.color)
-                .modifier(RadialRevealMask(progress: isChecked ? 1 : 0))
-            Circle()
-                .strokeBorder(Theme.colors.border, lineWidth: SettingsLayout.storageCategoryBorderWidth)
-            checkmark
-        }
-        .frame(
-            width: SettingsLayout.storageCategoryBadgeSize,
-            height: SettingsLayout.storageCategoryBadgeSize
-        )
-        .frame(width: SettingsLayout.badgeSize, height: SettingsLayout.badgeSize)
-        .animation(.smooth(duration: SettingsLayout.storageCategoryAnimationDuration), value: isChecked)
-    }
-
-    private var checkmark: some View {
-        Image("checkmark")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(
-                width: SettingsLayout.storageCategoryCheckSize,
-                height: SettingsLayout.storageCategoryCheckSize
-            )
-            .foregroundStyle(Theme.colors.white)
-            .mask(
-                ChatStatusCheckShape()
-                    .trim(from: 0, to: isChecked ? 1 : 0)
-                    .stroke(
-                        style: StrokeStyle(
-                            lineWidth: SettingsLayout.storageCategoryCheckStroke,
-                            lineCap: .round,
-                            lineJoin: .round
-                        )
-                    )
-            )
-            .opacity(isChecked ? 1 : 0)
     }
 
     private var labels: some View {
@@ -106,31 +65,5 @@ struct LocalCacheCategoryRow: View {
         Text(StorageUsage.format(bytes))
             .font(.system(size: SettingsLayout.valueFontSize, weight: .regular, design: .rounded))
             .foregroundStyle(Theme.colors.secondaryText)
-    }
-}
-
-private struct RadialRevealMask: ViewModifier, Animatable {
-    var progress: CGFloat
-
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        let radius = SettingsLayout.storageCategoryBadgeSize / 2
-        let feather: CGFloat = 2
-        let start = radius - progress * (radius + feather)
-        content.mask(
-            RadialGradient(
-                stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: .white, location: 1),
-                ],
-                center: .center,
-                startRadius: start,
-                endRadius: start + feather
-            )
-        )
     }
 }

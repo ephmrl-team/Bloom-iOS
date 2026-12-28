@@ -11,6 +11,9 @@ struct CloudStorageView: View {
     @Environment(BloomManager.self) private var bloomManager
 
     @State private var quota: MediaQuota?
+    @State private var model = CloudStorageModel()
+    @State private var isDeleteDialogPresented = false
+    @State private var showDeleteError = false
 
     private var used: Int64 {
         quota?.total.used ?? 0
@@ -44,6 +47,16 @@ struct CloudStorageView: View {
         ]
     }
 
+    private var deleteDialogTitle: LocalizedStringKey {
+        model.selectedIDs.count > 1 ? "Delete files?" : "Delete file?"
+    }
+
+    private var deleteDialogMessage: LocalizedStringKey {
+        model.selectedIDs.count > 1
+            ? "The files will be removed from cloud storage. Chat attachments that use them may stop working."
+            : "The file will be removed from cloud storage. Chat attachments that use it may stop working."
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -67,20 +80,76 @@ struct CloudStorageView: View {
                     .padding(.horizontal, SettingsLayout.captionInset)
                     .padding(.top, SettingsLayout.sectionSpacing)
 
-                CloudStorageFilesCard {
-                    Task { quota = await bloomManager.mediaQuota() }
-                }
-                .padding(.top, SettingsLayout.captionSpacing)
+                CloudStorageFilesCard()
+                    .padding(.top, SettingsLayout.captionSpacing)
             }
             .padding(.horizontal, Theme.spacing.lg)
             .padding(.vertical, SettingsLayout.topContentMargin)
         }
+        .environment(model)
         .scrollIndicators(.hidden)
         .background(Theme.colors.settingsBackground)
         .scrollEdgeEffectHidden(true, for: .all)
         .toolbarTitle("Cloud storage")
+        .toolbar { cloudStorageToolbar }
+        .animation(.default, value: model.isEditing)
+        .animation(.default, value: model.hasSelection)
         .topVariableBlur(color: Theme.colors.settingsBackground)
         .task { quota = await bloomManager.mediaQuota() }
+        .alert(deleteDialogTitle, isPresented: $isDeleteDialogPresented) {
+            Button("Delete", role: .destructive) {
+                Task { await deleteSelected() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(deleteDialogMessage)
+        }
+        .alert("Action failed. Try again.", isPresented: $showDeleteError) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var cloudStorageToolbar: some ToolbarContent {
+        if model.isEditing && model.hasSelection {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    isDeleteDialogPresented = true
+                } label: {
+                    Image("trash")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
+                }
+                .tint(Theme.colors.red)
+                .accessibilityLabel("Delete selected")
+                .disabled(model.isDeleting)
+            }
+        }
+
+        MorphingToolbarItem(placement: .topBarTrailing, value: model.isEditing) {
+            if model.isEditing {
+                ProfileEditToolbarButton(title: "Done", identifier: "cloudStorageEditButton") {
+                    model.endEditing()
+                }
+            } else {
+                ProfileEditToolbarButton(identifier: "cloudStorageEditButton") {
+                    model.beginEditing()
+                }
+            }
+        }
+    }
+
+    private func deleteSelected() async {
+        let countBefore = model.files.count
+        let allSucceeded = await model.deleteSelected(using: bloomManager)
+        if model.files.count != countBefore {
+            quota = await bloomManager.mediaQuota()
+        }
+        if !allSucceeded {
+            showDeleteError = true
+        }
     }
 }
 

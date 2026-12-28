@@ -5,21 +5,16 @@
 
 import BloomCore
 import SwiftUI
+import UIKit
 
-/// The cloud file list card with loading, error, empty, pagination and per-file deletion states.
+/// The cloud file list card with loading, error, empty, pagination and preview states.
 struct CloudStorageFilesCard: View {
-    let onDeleted: () -> Void
-
     @Environment(BloomManager.self) private var bloomManager
+    @Environment(CloudStorageModel.self) private var model
 
-    @State private var files: [MediaFile] = []
-    @State private var hasMore = false
-    @State private var nextCursor: Int64?
-    @State private var isLoading = true
-    @State private var isLoadingMore = false
-    @State private var loadFailed = false
-    @State private var filePendingDeletion: MediaFile?
-    @State private var showDeleteError = false
+    @State private var previewOverlay: PhotoPreviewOverlayView?
+    @State private var previewingFileID: Int64?
+    @State private var isLoadingPreview = false
 
     var body: some View {
         content
@@ -27,40 +22,23 @@ struct CloudStorageFilesCard: View {
                 Theme.colors.settingsCard,
                 in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
             )
-            .task { await reload() }
-            .confirmationDialog(
-                "Delete file?",
-                isPresented: Binding(
-                    get: { filePendingDeletion != nil },
-                    set: {
-                        if !$0 {
-                            filePendingDeletion = nil
-                        }
-                    }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    Task { await deletePendingFile() }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The file will be removed from cloud storage. Chat attachments that use it may stop working.")
-            }
-            .alert("Action failed. Try again.", isPresented: $showDeleteError) {
-                Button("OK", role: .cancel) {}
+            .task { await model.reload(using: bloomManager) }
+            .onDisappear {
+                previewOverlay?.removeFromSuperview()
+                previewOverlay = nil
+                previewingFileID = nil
             }
     }
 
     @ViewBuilder
     private var content: some View {
-        if isLoading {
+        if model.isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .frame(height: SettingsLayout.keyRowHeight)
-        } else if loadFailed {
+        } else if model.loadFailed {
             errorState
-        } else if files.isEmpty {
+        } else if model.files.isEmpty {
             Text("No files in cloud storage yet.")
                 .font(.system(size: SettingsLayout.valueFontSize, weight: .regular, design: .rounded))
                 .foregroundStyle(Theme.colors.secondaryText)
@@ -74,15 +52,27 @@ struct CloudStorageFilesCard: View {
     private var errorState: some View {
         VStack(spacing: Theme.spacing.md) {
             Text("Couldn't load cloud storage")
-                .font(.system(size: SettingsLayout.storageCategoryFontSize, weight: .semibold, design: .rounded))
+                .font(.system(
+                    size: SettingsLayout.storageCategoryFontSize,
+                    weight: .semibold,
+                    design: .rounded
+                ))
                 .foregroundStyle(Theme.colors.text)
             Text("Check your connection and try again.")
-                .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
+                .font(.system(
+                    size: SettingsLayout.captionFontSize,
+                    weight: .medium,
+                    design: .rounded
+                ))
                 .foregroundStyle(Theme.colors.secondaryText)
             Button("Try again") {
-                Task { await reload() }
+                Task { await model.reload(using: bloomManager) }
             }
-            .font(.system(size: SettingsLayout.storageActionFontSize, weight: .semibold, design: .rounded))
+            .font(.system(
+                size: SettingsLayout.storageActionFontSize,
+                weight: .semibold,
+                design: .rounded
+            ))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Theme.spacing.xl)
@@ -90,32 +80,41 @@ struct CloudStorageFilesCard: View {
 
     private var fileList: some View {
         VStack(spacing: 0) {
-            ForEach(files, id: \.id) { file in
-                CloudStorageFileRow(file: file) {
-                    filePendingDeletion = file
+            ForEach(model.files, id: \.id) { file in
+                CloudStorageFileRow(
+                    file: file,
+                    isEditing: model.isEditing,
+                    isSelected: model.selectedIDs.contains(file.id),
+                    isPreviewHidden: previewingFileID == file.id,
+                    onSelect: { model.toggleSelection(file) },
+                    onPreview: { frame in presentPreview(file: file, sourceFrame: frame) }
+                )
+                .overlay(alignment: .bottom) {
+                    if file.id != model.files.last?.id {
+                        SettingsCardDivider(hasIcon: true)
+                            .padding(
+                                .leading,
+                                model.isEditing
+                                    ? SettingsLayout.badgeSize + SettingsLayout.rowIconSpacing
+                                    : 0
+                            )
+                            .allowsHitTesting(false)
+                    }
                 }
-                cardDivider
             }
 
-            if hasMore {
+            if model.hasMore {
                 loadMoreButton
             }
         }
     }
 
-    private var cardDivider: some View {
-        Rectangle()
-            .fill(Theme.colors.border)
-            .frame(height: 1)
-            .padding(.horizontal, SettingsLayout.rowHorizontalInset)
-    }
-
     private var loadMoreButton: some View {
         Button {
-            Task { await loadMore() }
+            Task { await model.loadMore(using: bloomManager) }
         } label: {
             Group {
-                if isLoadingMore {
+                if model.isLoadingMore {
                     ProgressView()
                 } else {
                     Text("Load more")
@@ -132,45 +131,67 @@ struct CloudStorageFilesCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isLoadingMore)
+        .disabled(model.isLoadingMore)
     }
 
-    private func reload() async {
-        isLoading = true
-        loadFailed = false
-        if let list = await bloomManager.mediaFiles(limit: 50, beforeID: 0) {
-            files = list.items
-            hasMore = list.hasMore
-            nextCursor = list.nextCursor
-        } else {
-            files = []
-            hasMore = false
-            nextCursor = nil
-            loadFailed = true
+    private func presentPreview(file: MediaFile, sourceFrame: CGRect) {
+        guard previewOverlay == nil, !isLoadingPreview,
+              let attachment = file.attachment, attachment.kind == "image",
+              let window = keyWindow
+        else { return }
+        isLoadingPreview = true
+        Task {
+            let image = await loadPreviewImage(attachment: attachment)
+            isLoadingPreview = false
+            guard let image, previewOverlay == nil else { return }
+            showPreview(image: image, fileID: file.id, sourceFrame: sourceFrame, in: window)
         }
-        isLoading = false
     }
 
-    private func loadMore() async {
-        guard !isLoadingMore, hasMore else { return }
-        isLoadingMore = true
-        let cursor = nextCursor ?? files.last?.id ?? 0
-        if let list = await bloomManager.mediaFiles(limit: 50, beforeID: cursor) {
-            files.append(contentsOf: list.items)
-            hasMore = list.hasMore
-            nextCursor = list.nextCursor
+    private func showPreview(image: UIImage, fileID: Int64, sourceFrame: CGRect, in window: UIWindow) {
+        let source = sourceFrame.isEmpty
+            ? CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1)
+            : sourceFrame
+        let overlay = PhotoPreviewOverlayView(
+            frame: window.bounds,
+            media: .photo(image),
+            sourceFrame: source,
+            sourceFrameProvider: { source },
+            sourceCornerRadius: SettingsLayout.badgeRadius
+        )
+        overlay.onDismiss = {
+            previewOverlay = nil
+            previewingFileID = nil
         }
-        isLoadingMore = false
+        previewingFileID = fileID
+        window.addSubview(overlay)
+        previewOverlay = overlay
+        let haptic = UIImpactFeedbackGenerator(style: .heavy)
+        haptic.prepare()
+        haptic.impactOccurred(intensity: 1)
+        overlay.present()
     }
 
-    private func deletePendingFile() async {
-        guard let file = filePendingDeletion else { return }
-        filePendingDeletion = nil
-        if await bloomManager.deleteMediaFile(uploadID: file.id) {
-            files.removeAll { $0.id == file.id }
-            onDeleted()
-        } else {
-            showDeleteError = true
+    private func loadPreviewImage(attachment: MediaAttachment) async -> UIImage? {
+        if let cached = ChatLinkPreviewImageLoader.cached(attachment.id) {
+            return cached
         }
+        if let loaded = await ChatLinkPreviewImageLoader.image(for: attachment, loader: { attachment in
+            await ChatLinkPreviewImageLoader.load(attachment: attachment, manager: bloomManager)
+        }) {
+            return loaded
+        }
+        guard let thumbhash = attachment.thumbhash, !thumbhash.isEmpty else { return nil }
+        if let cached = AvatarImageStore.shared.cachedPlaceholder(for: thumbhash) {
+            return cached
+        }
+        return await AvatarImageStore.shared.placeholder(for: thumbhash)
+    }
+
+    private var keyWindow: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }
     }
 }
