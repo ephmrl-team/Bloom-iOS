@@ -92,7 +92,6 @@ jobs:
             exit 1
           fi
           echo "Testing on simulator $UDID"
-          xcrun simctl boot "$UDID" || true
           xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
             -destination "platform=iOS Simulator,id=$UDID" \
             -only-testing:BloomTests \
