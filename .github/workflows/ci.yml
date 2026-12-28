@@ -19,6 +19,13 @@ jobs:
         with:
           path: Bloom-iOS
 
+      - name: AGENTS.md length
+        working-directory: Bloom-iOS
+        run: |
+          lines=$(wc -l < AGENTS.md | tr -d ' ')
+          echo "AGENTS.md: $lines lines (limit 75)"
+          test "$lines" -le 75
+
       - name: File size limits
         working-directory: Bloom-iOS
         run: ./Scripts/check-file-size.sh
@@ -26,6 +33,12 @@ jobs:
       - name: Security audit
         working-directory: Bloom-iOS
         run: ./Scripts/security-audit.sh
+
+      - name: SwiftFormat
+        working-directory: Bloom-iOS
+        run: |
+          brew install swiftformat
+          swiftformat --lint Bloom
 
       - name: SwiftLint
         working-directory: Bloom-iOS
@@ -71,8 +84,15 @@ jobs:
         working-directory: Bloom-iOS
         run: |
           UDID=$(xcrun simctl list devices available \
-            | grep -m1 -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}')
+            | grep -E '^[[:space:]]+iPhone .*\([0-9A-F-]{36}\)' \
+            | head -1 \
+            | grep -oE '[0-9A-F-]{36}')
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found"
+            exit 1
+          fi
           echo "Testing on simulator $UDID"
+          xcrun simctl boot "$UDID" || true
           xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
             -destination "platform=iOS Simulator,id=$UDID" \
             -only-testing:BloomTests \
