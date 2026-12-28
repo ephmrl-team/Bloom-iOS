@@ -27,10 +27,6 @@ struct ChatFooterSendView: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var sendIconColor: Color {
-        accent == .black ? Theme.colors.black : accent.color
-    }
-
     private var circleTransition: AnyTransition {
         guard !reduceMotion else { return .opacity }
         return .scale(scale: 0.5)
@@ -64,11 +60,11 @@ struct ChatFooterSendView: View {
             ZStack {
                 if hasText {
                     Circle()
-                        .fill(Theme.colors.white)
+                        .fill(accent.color)
                         .transition(circleTransition)
                     Image(systemName: "arrow.up")
                         .font(.headline)
-                        .foregroundStyle(sendIconColor)
+                        .foregroundStyle(accent.contentColor)
                         .transition(arrowTransition)
                 } else {
                     Image("waveform")
@@ -84,7 +80,7 @@ struct ChatFooterSendView: View {
                 }
             }
             .frame(width: Theme.composer.actionSize, height: Theme.composer.actionSize)
-            .frame(width: Theme.composer.controlSize, height: Theme.composer.controlSize)
+            .frame(width: Theme.composer.actionSize, height: Theme.composer.controlSize)
             .contentShape(Rectangle())
         }
         .buttonStyle(InstantPressButtonStyle { pressing in

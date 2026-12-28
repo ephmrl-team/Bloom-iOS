@@ -147,18 +147,10 @@ struct ChatFooterView: View {
                     isInline: true,
                     onCancelReply: { store.cancelReply() }
                 )
-                .padding(Theme.composer.actionInset)
+                .padding(.top, Theme.spacing.xs)
+                .padding(.horizontal, Theme.spacing.xs)
             }
-            HStack(alignment: .bottom, spacing: 0) {
-                field
-                if !isExpanded {
-                    ChatFooterSendView(
-                        text: $text,
-                        barHeight: $inputBarHeight,
-                        isRecordingLocked: $isRecordingLocked
-                    )
-                }
-            }
+            inputBlock
         }
         .frame(
             maxWidth: .infinity,
@@ -174,6 +166,21 @@ struct ChatFooterView: View {
         .glassEffectID("messageInput", in: inputNS)
         .animation(.smooth(duration: 0.2), value: isExpanded)
         .animation(.smooth(duration: 0.2), value: inputBarHeight)
+    }
+
+    private var inputBlock: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            field
+            if !isExpanded {
+                ChatFooterSendView(
+                    text: $text,
+                    barHeight: $inputBarHeight,
+                    isRecordingLocked: $isRecordingLocked
+                )
+            }
+        }
+        .padding(.leading, Theme.spacing.lg)
+        .padding(.trailing, Theme.spacing.xs)
     }
 
     private var field: some View {
