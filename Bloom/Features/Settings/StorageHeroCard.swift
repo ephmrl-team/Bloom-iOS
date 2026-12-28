@@ -5,11 +5,18 @@
 
 import SwiftUI
 
-/// The storage summary card: the dot matrix over a faint logo backdrop, then total and caption.
+/// The storage summary card: the dot matrix over a faint icon backdrop, then total and caption.
 struct StorageHeroCard: View {
     enum Style {
         case cloud
         case localCache
+
+        var backdropIcon: String {
+            switch self {
+            case .cloud: "cloud"
+            case .localCache: "chart.pie"
+            }
+        }
     }
 
     let total: String
@@ -26,61 +33,39 @@ struct StorageHeroCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             topBlock
-
-            if style != .localCache {
-                Rectangle()
-                    .fill(Theme.colors.border)
-                    .frame(height: 1)
-            }
-
             footer
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.colors.settingsCard)
         .clipShape(shape)
         .overlay {
-            if style == .localCache {
-                shape.strokeBorder(Theme.colors.sectionForeground, lineWidth: 1)
-            }
+            shape.strokeBorder(Theme.colors.sectionForeground, lineWidth: 1)
         }
     }
 
-    @ViewBuilder private var topBlock: some View {
-        switch style {
-        case .cloud:
-            ZStack {
-                PhraseBackdropView(icon: "logo", opacity: 0.04)
-                StorageDotMatrix(segments: segments)
-                    .padding(.horizontal, Theme.spacing.lg)
-                    .padding(.vertical, Theme.spacing.md)
-            }
-            .frame(height: SettingsLayout.storageHeroHeight)
-        case .localCache:
-            ZStack {
-                Theme.colors.settingsBackground
-                PhraseBackdropView(icon: "chart.pie")
-                StorageDotMatrix(
-                    segments: segments,
-                    layout: .fixed(
-                        columns: SettingsLayout.storageDotsColumns,
-                        rows: SettingsLayout.storageDotsRows,
-                        spacing: SettingsLayout.storageDotsSpacing
-                    ),
-                    selectedCategoryID: selectedCategoryID,
-                    onSelectCategory: onSelectCategory
-                )
-                .padding(SettingsLayout.storageDotsInset)
-            }
+    private var topBlock: some View {
+        ZStack {
+            Theme.colors.settingsBackground
+            PhraseBackdropView(icon: style.backdropIcon)
+            StorageDotMatrix(
+                segments: segments,
+                layout: .fixed(
+                    columns: SettingsLayout.storageDotsColumns,
+                    rows: SettingsLayout.storageDotsRows,
+                    spacing: SettingsLayout.storageDotsSpacing
+                ),
+                selectedCategoryID: selectedCategoryID,
+                onSelectCategory: onSelectCategory
+            )
+            .padding(SettingsLayout.storageDotsInset)
         }
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: style == .localCache ? Theme.spacing.xs : Theme.spacing.xxs) {
+        VStack(alignment: .leading, spacing: Theme.spacing.xs) {
             Text(total)
                 .font(.system(
-                    size: style == .localCache
-                        ? SettingsLayout.storageHeroCompactTotalFontSize
-                        : SettingsLayout.storageHeroTotalFontSize,
+                    size: SettingsLayout.storageHeroCompactTotalFontSize,
                     weight: .bold,
                     design: .rounded
                 ))
@@ -88,27 +73,18 @@ struct StorageHeroCard: View {
                 .contentTransition(.numericText())
                 .animation(.smooth(duration: 0.3), value: total)
 
-            captionView
+            emphasizedCaption(
+                baseFont: .system(
+                    size: SettingsLayout.storageHeroCaptionFontSize,
+                    weight: .medium,
+                    design: .rounded
+                )
+            )
+            .foregroundStyle(Theme.colors.secondaryText)
         }
         .padding(.horizontal, Theme.spacing.lg)
         .padding(.top, Theme.spacing.md)
         .padding(.bottom, Theme.spacing.lg)
-    }
-
-    @ViewBuilder private var captionView: some View {
-        let baseFont = Font.system(
-            size: SettingsLayout.storageHeroCaptionFontSize,
-            weight: .medium,
-            design: .rounded
-        )
-        if style == .localCache {
-            emphasizedCaption(baseFont: baseFont)
-                .foregroundStyle(Theme.colors.secondaryText)
-        } else {
-            Text(verbatim: caption)
-                .font(baseFont)
-                .foregroundStyle(Theme.colors.secondaryText)
-        }
     }
 
     private func emphasizedCaption(baseFont: Font) -> Text {
