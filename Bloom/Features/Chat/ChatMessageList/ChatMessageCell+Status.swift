@@ -27,13 +27,12 @@ extension ChatMessageCell {
             let expandedText = emojiExpandedText(item: item, isUnsent: state.isUnsent)
             updateEmojiStatus(
                 phase: showsStatus ? phase : nil,
-                accent: state.accent,
                 expandedText: expandedText,
                 expanded: state.isStatusExpanded
             )
             return
         }
-        setEmojiStatus(nil, accent: state.accent, expandedText: "")
+        setEmojiStatus(nil, expandedText: "")
         guard showsStatus else {
             hideStatus()
             return
@@ -77,11 +76,10 @@ extension ChatMessageCell {
 
     private func updateEmojiStatus(
         phase: ChatStatusPillModel.Phase?,
-        accent: AppAccent,
         expandedText: String,
         expanded: Bool
     ) {
-        setEmojiStatus(phase, accent: accent, expandedText: expandedText)
+        setEmojiStatus(phase, expandedText: expandedText)
         setStatusExpanded(phase != nil && expanded, animated: false)
         statusPill.hide(animated: false)
         statusHost?.isHidden = true

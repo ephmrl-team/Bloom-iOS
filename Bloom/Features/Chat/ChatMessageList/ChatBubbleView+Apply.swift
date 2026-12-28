@@ -8,7 +8,7 @@ import SwiftUI
 import UIKit
 
 extension ChatBubbleView {
-    func applyEmoji(item: MessageItem, accent: AppAccent) {
+    func applyEmoji(item: MessageItem) {
         textLabel.attributedText = nil
         textLabel.font = ChatBubbleLayout.rounded(size: item.emojiSize, weight: .regular)
         textLabel.text = item.content
@@ -16,7 +16,7 @@ extension ChatBubbleView {
         timeLabel.isHidden = true
         timePill.isHidden = false
         timePill.setText(isExpanded ? expandedText : timeText, color: UIColor(Theme.colors.text))
-        setStatus(nil, accent: accent)
+        setStatus(nil)
     }
 
     func applyPreview(
@@ -39,7 +39,7 @@ extension ChatBubbleView {
             clearGlass: glass,
             imageLoader: loadPreviewImage
         )
-        setStatus(nil, accent: accent)
+        setStatus(nil)
     }
 
     func applyText(item: MessageItem, color: UIColor, accent: AppAccent) {
@@ -48,7 +48,7 @@ extension ChatBubbleView {
         timePill.isHidden = true
         timeLabel.isHidden = false
         timeLabel.textColor = color.withAlphaComponent(0.5)
-        setStatus(nil, accent: accent)
+        setStatus(nil)
     }
 
     func applyBackground(

@@ -79,7 +79,7 @@ final class ChatBubbleView: UIView {
             timeLabel.text = item.date
         }
         if metrics.emoji {
-            applyEmoji(item: item, accent: accent)
+            applyEmoji(item: item)
         } else if let preview = metrics.preview, item.preview != nil {
             applyPreview(item: item, metrics: preview, accent: accent, glass: glass.clear)
         } else {
@@ -89,14 +89,14 @@ final class ChatBubbleView: UIView {
     }
 
     /// Emoji bubbles have no room for a separate receipt: the state lives inside the time pill.
-    func setStatus(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent, expandedText: String = "") {
+    func setStatus(_ phase: ChatStatusPillModel.Phase?, expandedText: String = "") {
         let changed = status != phase
         status = phase
         self.expandedText = expandedText
         if phase != .read {
             isExpanded = false
         }
-        updateStatusIcons(phase, accent: accent)
+        updateStatusIcons(phase)
         timePill.isUserInteractionEnabled = phase == .read
         statusView.isHidden = phase == nil || isExpanded
         guard changed else {
@@ -106,8 +106,8 @@ final class ChatBubbleView: UIView {
         animatePillLayout()
     }
 
-    private func updateStatusIcons(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent) {
-        let color = UIColor(accent.contentColor)
+    private func updateStatusIcons(_ phase: ChatStatusPillModel.Phase?) {
+        let color = UIColor(Theme.colors.text)
         firstCheck.tintColor = color
         secondCheck.tintColor = color
         spinner.color = color

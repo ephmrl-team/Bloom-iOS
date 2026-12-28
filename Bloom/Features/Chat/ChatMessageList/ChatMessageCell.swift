@@ -215,8 +215,8 @@ final class ChatMessageCell: UICollectionViewCell {
         setStatusOnTop(onTop)
     }
 
-    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, accent: AppAccent, expandedText: String) {
-        bubble.setStatus(phase, accent: accent, expandedText: expandedText)
+    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, expandedText: String) {
+        bubble.setStatus(phase, expandedText: expandedText)
     }
 
     func setStatusExpanded(_ expanded: Bool, animated: Bool) {
