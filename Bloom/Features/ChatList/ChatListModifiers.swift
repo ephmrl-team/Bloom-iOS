@@ -23,12 +23,13 @@ struct VariableBlurView: View {
     let height: CGFloat
     let color: Color?
     var dimming = true
+    var dimmingAlpha: VariableBlur.DimmingAlpha = Self.dimmingAlpha
 
     var body: some View {
         VariableBlur(direction: .down)
             .maximumBlurRadius(Self.maximumBlurRadius)
             .dimmingClearExtension(Self.dimmingClearExtension)
-            .dimmingAlpha(dimming ? Self.dimmingAlpha : nil)
+            .dimmingAlpha(dimming ? dimmingAlpha : nil)
             .passesTouchesThrough(true)
             .dimmingTintColor(color)
             .frame(height: height)
@@ -40,6 +41,7 @@ struct TopVariableBlurLayer: View {
     let color: Color
     /// Height of extra tint painted behind the blur, for the gap a top bounce opens.
     var fill: CGFloat = 0
+    var dimmingAlpha: VariableBlur.DimmingAlpha = VariableBlurView.dimmingAlpha
 
     var body: some View {
         GeometryReader { geometry in
@@ -51,7 +53,8 @@ struct TopVariableBlurLayer: View {
                 }
                 VariableBlurView(
                     height: geometry.safeAreaInsets.top + VariableBlurView.overlap,
-                    color: color
+                    color: color,
+                    dimmingAlpha: dimmingAlpha
                 )
             }
         }
@@ -64,6 +67,7 @@ struct TopVariableBlurModifier: ViewModifier, Animatable {
     var fill: CGFloat = 0
     /// Mixes the pinned block colour into the tint, so the header follows the list.
     var tintProgress: CGFloat?
+    var dimmingAlpha: VariableBlur.DimmingAlpha = VariableBlurView.dimmingAlpha
 
     var animatableData: CGFloat {
         get { tintProgress ?? 0 }
@@ -80,7 +84,11 @@ struct TopVariableBlurModifier: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
-                TopVariableBlurLayer(color: resolvedColor, fill: fill)
+                TopVariableBlurLayer(
+                    color: resolvedColor,
+                    fill: fill,
+                    dimmingAlpha: dimmingAlpha
+                )
             }
     }
 }
@@ -118,8 +126,12 @@ struct BottomSafeAreaGradientModifier: ViewModifier {
 }
 
 extension View {
-    func topVariableBlur(color: Color = Theme.colors.background, fill: CGFloat = 0) -> some View {
-        modifier(TopVariableBlurModifier(color: color, fill: fill))
+    func topVariableBlur(
+        color: Color = Theme.colors.background,
+        fill: CGFloat = 0,
+        dimmingAlpha: VariableBlur.DimmingAlpha = VariableBlurView.dimmingAlpha
+    ) -> some View {
+        modifier(TopVariableBlurModifier(color: color, fill: fill, dimmingAlpha: dimmingAlpha))
     }
 
     func topVariableBlur(fill: CGFloat, tintProgress: CGFloat) -> some View {
