@@ -92,6 +92,43 @@ enum Theme {
         static let nameFontWeight: Font.Weight = .semibold
     }
 
+    /// The QR code screen: card, scanner overlay and bottom profile panel.
+    nonisolated enum qrCode {
+        static let cardHorizontalPadding: CGFloat = 32
+        static let cardInset: CGFloat = 28
+        static let cardRadius: CGFloat = 52
+        static let referenceQRSize: CGFloat = 282
+        static let centerBlockSize: CGFloat = 78
+        static let centerLogoSize: CGFloat = 60
+        static let usernameFontSize: CGFloat = 28
+        static let usernameSpacing: CGFloat = 20
+        static let scanHorizontalPadding: CGFloat = 64
+        static let scanCaptionFontSize: CGFloat = 17
+        static let bracketLineWidth: CGFloat = 10
+        static let bracketLeg: CGFloat = 65
+        static let bracketCorner: CGFloat = 48
+        static let scanVeilOpacity: CGFloat = 0.25
+        static let pickerWidth: CGFloat = 196
+        static let pickerHeight: CGFloat = 48
+        static let pickerFontSize: CGFloat = 17
+        static let pickerBottomPadding: CGFloat = 36
+        static let rainDuration: Double = 0.65
+        static let rainLeadDelay: Double = 0.12
+        static let glassTintOpacity: CGFloat = 0.35
+        static let blurRadius: CGFloat = 8
+        static let blurTintOpacity: CGFloat = 0.5
+        static let blurAnimationDuration: Double = 0.25
+        static let revealDelayMilliseconds: Int = 375
+        static let revealDuration: Double = 0.65
+        static let scanTrackMilliseconds: Int = 1300
+        static let scanTrackAnimationDuration: Double = 0.2
+        static let scanFailureMilliseconds: Int = 1000
+        static let scanFrameInterval: Double = 1.0 / 15.0
+        static let closeButtonSize: CGFloat = 44
+        static let closeIconSize: CGFloat = 28
+        static let topBlurDimming: CGFloat = 0.1
+    }
+
     enum colors {
         static let background = Color.dynamic(lightHex: "ffffff", darkHex: "000000")
         /// The incoming bubble fill (`secondarySystemBackground`): #F2F2F7 light, #1C1C1E dark.

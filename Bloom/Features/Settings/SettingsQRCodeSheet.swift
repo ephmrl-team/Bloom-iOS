@@ -3,83 +3,75 @@
 //  Bloom
 //
 
-import CoreImage.CIFilterBuiltins
+import BloomCore
+import BlurUIKit
 import SwiftUI
-import UIKit
 
-/// A simple QR sheet with the user's @username, generated locally without any new permission.
+/// Shared identity for the zoom transition from the Settings QR toolbar button to the QR page.
+enum QRCodeTransition {
+    static let id = "qrCode"
+}
+
+/// Full-screen QR page: live camera, blurred "My code" or scanner overlay, mode picker and
+/// a glass close button.
 struct SettingsQRCodeSheet: View {
-    let username: String
-
     @Environment(\.dismiss) private var dismiss
+    @Environment(BloomManager.self) private var bloomManager
+    @Environment(Router.self) private var router
+    @State private var mode = QRCodeMode.myCode
 
-    private let image: UIImage?
-
-    init(username: String) {
-        self.username = username
-        image = Self.makeImage(text: "@\(username)")
-    }
+    let username: String
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: Theme.spacing.xxl) {
-                if let image {
-                    Image(uiImage: image)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 240, height: 240)
-                        .padding(Theme.spacing.xl)
-                        .background(
-                            Theme.colors.white,
-                            in: RoundedRectangle(cornerRadius: Theme.radius.xl, style: .continuous)
-                        )
-                        .accessibilityLabel("QR code")
-                } else {
-                    Image("qrcode")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 160, height: 160)
-                        .foregroundStyle(Theme.colors.secondaryText)
-                }
-
-                VStack(spacing: Theme.spacing.xs) {
-                    Text(verbatim: "@\(username)")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.colors.text)
-
-                    Text("Scan this code to find me on Bloom.")
-                        .font(.system(size: SettingsLayout.captionFontSize, weight: .medium, design: .rounded))
-                        .foregroundStyle(Theme.colors.secondaryText)
-                        .multilineTextAlignment(.center)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Theme.spacing.lg)
-            .padding(.top, SettingsLayout.topContentMargin)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.colors.settingsBackground)
-            .toolbarTitle("QR code")
+            QRCodeScreenLayer(
+                mode: $mode,
+                username: username,
+                isActive: true,
+                onScan: handleScan
+            )
+            .topVariableBlur(
+                color: Theme.colors.black,
+                dimmingAlpha: .constant(alpha: Theme.qrCode.topBlurDimming)
+            )
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .font(.system(size: Theme.toolbarTitle.fontSize, weight: .medium, design: .rounded))
+                ToolbarItem(placement: .topBarLeading) {
+                    closeButton
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
+            .accessibilityAction(.escape) { dismiss() }
         }
     }
 
-    private static func makeImage(text: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(output, from: output.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
+    private var closeButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image("x.mark")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Theme.qrCode.closeIconSize, height: Theme.qrCode.closeIconSize)
+                .foregroundStyle(Theme.colors.white)
+                .frame(width: Theme.qrCode.closeButtonSize, height: Theme.qrCode.closeButtonSize)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.clear.tint(Theme.colors.black.opacity(0.5)).interactive(), in: .circle)
+        .accessibilityLabel("Close")
+    }
+
+    private func handleScan(_ value: String) async -> Bool {
+        guard mode == .scan,
+              let scanned = QRCodePayload.username(from: value),
+              let user = await bloomManager.user(username: scanned)
+        else { return false }
+        dismiss()
+        router.selectedTab = .chats
+        router.path = NavigationPath()
+        router.push(.profile(id: user.id))
+        return true
     }
 }
