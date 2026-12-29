@@ -29,8 +29,11 @@ private struct HiddenSensitiveContentModifier: ViewModifier {
                 ZStack {
                     Theme.colors.background
 
-                    Image(systemName: "lock.fill")
-                        .font(.title)
+                    Image("lock")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 32, height: 32)
                         .foregroundStyle(Theme.colors.secondaryText)
                 }
                 .ignoresSafeArea()

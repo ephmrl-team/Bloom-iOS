@@ -44,8 +44,11 @@ struct ChatFooterVoiceView: View {
                 onStop(duration)
             }
         } label: {
-            Image(systemName: "square.fill")
-                .font(.subheadline)
+            Image("square")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
                 .foregroundStyle(Theme.colors.red)
                 .frame(width: 36, height: 36)
                 .background(Theme.colors.red.opacity(0.35), in: Circle())

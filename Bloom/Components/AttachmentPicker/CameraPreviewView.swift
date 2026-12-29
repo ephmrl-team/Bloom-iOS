@@ -46,14 +46,13 @@ final class CameraPreviewView: UIView {
     }
 
     private func configureFallback() {
-        let configuration = UIImage.SymbolConfiguration(pointSize: 28, weight: .semibold)
-        iconView.image = UIImage(systemName: "camera.fill", withConfiguration: configuration)
+        iconView.image = UIImage(named: "camera")?.withRenderingMode(.alwaysTemplate)
         iconView.contentMode = .scaleAspectFit
         iconView.tintColor = UIColor(Theme.colors.text)
         iconView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            iconView.widthAnchor.constraint(equalToConstant: 44),
-            iconView.heightAnchor.constraint(equalToConstant: 44),
+            iconView.widthAnchor.constraint(equalToConstant: 34),
+            iconView.heightAnchor.constraint(equalToConstant: 34),
         ])
         titleLabel.text = String(localized: "Camera")
         titleLabel.font = .rounded(size: 13, weight: .medium)

@@ -72,8 +72,11 @@ struct ChatFooterSendView: View {
                     Circle()
                         .fill(accent.color)
                         .transition(circleTransition)
-                    Image(systemName: "arrow.up")
-                        .font(.headline)
+                    Image("arrow.up")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
                         .foregroundStyle(accent.contentColor)
                         .transition(arrowTransition)
                 } else {
