@@ -19,6 +19,8 @@ struct ChatBubbleMetrics: Equatable {
     private(set) var threadText: String?
     /// The link preview card below the text; nil when the message has no preview.
     private(set) var preview: ChatLinkPreviewMetrics?
+    /// The voice message controls; nil for every non-voice bubble.
+    private(set) var voice: ChatVoiceMetrics?
 
     init(size: CGSize, textFrame: CGRect, timeFrame: CGRect, emoji: Bool) {
         self.size = size
@@ -29,10 +31,15 @@ struct ChatBubbleMetrics: Equatable {
         threadSize = nil
         threadText = nil
         preview = nil
+        voice = nil
     }
 
     mutating func attachPreview(_ preview: ChatLinkPreviewMetrics) {
         self.preview = preview
+    }
+
+    mutating func attachVoice(_ voice: ChatVoiceMetrics) {
+        self.voice = voice
     }
 
     mutating func attachQuote(_ size: CGSize) {
@@ -90,8 +97,8 @@ nonisolated enum ChatBubbleLayout {
 
     static let textInsets = UIEdgeInsets(top: 11, left: 15, bottom: 11, right: 15)
     /// Own bubbles leave room for the status pill; incoming bubbles keep the tight inset.
-    private static let ownTimeInset = CGSize(width: 18, height: 10)
-    private static let incomingTimeInset = CGSize(width: 13, height: 9)
+    static let ownTimeInset = CGSize(width: 18, height: 10)
+    static let incomingTimeInset = CGSize(width: 13, height: 9)
     /// Space kept between the last line of an own message and its timestamp.
     private static let ownTimeGap: CGFloat = 12
     static let unlimited: CGFloat = 100_000
@@ -120,23 +127,36 @@ nonisolated enum ChatBubbleLayout {
         }
         let maxWidth = max(1, width - horizontalMargin * 2 - sideSpacer)
         var metrics: ChatBubbleMetrics
-        if item.isOnlyEmojis {
+        if voiceAttachment(in: item) != nil {
+            metrics = voiceMetrics(item, maxWidth)
+        } else if item.isOnlyEmojis {
             metrics = emojiMetrics(item, maxWidth)
         } else if let preview = item.preview, hasPreviewContent(preview) {
             metrics = previewMetrics(item, preview, maxWidth)
         } else {
             metrics = textMetrics(item, maxWidth)
         }
-        if showsReplyChrome, let preview = item.replyPreview {
+        if showsReplyChrome {
+            attachReplyChrome(to: &metrics, item: item, replyCount: replyCount, maxWidth: maxWidth)
+        }
+        return metrics
+    }
+
+    private static func attachReplyChrome(
+        to metrics: inout ChatBubbleMetrics,
+        item: MessageItem,
+        replyCount: Int,
+        maxWidth: CGFloat
+    ) {
+        if let preview = item.replyPreview {
             let limit = min(maxWidth, quoteTextLimit + quoteChrome)
             metrics.attachQuote(capsuleSize(text: preview, font: quoteFont, chrome: quoteChrome, maxWidth: limit))
         }
-        if showsReplyChrome, replyCount > 0 {
+        if replyCount > 0 {
             let text = String(localized: "\(replyCount) replies")
             let size = capsuleSize(text: text, font: threadFont, chrome: threadChrome, maxWidth: maxWidth)
             metrics.attachThread(size, text: text)
         }
-        return metrics
     }
 
     private static func capsuleSize(

@@ -20,6 +20,7 @@ final class ChatBubbleView: UIView {
     let timeLabel = UILabel()
     let timePill = ChatTimePillView()
     let linkPreviewView = ChatLinkPreviewView()
+    let voiceView = ChatVoiceView()
     let statusView = UIView()
     let firstCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
     let secondCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
@@ -33,6 +34,7 @@ final class ChatBubbleView: UIView {
     var expandedText = ""
     var isExpanded = false
     var onTimePillTap: (() -> Void)?
+    var onVoicePlay: (() -> Void)?
     var onOpenLink: ((URL) -> Void)?
     var onOpenMention: ((String, UUID) -> Void)?
     var renderID: UUID?
@@ -57,6 +59,9 @@ final class ChatBubbleView: UIView {
         addSubview(timeLabel)
         linkPreviewView.isHidden = true
         addSubview(linkPreviewView)
+        voiceView.isHidden = true
+        voiceView.onPlay = { [weak self] in self?.onVoicePlay?() }
+        addSubview(voiceView)
         configureStatusView()
     }
 
@@ -78,7 +83,9 @@ final class ChatBubbleView: UIView {
         if !isExpanded {
             timeLabel.text = item.date
         }
-        if metrics.emoji {
+        if let voice = metrics.voice, let attachment = ChatBubbleLayout.voiceAttachment(in: item) {
+            applyVoice(item: item, attachment: attachment, metrics: voice, accent: accent)
+        } else if metrics.emoji {
             applyEmoji(item: item)
         } else if let preview = metrics.preview, item.preview != nil {
             applyPreview(item: item, metrics: preview, accent: accent, glass: glass.clear)
@@ -146,7 +153,11 @@ final class ChatBubbleView: UIView {
         glassBackground?.frame = bounds
         glassBackground?.layer.cornerRadius = radius
         textLabel.frame = metrics.textFrame
-        if metrics.emoji {
+        if metrics.voice != nil {
+            voiceView.frame = bounds
+            timeLabel.frame = metrics.timeFrame
+            statusView.isHidden = true
+        } else if metrics.emoji {
             layoutEmoji(metrics)
         } else if let preview = metrics.preview {
             linkPreviewView.frame = preview.cardFrame
@@ -156,5 +167,9 @@ final class ChatBubbleView: UIView {
             timeLabel.frame = metrics.timeFrame
             statusView.isHidden = true
         }
+    }
+
+    func updateVoice(progress: Double, isPlaying: Bool, isLoading: Bool) {
+        voiceView.setState(progress: progress, isPlaying: isPlaying, isLoading: isLoading)
     }
 }

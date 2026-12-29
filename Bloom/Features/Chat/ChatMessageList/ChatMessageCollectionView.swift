@@ -62,7 +62,14 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         }
         configureMessageCallbacks(controller)
         configureLinkCallbacks(controller)
+        configureVoiceCallbacks(controller)
         return controller
+    }
+
+    private func configureVoiceCallbacks(_ controller: ChatMessageCollectionController) {
+        controller.loadVoiceURL = { @MainActor [weak bloomManager] attachment in
+            await ChatVoiceCache.localURL(for: attachment, manager: bloomManager)
+        }
     }
 
     private func configureMessageCallbacks(_ controller: ChatMessageCollectionController) {

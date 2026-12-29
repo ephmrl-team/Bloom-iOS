@@ -45,6 +45,9 @@ struct ChatThreadList: UIViewControllerRepresentable {
 
     private func configureThreadController(_ controller: ChatMessageCollectionController) {
         controller.glassIncoming = true
+        controller.loadVoiceURL = { @MainActor [weak bloomManager] attachment in
+            await ChatVoiceCache.localURL(for: attachment, manager: bloomManager)
+        }
         thread.controller = controller
         scroll.bindThread(controller)
         controller.onScrollDistance = { [weak scroll, weak controller] distance in

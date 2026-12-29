@@ -25,6 +25,7 @@ struct ChatCellState {
     let onLongPress: (MessageItem, CGRect) -> Void
     let onStatusTap: (UUID) -> Void
     let onOpenThread: (Int) -> Void
+    let onVoiceTap: (MediaAttachment) -> Void
     let onReplySwipe: (ChatReplySwipeEvent) -> Void
     let onOpenLink: (URL) -> Void
     let onOpenMention: (String, UUID) -> Void
@@ -46,6 +47,7 @@ final class ChatMessageCell: UICollectionViewCell {
     var onLongPress: ((MessageItem, CGRect) -> Void)?
     var onStatusTap: ((UUID) -> Void)?
     var onOpenThread: ((Int) -> Void)?
+    var onVoiceTap: ((MediaAttachment) -> Void)?
     var onReplySwipe: ((ChatReplySwipeEvent) -> Void)?
     var isSwiping = false
     var swipeTranslation: CGFloat = 0
@@ -70,7 +72,6 @@ final class ChatMessageCell: UICollectionViewCell {
         // The receipt hangs a few points past the bubble, so the cell must not clip it.
         clipsToBounds = false
         contentView.clipsToBounds = false
-
         // Below the bubble: during the morph the message has to cover the fading typing pill,
         // otherwise its dots sit on top of an emoji-only message.
         typingBubble.isHidden = true
@@ -137,6 +138,7 @@ final class ChatMessageCell: UICollectionViewCell {
         onLongPress = nil
         onStatusTap = nil
         onOpenThread = nil
+        onVoiceTap = nil
         onReplySwipe = nil
     }
 

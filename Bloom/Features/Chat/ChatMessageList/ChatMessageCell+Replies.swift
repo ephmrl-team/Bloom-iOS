@@ -11,7 +11,14 @@ extension ChatMessageCell {
         onLongPress = state.onLongPress
         onStatusTap = state.onStatusTap
         onOpenThread = state.onOpenThread
+        onVoiceTap = state.onVoiceTap
         onReplySwipe = state.onReplySwipe
+        bubble.onVoicePlay = { [weak self] in
+            guard let self, let item = self.item,
+                  let attachment = ChatBubbleLayout.voiceAttachment(in: item)
+            else { return }
+            self.onVoiceTap?(attachment)
+        }
         bubble.onTimePillTap = { [weak self] in
             guard let self, let renderID = self.renderID else { return }
             self.onStatusTap?(renderID)
@@ -33,6 +40,10 @@ extension ChatMessageCell {
         }
         quoteView.isHidden = !hasQuote
         threadView.isHidden = !hasThread
+    }
+
+    func updateVoice(progress: Double, isPlaying: Bool, isLoading: Bool) {
+        bubble.updateVoice(progress: progress, isPlaying: isPlaying, isLoading: isLoading)
     }
 
     func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {

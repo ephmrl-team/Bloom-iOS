@@ -78,6 +78,8 @@ final class ChatMessageCollectionController: UIViewController {
     var onDeleteUnsent: ((MessageItem) -> Void)?
     var onDeleteMessage: ((MessageItem, Bool) -> Void)?
     var loadPreviewImage: (@MainActor (MediaAttachment) async -> UIImage?)?
+    var loadVoiceURL: (@MainActor (MediaAttachment) async -> URL?)?
+    let voicePlayer = ChatVoicePlayer()
     /// Distance from the newest message, in points, on every scroll frame.
     var onScrollDistance: ((CGFloat) -> Void)?
     /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.
@@ -130,6 +132,7 @@ final class ChatMessageCollectionController: UIViewController {
         collectionView.register(ChatDayCell.self, forCellWithReuseIdentifier: ChatDayCell.reuseID)
         flight.attach(collectionView)
         flight.onStop = { [weak self] in self?.finishScrolling() }
+        configureVoice()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -141,6 +144,7 @@ final class ChatMessageCollectionController: UIViewController {
         stickyDay.hide(animated: false)
         updateInlineDayOcclusion(animated: false)
         cancelReplySwipe()
+        voicePlayer.stop()
     }
 
     override func viewDidLayoutSubviews() {
