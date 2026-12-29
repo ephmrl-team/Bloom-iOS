@@ -59,7 +59,8 @@ struct ChatFooterView: View {
         ChatComposerPreviews.State(
             replyTarget: store.replyTarget,
             linkState: bloomManager.linkPreviewState(chatID: store.chatID),
-            text: text
+            text: text,
+            externalReply: isVoiceMode || hasPendingRecording
         )
     }
 
@@ -106,6 +107,7 @@ struct ChatFooterView: View {
             .frame(maxWidth: .infinity)
         }
         .animation(replyPreviewAnimation, value: store.replyTarget?.id)
+        .animation(replyPreviewAnimation, value: previews.hasSeparate)
         .animation(previewAnimation, value: previews.hasLink)
         // The container owns the animation: the glass morph is driven by it, not by the button.
         .animation(reduceMotion ? nil : ChatScrollButton.morph, value: scroll.isScrolledUp)

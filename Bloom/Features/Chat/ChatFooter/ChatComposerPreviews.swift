@@ -16,11 +16,17 @@ struct ChatComposerPreviews: View {
         let linkPreview: LinkPreview?
         let linkIsLoading: Bool
 
-        init(replyTarget: MessageItem?, linkState: LinkPreviewState?, text: String) {
+        init(
+            replyTarget: MessageItem?,
+            linkState: LinkPreviewState?,
+            text: String,
+            externalReply: Bool = false
+        ) {
             let link = Self.resolveLink(linkState, text: text)
             let hasLink = link.preview != nil || link.isLoading
-            separateReply = hasLink ? replyTarget : nil
-            inlineReply = hasLink ? nil : replyTarget
+            let showsSeparately = hasLink || externalReply
+            separateReply = showsSeparately ? replyTarget : nil
+            inlineReply = showsSeparately ? nil : replyTarget
             linkPreview = link.preview
             linkIsLoading = link.isLoading
         }
@@ -94,7 +100,7 @@ struct ChatComposerPreviews: View {
             inlineContent
         } else if let target = state.separateReply {
             ChatReplyPreview(
-                text: replyPreviewText(for: target),
+                text: Self.replyPreviewText(for: target),
                 clearGlass: clearGlass,
                 namespace: namespace,
                 onCancel: onCancelReply
@@ -111,7 +117,7 @@ struct ChatComposerPreviews: View {
             )
         } else if let target = state.inlineReply {
             ChatReplyPreview(
-                text: replyPreviewText(for: target),
+                text: Self.replyPreviewText(for: target),
                 clearGlass: clearGlass,
                 namespace: namespace,
                 onCancel: onCancelReply,
@@ -120,8 +126,12 @@ struct ChatComposerPreviews: View {
         }
     }
 
-    private func replyPreviewText(for target: MessageItem) -> String {
+    static func replyPreviewText(for target: MessageItem) -> String {
         let content = target.content.trimmingCharacters(in: .whitespacesAndNewlines)
-        return content.isEmpty ? String(localized: "Photo") : content
+        guard content.isEmpty else { return content }
+        if ChatBubbleLayout.voiceAttachment(in: target) != nil {
+            return String(localized: "Voice message")
+        }
+        return String(localized: "Photo")
     }
 }
