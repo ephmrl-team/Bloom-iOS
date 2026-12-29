@@ -13,6 +13,8 @@ struct ChatThreadOverlay: View {
     let topInset: CGFloat
     let composerHeight: CGFloat
     let scroll: ChatScrollModel
+    let onVoicePlayerVisibility: (Bool) -> Void
+    let onVoiceMiniPlayerReady: (ChatVoiceMiniPlayerView) -> Void
 
     @Environment(ChatThreadModel.self) private var thread
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -31,7 +33,9 @@ struct ChatThreadOverlay: View {
                     keyboard: keyboard,
                     sources: thread.sources,
                     onReply: { store.beginReply($0) },
-                    onClose: { thread.close() }
+                    onClose: { thread.close() },
+                    onVoicePlayerVisibility: onVoicePlayerVisibility,
+                    onVoiceMiniPlayerReady: onVoiceMiniPlayerReady
                 )
                 .ignoresSafeArea()
                 .transition(.identity)

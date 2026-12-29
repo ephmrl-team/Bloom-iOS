@@ -23,6 +23,10 @@ struct ChatView: View {
     @State private var composerHeight: CGFloat = 0
     @State private var avatarFrame: CGRect = .zero
     @State private var scroll = ChatScrollModel()
+    @State private var mainVoicePlayerVisible = false
+    @State private var threadVoicePlayerVisible = false
+    @State private var mainVoiceMiniPlayer: ChatVoiceMiniPlayerView?
+    @State private var threadVoiceMiniPlayer: ChatVoiceMiniPlayerView?
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
@@ -93,7 +97,17 @@ struct ChatView: View {
                 }
             }
             .bottomSafeAreaGradient()
-            .topVariableBlur()
+            .topVariableBlur(
+                extraHeight: (mainVoicePlayerVisible || threadVoicePlayerVisible)
+                    ? ChatVoiceMiniPlayerView.height
+                    : 0
+            )
+            .overlay(alignment: .top) {
+                ChatVoiceMiniPlayerOverlay(
+                    main: mainVoiceMiniPlayer, thread: threadVoiceMiniPlayer,
+                    mainVisible: mainVoicePlayerVisible, threadVisible: threadVoicePlayerVisible
+                )
+            }
             .overlay {
                 if avatarFrame.width > 0 {
                     ChatAvatarZoomAnchor(
@@ -186,7 +200,13 @@ extension ChatView {
                     accent: accent,
                     topInset: topInset,
                     composerHeight: composerHeight,
-                    scroll: scroll
+                    scroll: scroll,
+                    onVoicePlayerVisibility: { visible in
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
+                            threadVoicePlayerVisible = visible
+                        }
+                    },
+                    onVoiceMiniPlayerReady: { threadVoiceMiniPlayer = $0 }
                 )
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -208,7 +228,13 @@ extension ChatView {
                 clearGlass: clearGlass,
                 topInset: topInset,
                 composerHeight: composerHeight,
-                scroll: scroll
+                scroll: scroll,
+                onVoicePlayerVisibility: { visible in
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
+                        mainVoicePlayerVisible = visible
+                    }
+                },
+                onVoiceMiniPlayerReady: { mainVoiceMiniPlayer = $0 }
             )
             .ignoresSafeArea()
             .accessibilityIdentifier("chatMessageList")

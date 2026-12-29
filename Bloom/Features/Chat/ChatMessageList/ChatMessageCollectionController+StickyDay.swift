@@ -30,7 +30,7 @@ extension ChatMessageCollectionController {
         // Probe the content under the sticky pill, not the viewport top: the title must change
         // when the next date separator reaches the pinned pill, not when it first peeks under
         // the navigation bar.
-        let probeY = topInset + Theme.spacing.sm + ChatDayPillView.height / 2
+        let probeY = topInset + voiceMiniPlayerOffset + Theme.spacing.sm + ChatDayPillView.height / 2
         let probe = collectionView.convert(CGPoint(x: view.bounds.midX, y: probeY), from: view)
         let top = collectionView.indexPathForItem(at: probe)?.item
             ?? collectionView.indexPathsForVisibleItems.max(by: { $0.item < $1.item })?.item
@@ -91,6 +91,10 @@ extension ChatMessageCollectionController {
 }
 
 private extension ChatMessageCollectionController {
+    var voiceMiniPlayerOffset: CGFloat {
+        isVoiceMiniPlayerVisible ? ChatVoiceMiniPlayerView.height : 0
+    }
+
     func isDayCellAtOrAboveSticky(_ cell: ChatDayCell) -> Bool {
         let frame = cell.convert(cell.bounds, to: view)
         let pillMinY = frame.minY + (frame.height - ChatDayPillView.height) / 2
@@ -121,7 +125,7 @@ private extension ChatMessageCollectionController {
         sticky.title = title
         let frame = CGRect(
             x: (view.bounds.width - width) / 2,
-            y: topInset + Theme.spacing.sm,
+            y: topInset + voiceMiniPlayerOffset + Theme.spacing.sm,
             width: width,
             height: ChatDayPillView.height
         )

@@ -21,6 +21,8 @@ struct ChatThreadList: UIViewControllerRepresentable {
     /// Reply to a bubble without leaving the thread; the shared composer stays open.
     let onReply: (MessageItem) -> Void
     let onClose: () -> Void
+    let onVoicePlayerVisibility: (Bool) -> Void
+    let onVoiceMiniPlayerReady: (ChatVoiceMiniPlayerView) -> Void
 
     @Environment(ChatContextMenuModel.self) private var contextMenu
     @Environment(ChatThreadModel.self) private var thread
@@ -40,6 +42,8 @@ struct ChatThreadList: UIViewControllerRepresentable {
         tap.cancelsTouchesInView = false
         tap.delegate = context.coordinator
         controller.collectionView.addGestureRecognizer(tap)
+        let player = controller.voiceMiniPlayer
+        DispatchQueue.main.async { onVoiceMiniPlayerReady(player) }
         return controller
     }
 
@@ -48,6 +52,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.loadVoiceURL = { @MainActor [weak bloomManager] attachment in
             await ChatVoiceCache.localURL(for: attachment, manager: bloomManager)
         }
+        controller.onVoicePlayerVisibilityChanged = onVoicePlayerVisibility
         thread.controller = controller
         scroll.bindThread(controller)
         controller.onScrollDistance = { [weak scroll, weak controller] distance in
@@ -58,6 +63,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
         controller.animatesEntrance = true
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
+        controller.onVoicePlayerVisibilityChanged = onVoicePlayerVisibility
         controller.transferSources = sources
         controller.onReply = { item in
             onReply(item)
@@ -85,6 +91,7 @@ struct ChatThreadList: UIViewControllerRepresentable {
 
     private func configureCallbacks(_ controller: ChatMessageCollectionController) {
         controller.contextMenu = contextMenu
+        controller.onVoicePlayerVisibilityChanged = onVoicePlayerVisibility
         controller.transferSources = sources
         controller.onReply = { item in
             onReply(item)

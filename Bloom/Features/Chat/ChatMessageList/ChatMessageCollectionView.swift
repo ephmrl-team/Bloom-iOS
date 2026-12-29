@@ -41,6 +41,8 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let topInset: CGFloat
     let composerHeight: CGFloat
     let scroll: ChatScrollModel
+    let onVoicePlayerVisibility: (Bool) -> Void
+    let onVoiceMiniPlayerReady: (ChatVoiceMiniPlayerView) -> Void
 
     @Environment(Router.self) private var router
     @Environment(KeyboardTracker.self) private var keyboard
@@ -63,6 +65,8 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         configureMessageCallbacks(controller)
         configureLinkCallbacks(controller)
         configureVoiceCallbacks(controller)
+        let player = controller.voiceMiniPlayer
+        DispatchQueue.main.async { onVoiceMiniPlayerReady(player) }
         return controller
     }
 
@@ -70,6 +74,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         controller.loadVoiceURL = { @MainActor [weak bloomManager] attachment in
             await ChatVoiceCache.localURL(for: attachment, manager: bloomManager)
         }
+        controller.onVoicePlayerVisibilityChanged = onVoicePlayerVisibility
     }
 
     private func configureMessageCallbacks(_ controller: ChatMessageCollectionController) {
@@ -176,7 +181,12 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
         syncOlderPremeasure(controller)
         controller.keyboard = keyboard
         controller.contextMenu = contextMenu
-        controller.update(ChatFeedUpdate(
+        configureVoiceCallbacks(controller)
+        controller.update(makeUpdate())
+    }
+
+    private func makeUpdate() -> ChatFeedUpdate {
+        ChatFeedUpdate(
             rows: store.rows,
             appearing: store.appearingMessageIDs,
             seenID: store.lastSeenId,
@@ -197,7 +207,7 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
                 structureChanged: store.rowsStructureChanged,
                 typingMorph: store.rowsTypingMorph
             )
-        ))
+        )
     }
 
     /// Frames of the rows the thread will show; only those leave the feed, the rest stay visible.

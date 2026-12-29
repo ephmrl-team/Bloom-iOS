@@ -80,6 +80,9 @@ final class ChatMessageCollectionController: UIViewController {
     var loadPreviewImage: (@MainActor (MediaAttachment) async -> UIImage?)?
     var loadVoiceURL: (@MainActor (MediaAttachment) async -> URL?)?
     let voicePlayer = ChatVoicePlayer()
+    let voiceMiniPlayer = ChatVoiceMiniPlayerView()
+    var onVoicePlayerVisibilityChanged: ((Bool) -> Void)?
+    var isVoiceMiniPlayerVisible = false
     /// Distance from the newest message, in points, on every scroll frame.
     var onScrollDistance: ((CGFloat) -> Void)?
     /// Threads draw peer bubbles as liquid glass; the main feed keeps the plain fill.
@@ -181,9 +184,7 @@ final class ChatMessageCollectionController: UIViewController {
             force: accentChanged || clearGlassChanged || unsentChanged,
             rowChange: update.rowChange
         ))
-        if topInsetChanged {
-            updateStickyDay(animated: false)
-        }
+        updateVoiceChrome(top: topInsetChanged, accent: accentChanged, glass: clearGlassChanged)
     }
 
     // MARK: - Insets and lift

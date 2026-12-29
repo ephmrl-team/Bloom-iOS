@@ -14,18 +14,19 @@ final class ChatVoicePlayer {
     private(set) var isPlaying = false
     private(set) var isLoading = false
     private(set) var progress: Double = 0
-
+    private(set) var playbackRate: Float = 1
     var onUpdate: ((String?, Double, Bool, Bool) -> Void)?
-
+    var onFinish: ((String) -> Void)?
+    private static let speeds: [Float] = [1, 1.5, 2]
     private var engine: AVAudioEngine?
     private var node: AVAudioPlayerNode?
+    private var timePitch: AVAudioUnitTimePitch?
     private var file: AVAudioFile?
     private var task: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
     private var token = 0
     private var scheduleStart: AVAudioFramePosition = 0
     private var resumeFrame: AVAudioFramePosition?
-
     func toggle(
         attachment: MediaAttachment,
         resolveURL: @escaping @MainActor (MediaAttachment) async -> URL?
@@ -54,10 +55,25 @@ final class ChatVoicePlayer {
         notify()
     }
 
+    func cycleSpeed() {
+        let index = Self.speeds.firstIndex(of: playbackRate) ?? 0
+        playbackRate = Self.speeds[(index + 1) % Self.speeds.count]
+        timePitch?.rate = playbackRate
+    }
+
     private func load(
         _ attachment: MediaAttachment,
         resolveURL: @escaping @MainActor (MediaAttachment) async -> URL?
     ) {
+        if let cached = ChatVoiceCache.cachedURL(for: attachment) {
+            if prepare(url: cached) {
+                startPlayback()
+            } else {
+                currentID = nil
+                notify()
+            }
+            return
+        }
         isLoading = true
         progress = 0
         notify()
@@ -67,39 +83,24 @@ final class ChatVoicePlayer {
         loadTask = Task { [weak self] in
             let url = await resolveURL(attachment)
             guard !Task.isCancelled, let self, self.token == currentToken, self.currentID == id else { return }
-            await self.finishLoad(url: url, id: id)
+            await self.finishLoad(url: url)
         }
     }
 
-    private func finishLoad(url: URL?, id: String) async {
+    private func finishLoad(url: URL?) async {
         isLoading = false
-        guard let url else {
+        guard let url, prepare(url: url) else {
             currentID = nil
             notify()
             return
         }
-        do {
-            let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
-            let engine = AVAudioEngine()
-            let node = AVAudioPlayerNode()
-            engine.attach(node)
-            engine.connect(node, to: engine.mainMixerNode, format: file.processingFormat)
-            engine.prepare()
-            self.file = file
-            self.engine = engine
-            self.node = node
-            resumeFrame = nil
-            startPlayback()
-        } catch {
-            Logger.bloom.error("voice bubble load failed: \(error, privacy: .public)")
-            currentID = nil
-            notify()
-        }
+        startPlayback()
     }
 
     private func startPlayback() {
         guard let file, let engine, let node else { return }
         do {
+            timePitch?.rate = playbackRate
             try activateSession()
             let start = resumeFrame ?? 0
             let count = AVAudioFrameCount(max(0, file.length - start))
@@ -159,6 +160,7 @@ final class ChatVoicePlayer {
 
     private func finish(token: Int) {
         guard token == self.token else { return }
+        let finishedID = currentID
         task?.cancel()
         task = nil
         node?.stop()
@@ -166,8 +168,13 @@ final class ChatVoicePlayer {
         isPlaying = false
         progress = 0
         resumeFrame = nil
-        notify()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if let finishedID {
+            onFinish?(finishedID)
+        }
+        guard currentID == finishedID else { return }
+        currentID = nil
+        notify()
     }
 
     private func startProgress() {
@@ -202,6 +209,7 @@ final class ChatVoicePlayer {
         engine?.stop()
         engine = nil
         node = nil
+        timePitch = nil
         file = nil
         resumeFrame = nil
         isPlaying = false
@@ -212,5 +220,31 @@ final class ChatVoicePlayer {
 
     private func notify() {
         onUpdate?(currentID, progress, isPlaying, isLoading)
+    }
+}
+
+extension ChatVoicePlayer {
+    private func prepare(url: URL) -> Bool {
+        do {
+            let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let engine = AVAudioEngine()
+            let node = AVAudioPlayerNode()
+            let pitch = AVAudioUnitTimePitch()
+            pitch.rate = playbackRate
+            engine.attach(node)
+            engine.attach(pitch)
+            engine.connect(node, to: pitch, format: file.processingFormat)
+            engine.connect(pitch, to: engine.mainMixerNode, format: file.processingFormat)
+            engine.prepare()
+            self.file = file
+            self.engine = engine
+            self.node = node
+            self.timePitch = pitch
+            resumeFrame = nil
+            return true
+        } catch {
+            Logger.bloom.error("voice bubble load failed: \(error, privacy: .public)")
+            return false
+        }
     }
 }
