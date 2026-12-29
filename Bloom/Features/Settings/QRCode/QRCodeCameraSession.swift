@@ -12,6 +12,10 @@ final nonisolated class QRCodeCameraSession: @unchecked Sendable {
     let session = AVCaptureSession()
 
     private let queue = DispatchQueue(label: "pw.ephmrl.bloom.qr-camera")
+    private let metadataQueue = DispatchQueue(
+        label: "pw.ephmrl.bloom.qr-metadata",
+        qos: .userInitiated
+    )
     private let metadataDelegate = QRCodeMetadataDelegate()
     private var isConfigured = false
     private var stopGeneration = 0
@@ -67,7 +71,7 @@ final nonisolated class QRCodeCameraSession: @unchecked Sendable {
         let output = AVCaptureMetadataOutput()
         if session.canAddOutput(output) {
             session.addOutput(output)
-            output.setMetadataObjectsDelegate(metadataDelegate, queue: .main)
+            output.setMetadataObjectsDelegate(metadataDelegate, queue: metadataQueue)
         }
         return output
     }
@@ -116,7 +120,7 @@ struct QRCodeScanUpdate: @unchecked Sendable {
     let rect: CGRect
 }
 
-/// Forwards QR detections to the main actor at up to 15 fps so the scanner frame can follow.
+/// Forwards QR detections to the main actor at up to 30 fps so the scanner frame can follow.
 final nonisolated class QRCodeMetadataDelegate: NSObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var handler: (@MainActor @Sendable (QRCodeScanUpdate) -> Void)?
@@ -152,6 +156,10 @@ final nonisolated class QRCodeMetadataDelegate: NSObject, AVCaptureMetadataOutpu
         }
         lock.unlock()
         guard let handler else { return }
-        Task { @MainActor in handler(update) }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                handler(update)
+            }
+        }
     }
 }

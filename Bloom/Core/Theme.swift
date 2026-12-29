@@ -121,9 +121,10 @@ enum Theme {
         static let revealDelayMilliseconds: Int = 375
         static let revealDuration: Double = 0.65
         static let scanTrackMilliseconds: Int = 1300
-        static let scanTrackAnimationDuration: Double = 0.2
+        static let scanTrackAnimationDuration: Double = 0.08
+        static let scanScaleAnimationDuration: Double = 0.2
         static let scanFailureMilliseconds: Int = 1000
-        static let scanFrameInterval: Double = 1.0 / 15.0
+        static let scanFrameInterval: Double = 1.0 / 60.0
         static let closeButtonSize: CGFloat = 44
         static let closeIconSize: CGFloat = 28
         static let topBlurDimming: CGFloat = 0.1

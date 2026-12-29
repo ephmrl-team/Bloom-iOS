@@ -15,12 +15,13 @@ enum QRCodeScanState: Equatable {
 /// changing only its scale and position.
 struct QRCodeScanOverlay: View {
     let state: QRCodeScanState
-    let trackingRect: CGRect?
+    let tracking: QRCodeTrackingModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shakeProgress: CGFloat = 0
 
     var body: some View {
+        let trackingRect = tracking.rect
         GeometryReader { proxy in
             let layout = ScanLayout(size: proxy.size, trackingRect: trackingRect)
             ZStack {
@@ -30,7 +31,7 @@ struct QRCodeScanOverlay: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .modifier(ShakeEffect(progress: shakeProgress))
             .animation(.smooth(duration: Theme.qrCode.scanTrackAnimationDuration), value: layout.center)
-            .animation(.smooth(duration: Theme.qrCode.scanTrackAnimationDuration), value: layout.scale)
+            .animation(.smooth(duration: Theme.qrCode.scanScaleAnimationDuration), value: layout.scale)
         }
         .onChange(of: state) { _, newState in
             if newState == .failure, !reduceMotion {

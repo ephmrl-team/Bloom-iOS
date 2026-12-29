@@ -21,14 +21,10 @@ struct QRCodeScreenLayer: View {
 
     @State private var artwork: QRCodeArtwork?
     @State private var scanState = QRCodeScanState.idle
-    @State private var trackingRect: CGRect?
+    @State private var tracking = QRCodeTrackingModel()
     @State private var scanTask: Task<Void, Never>?
     @State private var cooldownValue: String?
     @State private var cooldownUntil: Date?
-
-    private var payload: String {
-        QRCodePayload.make(for: username)
-    }
 
     var body: some View {
         ZStack {
@@ -41,7 +37,7 @@ struct QRCodeScreenLayer: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            QRCodeScanOverlay(state: scanState, trackingRect: trackingRect)
+            QRCodeScanOverlay(state: scanState, tracking: tracking)
                 .opacity(mode == .scan ? 1 : 0)
                 .animation(.smooth(duration: Theme.qrCode.blurAnimationDuration), value: mode)
                 .ignoresSafeArea()
@@ -63,7 +59,8 @@ struct QRCodeScreenLayer: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
-        .task(id: payload) {
+        .task(id: username) {
+            let payload = QRCodePayload.make(for: username)
             if let cached = QRCodeImageGenerator.cachedArtwork(for: payload) {
                 artwork = cached
             } else {
@@ -86,8 +83,9 @@ struct QRCodeScreenLayer: View {
         guard mode == .scan else { return }
         let valid = rect.width > 8 && rect.height > 8 && rect.midX.isFinite && rect.midY.isFinite
         if scanState == .tracking {
+            // Metadata tracks across the whole preview, well beyond 2x the visual frame.
             if valid {
-                trackingRect = smoothed(rect)
+                tracking.update(rect)
             }
             return
         }
@@ -100,7 +98,7 @@ struct QRCodeScreenLayer: View {
 
     private func startTracking(value: String, rect: CGRect?) {
         scanState = .tracking
-        trackingRect = rect
+        tracking.rect = rect
         scanTask?.cancel()
         scanTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Theme.qrCode.scanTrackMilliseconds))
@@ -109,7 +107,7 @@ struct QRCodeScreenLayer: View {
             guard !Task.isCancelled else { return }
             if handled {
                 scanState = .idle
-                trackingRect = nil
+                tracking.reset()
             } else {
                 failScan(value: value)
             }
@@ -126,7 +124,7 @@ struct QRCodeScreenLayer: View {
             try? await Task.sleep(for: .milliseconds(Theme.qrCode.scanFailureMilliseconds))
             guard !Task.isCancelled else { return }
             scanState = .idle
-            trackingRect = nil
+            tracking.reset()
         }
     }
 
@@ -134,18 +132,7 @@ struct QRCodeScreenLayer: View {
         scanTask?.cancel()
         scanTask = nil
         scanState = .idle
-        trackingRect = nil
-    }
-
-    private func smoothed(_ rect: CGRect) -> CGRect {
-        guard let current = trackingRect else { return rect }
-        let factor: CGFloat = 0.35
-        return CGRect(
-            x: current.origin.x + (rect.origin.x - current.origin.x) * factor,
-            y: current.origin.y + (rect.origin.y - current.origin.y) * factor,
-            width: current.width + (rect.width - current.width) * factor,
-            height: current.height + (rect.height - current.height) * factor
-        )
+        tracking.reset()
     }
 }
 
