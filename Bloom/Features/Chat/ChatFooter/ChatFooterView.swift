@@ -50,6 +50,10 @@ struct ChatFooterView: View {
         reduceMotion ? .smooth(duration: 0.2) : ChatScrollButton.morph
     }
 
+    private var replyPreviewAnimation: Animation {
+        .smooth(duration: 0.235)
+    }
+
     var body: some View {
         GlassEffectContainer(spacing: Theme.spacing.lg) {
             HStack(alignment: .bottom, spacing: Theme.spacing.md) {
@@ -76,7 +80,7 @@ struct ChatFooterView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .animation(previewAnimation, value: store.replyTarget?.id)
+        .animation(replyPreviewAnimation, value: store.replyTarget?.id)
         .animation(previewAnimation, value: previews.hasLink)
         // The container owns the animation: the glass morph is driven by it, not by the button.
         .animation(reduceMotion ? nil : ChatScrollButton.morph, value: scroll.isScrolledUp)
