@@ -5754,18 +5754,83 @@
         }
       }
     },
+    "My code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My code"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мой код"
+          }
+        }
+      }
+    },
     "QR code" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "QR code"
+            "value" : "QR-code"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "QR-код"
+          }
+        }
+      }
+    },
+    "QR code mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR code mode"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим QR-кода"
+          }
+        }
+      }
+    },
+    "Scan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скан"
+          }
+        }
+      }
+    },
+    "Scan an user's code or to connect another device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan an user's code or to connect another device"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отсканируйте код пользователя или подключите другое устройство"
           }
         }
       }
@@ -6150,6 +6215,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файлы будут удалены из облачного хранилища. Вложения в чатах, использующие их, могут перестать работать."
+          }
+        }
+      }
+    },
+    "User not found" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User not found"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пользователь не найден"
           }
         }
       }

@@ -13,9 +13,11 @@ struct SettingsView: View {
 
     @AppStorage(AppearanceMode.storageKey) private var appearanceModeRaw = AppearanceMode.system.rawValue
     @State private var isQRCodePresented = false
+    @State private var qrCodeCooldownUntil: Date?
     @State private var editModel: ProfileEditModel?
     @State private var scrollState = ProfileScrollState()
     @State private var initialScrollOffset: CGFloat?
+    @Namespace private var qrTransition
 
     private var isEditingProfile: Bool {
         editModel != nil
@@ -47,6 +49,34 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             Theme.colors.settingsBackground.ignoresSafeArea()
+            settingsSheetContent
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar { settingsToolbar }
+        .navigationDestination(for: SettingsRoute.self) { route in
+            destination(for: route)
+        }
+        .fullScreenCover(isPresented: $isQRCodePresented) {
+            if let user = bloomManager.currentUser {
+                SettingsQRCodeSheet(username: user.username)
+                    .navigationTransition(.zoom(sourceID: QRCodeTransition.id, in: qrTransition))
+            }
+        }
+        .onChange(of: isQRCodePresented) { _, presented in
+            if !presented {
+                qrCodeCooldownUntil = Date().addingTimeInterval(0.5)
+            }
+        }
+        .task {
+            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
+            prewarmQRCode()
+        }
+    }
+
+    private var settingsSheetContent: some View {
+        ZStack {
             if let editModel {
                 ProfileEditView(model: editModel, scrollState: scrollState)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,6 +86,7 @@ struct SettingsView: View {
                     .transition(.opacity)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .profileToolbarBlur(scrollState: scrollState, color: Theme.colors.settingsBackground)
         .overlay {
             if let avatar = editModel?.avatarSource ?? profileAvatar {
@@ -74,22 +105,7 @@ struct SettingsView: View {
                 ProfileFloatingNameView(scrollState: scrollState, name: profileName)
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar { settingsToolbar }
         .animation(.default, value: isEditingProfile)
-        .navigationDestination(for: SettingsRoute.self) { route in
-            destination(for: route)
-        }
-        .sheet(isPresented: $isQRCodePresented) {
-            if let user = bloomManager.currentUser {
-                SettingsQRCodeSheet(username: user.username)
-            }
-        }
-        .task {
-            scrollState.updateStatusBarInset(ProfileScrollState.windowTopInset)
-        }
     }
 
     private var content: some View {
@@ -145,6 +161,10 @@ struct SettingsView: View {
                 ProfileEditCancelButton(identifier: "settingsEditCancelButton") { closeEditing() }
             } else {
                 Button {
+                    if let until = qrCodeCooldownUntil, Date() < until {
+                        return
+                    }
+                    prewarmQRCode()
                     isQRCodePresented = true
                 } label: {
                     Image("qrcode")
@@ -155,6 +175,7 @@ struct SettingsView: View {
                 }
                 .tint(Theme.colors.text)
                 .accessibilityLabel("QR code")
+                .matchedTransitionSource(id: QRCodeTransition.id, in: qrTransition)
             }
         }
 
@@ -165,6 +186,11 @@ struct SettingsView: View {
                 ProfileEditToolbarButton(identifier: "settingsEditButton") { beginEditing() }
             }
         }
+    }
+
+    private func prewarmQRCode() {
+        guard let user = bloomManager.currentUser else { return }
+        QRCodeImageGenerator.prewarm(for: QRCodePayload.make(for: user.username))
     }
 
     private func beginEditing() {
