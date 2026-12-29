@@ -8,6 +8,8 @@ import UIKit
 
 /// Draws the stored waveform of a voice message, filling it left to right as it plays.
 final class ChatVoiceWaveformView: UIView {
+    private static let progressDuration: TimeInterval = 0.12
+
     private let barWidth: CGFloat = 2
     private let barSpacing: CGFloat = 2
     private let minBarHeight: CGFloat = 3
@@ -15,32 +17,67 @@ final class ChatVoiceWaveformView: UIView {
     private var samples: [CGFloat] = []
     private var baseColor = UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45)
     private var playedColor = UIColor(Theme.colors.text)
+    private var isConfiguring = false
+    private var displayedProgress: Double = 0
+    private var animationFrom: Double = 0
+    private var animationTarget: Double = 0
+    private var animationStart: CFTimeInterval = 0
+    private var displayLink: CADisplayLink?
 
     var progress: Double = 0 {
         didSet {
-            guard progress != oldValue else { return }
-            setNeedsDisplay()
+            guard !isConfiguring, progress != oldValue else { return }
+            animateProgress(to: progress)
         }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        contentMode = .redraw
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ChatVoiceWaveformView, _) in
+            view.setNeedsDisplay()
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window == nil else { return }
+        stopProgressAnimation()
     }
 
     func configure(waveform: Data?, isOutgoing: Bool, accent: AppAccent) {
         samples = Self.normalized(waveform)
         if isOutgoing {
-            let content = UIColor(accent.contentColor)
+            let content = accent.uiContentColor
             baseColor = content.withAlphaComponent(0.4)
             playedColor = content
         } else {
             baseColor = UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45)
             playedColor = UIColor(Theme.colors.text)
         }
+        stopProgressAnimation()
+        isConfiguring = true
+        progress = 0
+        isConfiguring = false
+        displayedProgress = 0
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
-        let count = max(1, Int((rect.width + barSpacing) / (barWidth + barSpacing)))
+        let bounds = bounds
+        let count = max(1, Int((bounds.width + barSpacing) / (barWidth + barSpacing)))
         let values = Self.resample(samples, to: count)
-        let step = count > 1 ? (rect.width - barWidth) / CGFloat(count - 1) : 0
-        let centerY = rect.midY
+        let step = count > 1 ? (bounds.width - barWidth) / CGFloat(count - 1) : 0
+        let centerY = bounds.midY
+        let base = baseColor.resolvedColor(with: traitCollection)
+        let played = playedColor.resolvedColor(with: traitCollection)
+        let position = displayedProgress * Double(count)
         for (index, value) in values.enumerated() {
             let height = max(minBarHeight, value * maxBarHeight)
             let barRect = CGRect(
@@ -50,10 +87,48 @@ final class ChatVoiceWaveformView: UIView {
                 height: height
             )
             let path = UIBezierPath(roundedRect: barRect, cornerRadius: barWidth / 2)
-            let filled = progress > 0 && Double(index) < progress * Double(count)
-            (filled ? playedColor : baseColor).setFill()
+            base.setFill()
             path.fill()
+            let fraction = min(max(position - Double(index), 0), 1)
+            if fraction > 0 {
+                played.setFill()
+                path.fill(with: .normal, alpha: CGFloat(fraction))
+            }
         }
+    }
+
+    private func animateProgress(to target: Double) {
+        stopProgressAnimation()
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            displayedProgress = target
+            setNeedsDisplay()
+            return
+        }
+        guard target != displayedProgress else { return }
+        animationFrom = displayedProgress
+        animationTarget = target
+        animationStart = CACurrentMediaTime()
+        let link = CADisplayLink(target: self, selector: #selector(stepProgress))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    @objc private func stepProgress() {
+        let elapsed = CACurrentMediaTime() - animationStart
+        let raw = min(max(elapsed / Self.progressDuration, 0), 1)
+        let eased = raw * raw * (3 - 2 * raw)
+        displayedProgress = animationFrom + (animationTarget - animationFrom) * eased
+        setNeedsDisplay()
+        if raw >= 1 {
+            displayedProgress = animationTarget
+            stopProgressAnimation()
+            setNeedsDisplay()
+        }
+    }
+
+    private func stopProgressAnimation() {
+        displayLink?.invalidate()
+        displayLink = nil
     }
 
     private static func normalized(_ data: Data?) -> [CGFloat] {
@@ -65,6 +140,9 @@ final class ChatVoiceWaveformView: UIView {
 
     private static func resample(_ samples: [CGFloat], to count: Int) -> [CGFloat] {
         guard count > 0 else { return [] }
+        guard !samples.isEmpty else {
+            return Array(repeating: 0.35, count: count)
+        }
         guard samples.count >= count else {
             return (0 ..< count).map { index in
                 let position = (Double(index) + 0.5) * Double(samples.count) / Double(count)

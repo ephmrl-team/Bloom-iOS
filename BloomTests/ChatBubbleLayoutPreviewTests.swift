@@ -53,6 +53,34 @@ struct ChatBubbleLayoutPreviewTests {
         #expect(metrics.textFrame.maxY < metrics.preview?.cardFrame.minY ?? 0)
     }
 
+    @Test func voiceDurationSitsUnderWaveformAlignedLeft() throws {
+        let attachment = MediaAttachment(
+            id: "voice-1",
+            kind: "voice",
+            name: "voice.ogg",
+            mimeType: "audio/ogg;codecs=opus",
+            size: 1024,
+            durationMs: 17_000,
+            waveform: Data([128, 200]),
+            fileUrl: "",
+            encryptedSize: 1024,
+            chunkSize: 1024
+        )
+        let item = MessageItem(
+            id: 3,
+            content: "",
+            date: "15:38",
+            me: false,
+            attachments: [attachment]
+        )
+        let metrics = ChatBubbleLayout.metrics(for: item, width: 390)
+        let voice = try #require(metrics.voice)
+        #expect(voice.durationFrame.minX == voice.waveformFrame.minX)
+        #expect(voice.durationFrame.minY > voice.waveformFrame.maxY)
+        #expect(voice.waveformFrame.maxX <= metrics.size.width)
+        #expect(voice.durationFrame.maxX <= metrics.timeFrame.minX)
+    }
+
     @Test func contextMenuPlateMatchesMessageCornerRadius() {
         #expect(ChatMenuConfiguration().plateCornerRadius == ChatBubbleLayout.cornerRadius)
     }

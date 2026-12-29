@@ -15,6 +15,8 @@ struct ChatFooterRecordingView: View {
     let recorder: AudioRecorderManager
     let isSending: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: Theme.composer.recordingGap) {
             playButton
@@ -36,6 +38,7 @@ struct ChatFooterRecordingView: View {
                         fitsAll: true,
                         fadesLeadingEdge: false
                     )
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.12), value: recorder.playbackProgress)
                     trimHandle(.start, width: geometry.size.width)
                     trimHandle(.end, width: geometry.size.width)
                 }
@@ -52,21 +55,37 @@ struct ChatFooterRecordingView: View {
         Button {
             recorder.togglePlayback()
         } label: {
-            Image(systemName: recorder.isPlaying ? "pause.fill" : "play.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.colors.text)
-                .frame(width: Theme.composer.actionSize, height: Theme.composer.actionSize)
-                .background(
-                    Theme.colors.foregroundTransparent,
-                    in: RoundedRectangle(cornerRadius: Theme.radius.composerInner, style: .continuous)
-                )
-                .frame(width: Theme.composer.actionSize, height: Theme.composer.controlSize)
-                .contentShape(Rectangle())
+            ZStack {
+                if recorder.isPlaying {
+                    playIcon("pause")
+                        .transition(.blurReplace)
+                } else {
+                    playIcon("play")
+                        .transition(.blurReplace)
+                }
+            }
+            .animation(.smooth(duration: 0.18), value: recorder.isPlaying)
+            .frame(width: Theme.composer.actionSize, height: Theme.composer.actionSize)
+            .background(
+                Theme.colors.foregroundTransparent,
+                in: RoundedRectangle(cornerRadius: Theme.radius.composerInner, style: .continuous)
+            )
+            .frame(width: Theme.composer.actionSize, height: Theme.composer.controlSize)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isSending || recorder.isEncoding)
         .accessibilityLabel(recorder.isPlaying ? "Pause voice message" : "Play voice message")
         .accessibilityIdentifier("chatPlayRecordingButton")
+    }
+
+    private func playIcon(_ name: String) -> some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 20, height: 20)
+            .foregroundStyle(Theme.colors.text)
     }
 
     private func trimHandle(_ handle: TrimHandle, width: CGFloat) -> some View {

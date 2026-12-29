@@ -9,7 +9,7 @@ import BlurSwiftUI
 import BlurUIKit
 import SwiftUI
 
-struct ChatFooterWaveformView: View {
+struct ChatFooterWaveformView: View, Animatable {
     private struct Layout {
         let step: CGFloat
         let originX: CGFloat
@@ -75,6 +75,11 @@ struct ChatFooterWaveformView: View {
     var maxBarHeight: CGFloat = 36
     var fitsAll: Bool = false
     var fadesLeadingEdge: Bool = true
+
+    var animatableData: Double {
+        get { playbackProgress }
+        set { playbackProgress = newValue }
+    }
 
     var body: some View {
         if fadesLeadingEdge {

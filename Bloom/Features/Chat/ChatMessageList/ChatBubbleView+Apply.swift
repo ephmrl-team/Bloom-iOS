@@ -20,7 +20,7 @@ extension ChatBubbleView {
         voiceView.configure(item: item, attachment: attachment, metrics: metrics, accent: accent)
         timePill.isHidden = true
         timeLabel.isHidden = false
-        let color = item.me ? UIColor(accent.contentColor) : UIColor(Theme.colors.text)
+        let color = item.me ? accent.uiContentColor : UIColor(Theme.colors.text)
         timeLabel.textColor = color.withAlphaComponent(0.5)
         setStatus(nil)
     }

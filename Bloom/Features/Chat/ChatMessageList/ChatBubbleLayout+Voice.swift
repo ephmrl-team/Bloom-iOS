@@ -39,13 +39,18 @@ extension ChatBubbleLayout {
     }
 
     private static func voiceFrames(width: CGFloat) -> ChatVoiceMetrics {
-        let playFrame = CGRect(x: 10, y: 10, width: 36, height: 36)
-        let durationFrame = CGRect(x: width - 10 - 48, y: 12, width: 48, height: 20)
+        let playFrame = CGRect(x: 10, y: 9, width: 40, height: 40)
         let waveformFrame = CGRect(
             x: playFrame.maxX + 8,
-            y: 15,
-            width: max(1, durationFrame.minX - playFrame.maxX - 16),
+            y: 8,
+            width: max(1, width - playFrame.maxX - 8 - 12),
             height: 24
+        )
+        let durationFrame = CGRect(
+            x: waveformFrame.minX,
+            y: waveformFrame.maxY + 1,
+            width: 48,
+            height: 16
         )
         return ChatVoiceMetrics(
             playFrame: playFrame,
