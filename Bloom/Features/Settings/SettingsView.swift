@@ -55,6 +55,7 @@ struct SettingsView: View {
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { settingsToolbar }
+        .animation(.default, value: isEditingProfile)
         .navigationDestination(for: SettingsRoute.self) { route in
             destination(for: route)
         }
@@ -105,7 +106,6 @@ struct SettingsView: View {
                 ProfileFloatingNameView(scrollState: scrollState, name: profileName)
             }
         }
-        .animation(.default, value: isEditingProfile)
     }
 
     private var content: some View {
