@@ -16,10 +16,12 @@ enum AudioCaptureError: LocalizedError {
 }
 
 /// Owns the audio session, the `AVAudioRecorder` and metering, so none of it runs
-/// on the main actor. Levels are published at 10 Hz through `AsyncStream`.
+/// on the main actor. Levels are published at 20 Hz through `AsyncStream`.
 actor AudioCapture {
-    private static let sampleInterval = Duration.milliseconds(100)
-    private static let minDecibels: Float = -50
+    private static let sampleInterval = Duration.milliseconds(50)
+    private static let minDecibels: Float = -60
+    private static let attack: CGFloat = 0.85
+    private static let release: CGFloat = 0.3
 
     private var recorder: AVAudioRecorder?
     private var meteringTask: Task<Void, Never>?
@@ -40,7 +42,7 @@ actor AudioCapture {
 
         let session = AVAudioSession.sharedInstance()
         let fileManager = FileManager.default
-        let url = fileManager.temporaryDirectory.appendingPathComponent("voice-recording.m4a")
+        let url = fileManager.temporaryDirectory.appendingPathComponent("voice-recording-source.caf")
 
         do {
             try session.setCategory(
@@ -53,6 +55,7 @@ actor AudioCapture {
 
             let recorder = try AVAudioRecorder(url: url, settings: Self.settings)
             recorder.isMeteringEnabled = true
+            recorder.prepareToRecord()
             guard recorder.record() else { throw AudioCaptureError.failedToStart }
 
             return begin(recorder: recorder, url: url)
@@ -73,7 +76,7 @@ actor AudioCapture {
         return stream
     }
 
-    func stop() {
+    func stop() -> URL? {
         meteringTask?.cancel()
         meteringTask = nil
 
@@ -88,11 +91,20 @@ actor AudioCapture {
         } catch {
             Logger.bloom.error("audio session deactivate failed: \(error, privacy: .public)")
         }
+        return fileURL
+    }
+
+    func discard() {
+        _ = stop()
+        if let fileURL {
+            try? FileManager.default.removeItem(at: fileURL)
+        }
+        fileURL = nil
     }
 
     private func discardPrevious() {
         if recorder != nil {
-            stop()
+            _ = stop()
         }
     }
 
@@ -122,19 +134,25 @@ actor AudioCapture {
         guard let recorder, recorder.isRecording else { return }
         recorder.updateMeters()
 
-        let power = recorder.averagePower(forChannel: 0)
+        let average = recorder.averagePower(forChannel: 0)
+        let peak = recorder.peakPower(forChannel: 0)
+        let power = average * 0.6 + peak * 0.4
         let normalized = min(max((power - Self.minDecibels) / -Self.minDecibels, 0), 1)
-        let target = pow(CGFloat(normalized), 1.25)
-        lastLevel = lastLevel * 0.1 + target * 0.9
+        let target = pow(CGFloat(normalized), 1.2)
+        let factor = target > lastLevel ? Self.attack : Self.release
+        lastLevel += (target - lastLevel) * factor
         levels?.yield(lastLevel)
     }
 
     private static var settings: [String: Any] {
         [
-            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-            AVSampleRateKey: 44100.0,
+            AVFormatIDKey: Int(kAudioFormatLinearPCM),
+            AVSampleRateKey: 48000.0,
             AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false,
         ]
     }
 }

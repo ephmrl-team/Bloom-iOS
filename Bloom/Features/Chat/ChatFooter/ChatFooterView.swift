@@ -16,25 +16,42 @@ struct ChatFooterView: View {
     let scroll: ChatScrollModel
 
     @State private var text: String = ""
-    @State private var inputBarHeight: CGFloat = Self.controlSize
-    @State private var isRecordingLocked: Bool = false
-    @State private var typingTask: Task<Void, Never>?
+    @State var inputBarHeight: CGFloat = Self.controlSize
+    @State var isRecordingLocked: Bool = false
+    @State var recorder = AudioRecorderManager()
+    @State var typingTask: Task<Void, Never>?
+    @State var isSendingRecording = false
     @State private var draftSaver: DraftAutosaver?
 
-    @FocusState private var focused: Bool
+    @FocusState var focused: Bool
     @Namespace private var inputNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(KeyboardTracker.self) private var keyboard
-    @Environment(MessagesStore.self) private var store
-    @Environment(BloomManager.self) private var bloomManager
+    @Environment(MessagesStore.self) var store
+    @Environment(BloomManager.self) var bloomManager
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     private var isExpanded: Bool {
         inputBarHeight > Self.controlSize
     }
 
-    private var hasText: Bool {
+    private var isVoiceMode: Bool {
+        isRecordingLocked || (isExpanded && !hasText)
+    }
+
+    private var hasPendingRecording: Bool {
+        !isRecordingLocked && !recorder.isRecording && recorder.recordingURL != nil
+    }
+
+    private var inputShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: isVoiceMode ? Theme.radius.xxl : Theme.radius.composer,
+            style: .continuous
+        )
+    }
+
+    var hasText: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -58,8 +75,16 @@ struct ChatFooterView: View {
         GlassEffectContainer(spacing: Theme.spacing.lg) {
             HStack(alignment: .bottom, spacing: Theme.spacing.md) {
                 if !isExpanded {
-                    ChatFooterPlusButton(namespace: inputNS)
-                        .transition(.opacity)
+                    ChatFooterPlusButton(
+                        namespace: inputNS,
+                        isDelete: hasPendingRecording,
+                        action: {
+                            if hasPendingRecording, !isSendingRecording, !recorder.isEncoding {
+                                deleteRecording()
+                            }
+                        }
+                    )
+                    .transition(.opacity)
                 }
                 VStack(alignment: .leading, spacing: Theme.spacing.md) {
                     if previews.hasSeparate {
@@ -108,38 +133,9 @@ struct ChatFooterView: View {
         .onDisappear {
             focused = false
             stopTyping()
+            recorder.stopPlayback()
             draftSaver?.flush(text)
         }
-    }
-
-    private func updateTyping() {
-        guard focused, hasText else {
-            stopTyping()
-            return
-        }
-
-        startTyping()
-    }
-
-    private func startTyping() {
-        guard typingTask == nil else { return }
-
-        store.startTyping()
-        typingTask = Task { @MainActor in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { return }
-                store.startTyping()
-            }
-        }
-    }
-
-    private func stopTyping() {
-        guard typingTask != nil else { return }
-
-        typingTask?.cancel()
-        typingTask = nil
-        store.stopTyping()
     }
 
     private var input: some View {
@@ -162,10 +158,10 @@ struct ChatFooterView: View {
             maxHeight: isExpanded ? inputBarHeight : nil,
             alignment: .leading
         )
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius.composer, style: .continuous))
+        .clipShape(inputShape)
         .glassEffect(
             (clearGlass ? Glass.clear : Glass.regular).interactive(),
-            in: RoundedRectangle(cornerRadius: Theme.radius.composer, style: .continuous)
+            in: inputShape
         )
         .glassEffectID("messageInput", in: inputNS)
         .animation(.smooth(duration: 0.2), value: isExpanded)
@@ -179,28 +175,38 @@ struct ChatFooterView: View {
                 ChatFooterSendView(
                     text: $text,
                     barHeight: $inputBarHeight,
-                    isRecordingLocked: $isRecordingLocked
+                    isRecordingLocked: $isRecordingLocked,
+                    hasPendingRecording: hasPendingRecording,
+                    isSending: isSendingRecording || recorder.isEncoding,
+                    onSendRecording: sendRecording
                 )
             }
         }
-        .padding(.leading, Theme.spacing.lg)
+        .padding(.leading, hasPendingRecording ? Theme.spacing.xs : Theme.spacing.lg)
         .padding(.trailing, Theme.spacing.xs)
     }
 
     private var field: some View {
         ZStack(alignment: .leading) {
             if isExpanded {
-                HStack(spacing: Theme.spacing.xs) {
-                    ChatFooterVoiceView(isRecordingLocked: isRecordingLocked)
-                }
+                ChatFooterVoiceView(
+                    recorder: recorder,
+                    isRecordingLocked: isRecordingLocked,
+                    onStop: stopRecording
+                )
+            } else if hasPendingRecording {
+                ChatFooterRecordingView(
+                    recorder: recorder,
+                    isSending: isSendingRecording || recorder.isEncoding
+                )
             } else {
                 ChatFooterTextView(focused: $focused, text: animatedText)
+                    .onTapGesture {
+                        focused = true
+                    }
             }
         }
         .frame(maxWidth: .infinity, minHeight: Self.controlSize, alignment: .leading)
-        .onTapGesture {
-            focused = true
-        }
     }
 
     /// The field grows by a line at a time; animate the composer's height with it.

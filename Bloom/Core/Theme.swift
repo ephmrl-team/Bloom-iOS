@@ -48,6 +48,7 @@ enum Theme {
         static let actionInset: CGFloat = 4
         static let waveformIconSize: CGFloat = 24
         static let plusIconSize: CGFloat = 26
+        static let recordingGap: CGFloat = 10
     }
 
     /// Every toolbar title except the chat list (see AGENTS.md, "Toolbar titles").

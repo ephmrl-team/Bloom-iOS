@@ -9,21 +9,25 @@ import SwiftUI
 
 struct ChatFooterPlusButton: View {
     let namespace: Namespace.ID
+    var isDelete: Bool = false
+    var action: () -> Void = {}
 
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
     var body: some View {
-        Button {
-            // shortcut: attachments are not wired into chat yet, hook the picker here.
-        } label: {
-            Image("plus")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Theme.composer.plusIconSize, height: Theme.composer.plusIconSize)
-                .foregroundStyle(Theme.colors.text)
-                .frame(width: Theme.composer.controlSize, height: Theme.composer.controlSize)
-                .contentShape(Circle())
+        Button(action: action) {
+            ZStack {
+                if isDelete {
+                    icon("trash")
+                        .transition(.blurReplace)
+                } else {
+                    icon("plus")
+                        .transition(.blurReplace)
+                }
+            }
+            .animation(.smooth(duration: 0.18), value: isDelete)
+            .frame(width: Theme.composer.controlSize, height: Theme.composer.controlSize)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .glassEffect(
@@ -31,7 +35,16 @@ struct ChatFooterPlusButton: View {
             in: .circle
         )
         .glassEffectID("plusButton", in: namespace)
-        .accessibilityLabel("Add attachment")
-        .accessibilityIdentifier("chatPlusButton")
+        .accessibilityLabel(isDelete ? "Delete voice recording" : "Add attachment")
+        .accessibilityIdentifier(isDelete ? "chatDeleteRecordingButton" : "chatPlusButton")
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: Theme.composer.plusIconSize, height: Theme.composer.plusIconSize)
+            .foregroundStyle(Theme.colors.text)
     }
 }

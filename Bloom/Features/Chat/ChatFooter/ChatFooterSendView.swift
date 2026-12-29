@@ -12,6 +12,9 @@ struct ChatFooterSendView: View {
     @Binding var text: String
     @Binding var barHeight: CGFloat
     @Binding var isRecordingLocked: Bool
+    let hasPendingRecording: Bool
+    let isSending: Bool
+    let onSendRecording: () -> Void
 
     @Environment(MessagesStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,6 +28,10 @@ struct ChatFooterSendView: View {
 
     private var hasText: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var showsSend: Bool {
+        hasText || hasPendingRecording
     }
 
     private var circleTransition: AnyTransition {
@@ -54,11 +61,14 @@ struct ChatFooterSendView: View {
 
     var body: some View {
         Button {
-            guard hasText else { return }
-            send()
+            if hasText {
+                send()
+            } else if hasPendingRecording {
+                onSendRecording()
+            }
         } label: {
             ZStack {
-                if hasText {
+                if showsSend {
                     Circle()
                         .fill(accent.color)
                         .transition(circleTransition)
@@ -86,13 +96,14 @@ struct ChatFooterSendView: View {
         .buttonStyle(InstantPressButtonStyle { pressing in
             handlePress(pressing)
         })
-        .animation(.smooth(duration: 0.3), value: hasText)
-        .accessibilityLabel(hasText ? "Send message" : "Record voice message")
+        .disabled(isSending)
+        .animation(.smooth(duration: 0.3), value: showsSend)
+        .accessibilityLabel(showsSend ? "Send message" : "Record voice message")
         .accessibilityIdentifier("chatSendButton")
     }
 
     private func handlePress(_ pressing: Bool) {
-        guard !hasText else { return }
+        guard !showsSend else { return }
         if pressing {
             startHoldSequence()
         } else {

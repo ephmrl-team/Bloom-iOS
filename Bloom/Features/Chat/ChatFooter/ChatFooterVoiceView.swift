@@ -8,38 +8,53 @@
 import SwiftUI
 
 struct ChatFooterVoiceView: View {
+    let recorder: AudioRecorderManager
     let isRecordingLocked: Bool
-
-    @State private var recorder = AudioRecorderManager()
+    let onStop: (TimeInterval) -> Void
 
     var body: some View {
-        ChatFooterWaveformView(samples: recorder.samples)
-            .frame(height: 64, alignment: .center)
-            .padding(.trailing, Theme.spacing.md)
-            .onChange(of: isRecordingLocked) { _, locked in
-                if locked {
-                    Task { await recorder.startRecording() }
+        HStack(spacing: Theme.spacing.sm) {
+            ChatFooterWaveformView(samples: recorder.samples)
+                .frame(maxWidth: .infinity)
+                .frame(height: Theme.composer.controlSize)
+
+            elapsedTimeView
+                .frame(minWidth: 40, alignment: .trailing)
+
+            stopButton
+        }
+        .padding(.trailing, Theme.spacing.micro)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 64)
+        .onChange(of: isRecordingLocked) { _, locked in
+            guard locked else { return }
+            Task {
+                let started = await recorder.startRecording()
+                if !started {
+                    onStop(0)
                 }
             }
+        }
+    }
 
-        elapsedTimeView
-            .frame(maxHeight: .infinity, alignment: .center)
-
+    private var stopButton: some View {
         Button {
-            recorder.stopRecording()
+            Task {
+                let duration = await recorder.stopRecording()
+                onStop(duration)
+            }
         } label: {
             Image(systemName: "square.fill")
                 .font(.subheadline)
                 .foregroundStyle(Theme.colors.red)
+                .frame(width: 36, height: 36)
+                .background(Theme.colors.red.opacity(0.35), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Stop recording")
         .accessibilityIdentifier("stopRecordingButton")
-        .frame(width: 36, height: 36)
-        .background(Theme.colors.red.opacity(0.35), in: Circle())
-        .padding(.leading, Theme.spacing.md)
-        .padding(.vertical, Theme.spacing.md + 2)
-        .padding(.trailing, Theme.spacing.md + 2)
     }
 
     @ViewBuilder
@@ -59,7 +74,7 @@ struct ChatFooterVoiceView: View {
             .font(.system(.subheadline, design: .rounded, weight: .medium))
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(elapsedSeconds)))
-            .animation(.snappy(duration: 0.235), value: elapsedSeconds)
+            .animation(.smooth(duration: 0.235), value: elapsedSeconds)
     }
 
     private func formattedTime(_ elapsedSeconds: Int) -> String {
