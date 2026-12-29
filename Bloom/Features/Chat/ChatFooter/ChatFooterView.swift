@@ -212,10 +212,12 @@ struct ChatFooterView: View {
     }
 }
 
-#Preview {
-    ChatFooterView(scroll: ChatScrollModel())
-        .environment(MessagesStore())
-        .environment(KeyboardTracker())
-        .environment(BloomManager(backend: MockAPI()))
-        .padding(.vertical, KeyboardTracker.hiddenPadding)
-}
+#if DEBUG
+    #Preview {
+        ChatFooterView(scroll: ChatScrollModel())
+            .environment(MessagesStore())
+            .environment(KeyboardTracker())
+            .environment(BloomManager(backend: MockAPI()))
+            .padding(.vertical, KeyboardTracker.hiddenPadding)
+    }
+#endif
