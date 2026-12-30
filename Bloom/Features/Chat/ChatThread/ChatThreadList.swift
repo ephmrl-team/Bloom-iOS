@@ -14,6 +14,8 @@ struct ChatThreadList: UIViewControllerRepresentable {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let uploadProgress: [String: Double]
+    let peerIsRecording: Bool
     let scroll: ChatScrollModel
     let keyboard: KeyboardTracker
     /// Window frames of the same bubbles in the feed, so the thread's copies fly out of them.
@@ -161,6 +163,8 @@ struct ChatThreadList: UIViewControllerRepresentable {
             isLoadingOlder: false,
             lifted: contextMenu.liftedRenderID,
             unsentIDs: store.unsentMessageIDs,
+            uploadProgress: uploadProgress,
+            peerIsRecording: peerIsRecording,
             accent: accent,
             clearGlass: clearGlass,
             topInset: topInset,

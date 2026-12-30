@@ -12,6 +12,8 @@ struct ChatThreadOverlay: View {
     let accent: AppAccent
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let uploadProgress: [String: Double]
+    let peerIsRecording: Bool
     let scroll: ChatScrollModel
     let onVoicePlayerVisibility: (Bool) -> Void
     let onVoiceMiniPlayerReady: (ChatVoiceMiniPlayerView) -> Void
@@ -29,6 +31,8 @@ struct ChatThreadOverlay: View {
                     accent: accent,
                     topInset: topInset,
                     composerHeight: composerHeight,
+                    uploadProgress: uploadProgress,
+                    peerIsRecording: peerIsRecording,
                     scroll: scroll,
                     keyboard: keyboard,
                     sources: thread.sources,

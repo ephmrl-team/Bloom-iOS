@@ -10,6 +10,7 @@ import CoreGraphics
 struct ChatListSnapshot: Equatable {
     let chats: [ChatResponse]
     let typingChatIDs: Set<Int>
+    let recordingChatIDs: Set<Int>
     let currentUserID: String
     let activeChatID: Int?
     let pendingMessage: MessageItem?

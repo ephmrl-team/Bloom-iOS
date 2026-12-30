@@ -4,6 +4,7 @@ struct ChatPresenceText: View {
     let isOnline: Bool
     let isTyping: Bool
     let lastSeenAt: Date?
+    var isRecording: Bool = false
     var fontSize: CGFloat = 15
     var color: Color?
 
@@ -16,23 +17,30 @@ struct ChatPresenceText: View {
 
     /// "typing…" and "last seen" stay secondary; only an idle online peer gets the accent.
     private var isOnlineIdle: Bool {
-        isOnline && !isTyping
+        isOnline && !isTyping && !isRecording
     }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             let title = title(at: context.date)
 
-            ZStack(alignment: .leading) {
-                Text(title)
-                    .font(.system(size: fontSize, weight: .medium, design: .rounded))
-                    // The monochrome accent is the text color, so "Online" keeps full contrast
-                    // above the secondary instead of blending into it.
-                    .foregroundStyle(color ?? (isOnlineIdle ? accent.color : Theme.colors.secondaryText))
-                    .lineLimit(1)
-                    .id(title)
-                    .transition(swap)
+            HStack(spacing: Theme.spacing.xs) {
+                if isRecording {
+                    ChatPresenceWaveform(color: color ?? Theme.colors.secondaryText)
+                        .transition(.opacity)
+                }
+                ZStack(alignment: .leading) {
+                    Text(title)
+                        .font(.system(size: fontSize, weight: .medium, design: .rounded))
+                        // The monochrome accent is the text color, so "Online" keeps full contrast
+                        // above the secondary instead of blending into it.
+                        .foregroundStyle(color ?? (isOnlineIdle ? accent.color : Theme.colors.secondaryText))
+                        .lineLimit(1)
+                        .id(title)
+                        .transition(swap)
+                }
             }
+            .animation(.smooth(duration: 0.235), value: isRecording)
             .animation(.smooth(duration: 0.235), value: title)
         }
     }
@@ -50,6 +58,9 @@ struct ChatPresenceText: View {
     }
 
     private func title(at date: Date) -> String {
+        if isRecording {
+            return String(localized: "Recording voice")
+        }
         if isTyping {
             return String(localized: "typing…")
         }

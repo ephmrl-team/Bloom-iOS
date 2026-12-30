@@ -17,6 +17,7 @@ final class ChatPreviewHeaderView: UIView {
     private var chat: ChatResponse?
     private var accent: AppAccent = .blue
     private var isTyping = false
+    private var isRecording = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -37,10 +38,11 @@ final class ChatPreviewHeaderView: UIView {
         nil
     }
 
-    func configure(chat: ChatResponse, accent: AppAccent, isTyping: Bool) {
+    func configure(chat: ChatResponse, accent: AppAccent, isTyping: Bool, isRecording: Bool = false) {
         self.chat = chat
         self.accent = accent
         self.isTyping = isTyping
+        self.isRecording = isRecording
         let name = chat.recipient?.displayName ?? chat.recipient?.username ?? chat.title ?? "Chat"
         nameLabel.text = name
         let avatarID = chat.recipient?.id ?? String(chat.id)
@@ -57,9 +59,11 @@ final class ChatPreviewHeaderView: UIView {
 
     func updatePresence() {
         guard let chat else { return }
-        let typing = isTyping
+        let typing = isTyping && !isRecording
         let title: String
-        if typing {
+        if isRecording {
+            title = String(localized: "Recording voice")
+        } else if typing {
             title = String(localized: "typing…")
         } else if chat.online {
             title = String(localized: "Online")
@@ -73,7 +77,9 @@ final class ChatPreviewHeaderView: UIView {
             title = String(localized: "Last seen recently")
         }
         presenceLabel.text = title
-        presenceLabel.textColor = UIColor(chat.online && !typing ? accent.color : Theme.colors.secondaryText)
+        presenceLabel.textColor = UIColor(
+            chat.online && !typing && !isRecording ? accent.color : Theme.colors.secondaryText
+        )
     }
 
     override func layoutSubviews() {

@@ -2,14 +2,12 @@
 //  ChatView.swift
 //  Bloom
 //
-
 import BloomCore
 import SwiftUI
 
 struct ChatView: View {
     let chatId: Int
     let profileZoom: Namespace.ID
-
     @Environment(BloomManager.self) private var bloomManager
     @Environment(NetworkMonitor.self) private var networkMonitor
     @Environment(\.scenePhase) private var scenePhase
@@ -29,7 +27,6 @@ struct ChatView: View {
     @State private var threadVoiceMiniPlayer: ChatVoiceMiniPlayerView?
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
-
     private var store: MessagesStore? {
         lifecycle.store
     }
@@ -98,15 +95,15 @@ struct ChatView: View {
             }
             .bottomSafeAreaGradient()
             .topVariableBlur(
-                extraHeight: (mainVoicePlayerVisible || threadVoicePlayerVisible)
-                    ? ChatVoiceMiniPlayerView.height
-                    : 0
+                extraHeight: mainVoicePlayerVisible || threadVoicePlayerVisible ? ChatVoiceMiniPlayerView
+                    .totalHeight : 0
             )
             .overlay(alignment: .top) {
                 ChatVoiceMiniPlayerOverlay(
                     main: mainVoiceMiniPlayer, thread: threadVoiceMiniPlayer,
                     mainVisible: mainVoicePlayerVisible, threadVisible: threadVoicePlayerVisible
                 )
+                .padding(.top, ChatVoiceMiniPlayerView.topOffset)
             }
             .overlay {
                 if avatarFrame.width > 0 {
@@ -133,15 +130,14 @@ struct ChatView: View {
             .onChange(of: bloomManager.isTyping(chatID: store?.chatID ?? chatId)) { _, typing in
                 store?.setPeerTyping(typing)
             }
+            .onChange(of: bloomManager.isRecording(chatID: store?.chatID ?? chatId)) { _, recording in
+                store?.setPeerRecording(recording)
+            }
             .onChange(of: thread.parentID) { _, id in
                 threadDidChange(id)
             }
-            .onChange(of: scenePhase) { _, phase in
-                lifecycle.scenePhaseChanged(phase, manager: bloomManager)
-            }
-            .onChange(of: networkMonitor.isOnline) { _, online in
-                lifecycle.networkChanged(isOnline: online)
-            }
+            .onChange(of: scenePhase) { _, phase in lifecycle.scenePhaseChanged(phase, manager: bloomManager) }
+            .onChange(of: networkMonitor.isOnline) { _, online in lifecycle.networkChanged(isOnline: online) }
             .onChange(of: networkMonitor.networkChangeCount) { _, _ in
                 lifecycle.networkChanged(isOnline: networkMonitor.isOnline)
             }
@@ -200,6 +196,8 @@ extension ChatView {
                     accent: accent,
                     topInset: topInset,
                     composerHeight: composerHeight,
+                    uploadProgress: bloomManager.mediaUploadProgress,
+                    peerIsRecording: store.peerIsRecording,
                     scroll: scroll,
                     onVoicePlayerVisibility: { visible in
                         withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
@@ -216,6 +214,12 @@ extension ChatView {
             .ignoresSafeArea(.container, edges: .bottom)
     }
 
+    private func setMainVoiceVisible(_ visible: Bool) {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
+            mainVoicePlayerVisible = visible
+        }
+    }
+
     @ViewBuilder
     private func feed(_ store: MessagesStore) -> some View {
         if !store.hasMessages, store.isLoading {
@@ -228,12 +232,10 @@ extension ChatView {
                 clearGlass: clearGlass,
                 topInset: topInset,
                 composerHeight: composerHeight,
+                uploadProgress: bloomManager.mediaUploadProgress,
+                peerIsRecording: store.peerIsRecording,
                 scroll: scroll,
-                onVoicePlayerVisibility: { visible in
-                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
-                        mainVoicePlayerVisible = visible
-                    }
-                },
+                onVoicePlayerVisibility: setMainVoiceVisible,
                 onVoiceMiniPlayerReady: { mainVoiceMiniPlayer = $0 }
             )
             .ignoresSafeArea()

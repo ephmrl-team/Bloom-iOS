@@ -47,6 +47,8 @@ extension ChatListCell {
         typingContainer.isHidden = true
         typingContainer.addSubview(typingLabel)
         typingContainer.addSubview(typingDots)
+        recordingWaveform.isHidden = true
+        typingContainer.addSubview(recordingWaveform)
     }
 
     private func configureIcons() {
@@ -142,31 +144,37 @@ extension ChatListCell {
     }
 
     private func layoutTyping(width: CGFloat, secondY: CGFloat) {
+        let accessoryWidth = model?.isRecording == true
+            ? ChatListLayout.recordingWaveformSize.width
+            : ChatListLayout.typingDotsSize.width
+        let textX = accessoryWidth + ChatListLayout.typingSpacing
+        let lineHeight = ChatListLayout.messageFont.lineHeight
         let typingWidth = ceil(
             typingLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 100)).width
         )
         typingContainer.frame = CGRect(
-            x: ChatListLayout.contentX,
-            y: secondY,
-            width: width,
-            height: ChatListLayout.messageFont.lineHeight
+            x: ChatListLayout.contentX, y: secondY, width: width, height: lineHeight
         )
         typingLabel.frame = CGRect(
-            x: 0,
-            y: 0,
-            width: typingWidth,
-            height: ChatListLayout.messageFont.lineHeight
+            x: textX, y: 0, width: min(typingWidth, max(0, width - textX)), height: lineHeight
         )
-        layoutTypingDots(typingWidth: typingWidth)
+        layoutTypingAccessories(lineHeight: lineHeight)
     }
 
-    private func layoutTypingDots(typingWidth: CGFloat) {
+    private func layoutTypingAccessories(lineHeight: CGFloat) {
         let dotsSize = ChatListLayout.typingDotsSize
         typingDots.frame = CGRect(
-            x: typingWidth + ChatListLayout.typingSpacing,
-            y: (ChatListLayout.messageFont.lineHeight - dotsSize.height) / 2,
+            x: 0,
+            y: (lineHeight - dotsSize.height) / 2,
             width: dotsSize.width,
             height: dotsSize.height
+        )
+        let waveSize = ChatListLayout.recordingWaveformSize
+        recordingWaveform.frame = CGRect(
+            x: 0,
+            y: (lineHeight - waveSize.height) / 2,
+            width: waveSize.width,
+            height: waveSize.height
         )
     }
 }

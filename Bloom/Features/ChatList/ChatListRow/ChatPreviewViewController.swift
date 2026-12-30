@@ -15,6 +15,7 @@ final class ChatPreviewViewController: UIViewController {
     private let accent: AppAccent
     private let clearGlass: Bool
     private let fallbackTyping: Bool
+    private let fallbackRecording: Bool
     private var chat: ChatResponse
     private let listController = ChatMessageCollectionController()
     private let headerView = ChatPreviewHeaderView()
@@ -29,7 +30,8 @@ final class ChatPreviewViewController: UIViewController {
         accent: AppAccent,
         clearGlass: Bool,
         bloomManager: BloomManager?,
-        isTyping: Bool
+        isTyping: Bool,
+        isRecording: Bool = false
     ) {
         self.chat = chat
         chatID = chat.id
@@ -38,6 +40,7 @@ final class ChatPreviewViewController: UIViewController {
         self.clearGlass = clearGlass
         self.bloomManager = bloomManager
         fallbackTyping = isTyping
+        fallbackRecording = isRecording
         super.init(nibName: nil, bundle: nil)
         preferredContentSize = CGSize(width: width, height: 480)
     }
@@ -106,7 +109,10 @@ final class ChatPreviewViewController: UIViewController {
             _ = store.loadFailed
             _ = store.unsentMessageIDs
             _ = store.peerIsTyping
+            _ = store.peerIsRecording
             _ = bloomManager?.typingChatIDs
+            _ = bloomManager?.recordingChatIDs
+            _ = bloomManager?.mediaUploadProgress
             _ = bloomManager?.conversations
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
@@ -131,7 +137,9 @@ final class ChatPreviewViewController: UIViewController {
             chat = latest
         }
         let typing = bloomManager?.typingChatIDs.contains(chatID) ?? (fallbackTyping || store.peerIsTyping)
-        headerView.configure(chat: chat, accent: accent, isTyping: typing)
+        let recording = bloomManager?.recordingChatIDs.contains(chatID)
+            ?? (fallbackRecording || store.peerIsRecording)
+        headerView.configure(chat: chat, accent: accent, isTyping: typing, isRecording: recording)
         updateStatus()
         updateList()
     }
@@ -145,6 +153,8 @@ final class ChatPreviewViewController: UIViewController {
             isLoadingOlder: false,
             lifted: nil,
             unsentIDs: store.unsentMessageIDs,
+            uploadProgress: bloomManager?.mediaUploadProgress ?? [:],
+            peerIsRecording: store.peerIsRecording,
             accent: accent,
             clearGlass: clearGlass,
             topInset: 0,

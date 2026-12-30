@@ -35,6 +35,7 @@ final class ChatBubbleView: UIView {
     var isExpanded = false
     var onTimePillTap: (() -> Void)?
     var onVoicePlay: (() -> Void)?
+    var onVoiceSeek: ((Double) -> Void)?
     var onOpenLink: ((URL) -> Void)?
     var onOpenMention: ((String, UUID) -> Void)?
     var renderID: UUID?
@@ -61,6 +62,7 @@ final class ChatBubbleView: UIView {
         addSubview(linkPreviewView)
         voiceView.isHidden = true
         voiceView.onPlay = { [weak self] in self?.onVoicePlay?() }
+        voiceView.onSeek = { [weak self] progress in self?.onVoiceSeek?(progress) }
         addSubview(voiceView)
         configureStatusView()
     }
@@ -169,7 +171,21 @@ final class ChatBubbleView: UIView {
         }
     }
 
-    func updateVoice(progress: Double, isPlaying: Bool, isLoading: Bool) {
-        voiceView.setState(progress: progress, isPlaying: isPlaying, isLoading: isLoading)
+    func updateVoice(
+        progress: Double,
+        isPlaying: Bool,
+        isLoading: Bool,
+        uploadProgress: Double? = nil
+    ) {
+        voiceView.setState(
+            progress: progress,
+            isPlaying: isPlaying,
+            isLoading: isLoading,
+            uploadProgress: uploadProgress
+        )
+    }
+
+    func updateVoiceUpload(progress: Double?) {
+        voiceView.setUploadProgress(progress)
     }
 }

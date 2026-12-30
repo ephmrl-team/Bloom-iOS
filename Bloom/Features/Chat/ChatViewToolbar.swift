@@ -105,7 +105,8 @@ struct ChatViewToolbarUser: View {
                 ChatPresenceText(
                     isOnline: chat?.online ?? false,
                     isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
-                    lastSeenAt: chat?.lastSeenAt
+                    lastSeenAt: chat?.lastSeenAt,
+                    isRecording: bloomManager.isRecording(chatID: chat?.id ?? 0)
                 )
             }
         }

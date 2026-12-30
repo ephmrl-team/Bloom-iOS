@@ -12,13 +12,9 @@ extension ChatMessageCell {
         onStatusTap = state.onStatusTap
         onOpenThread = state.onOpenThread
         onVoiceTap = state.onVoiceTap
+        onVoiceSeek = state.onVoiceSeek
         onReplySwipe = state.onReplySwipe
-        bubble.onVoicePlay = { [weak self] in
-            guard let self, let item = self.item,
-                  let attachment = ChatBubbleLayout.voiceAttachment(in: item)
-            else { return }
-            self.onVoiceTap?(attachment)
-        }
+        configureVoiceCallbacks()
         bubble.onTimePillTap = { [weak self] in
             guard let self, let renderID = self.renderID else { return }
             self.onStatusTap?(renderID)
@@ -27,6 +23,30 @@ extension ChatMessageCell {
         bubble.onOpenMention = state.onOpenMention
         bubble.loadPreviewImage = state.loadPreviewImage
         statusPill.onLayerChange = { [weak self] in self?.handleStatusLayerChange($0) }
+    }
+
+    func resetCallbacks() {
+        onLongPress = nil
+        onStatusTap = nil
+        onOpenThread = nil
+        onVoiceTap = nil
+        onVoiceSeek = nil
+        onReplySwipe = nil
+    }
+
+    private func configureVoiceCallbacks() {
+        bubble.onVoicePlay = { [weak self] in
+            guard let self, let item = self.item,
+                  let attachment = ChatBubbleLayout.voiceAttachment(in: item)
+            else { return }
+            self.onVoiceTap?(attachment)
+        }
+        bubble.onVoiceSeek = { [weak self] progress in
+            guard let self, let item = self.item,
+                  let attachment = ChatBubbleLayout.voiceAttachment(in: item)
+            else { return }
+            self.onVoiceSeek?(attachment, progress)
+        }
     }
 
     func configureReplyViews(metrics: ChatBubbleMetrics, item: MessageItem) {
@@ -42,8 +62,22 @@ extension ChatMessageCell {
         threadView.isHidden = !hasThread
     }
 
-    func updateVoice(progress: Double, isPlaying: Bool, isLoading: Bool) {
-        bubble.updateVoice(progress: progress, isPlaying: isPlaying, isLoading: isLoading)
+    func updateVoice(
+        progress: Double,
+        isPlaying: Bool,
+        isLoading: Bool,
+        uploadProgress: Double? = nil
+    ) {
+        bubble.updateVoice(
+            progress: progress,
+            isPlaying: isPlaying,
+            isLoading: isLoading,
+            uploadProgress: uploadProgress
+        )
+    }
+
+    func updateVoiceUpload(progress: Double?) {
+        bubble.updateVoiceUpload(progress: progress)
     }
 
     func layoutBubble(metrics: ChatBubbleMetrics, state: ChatCellState, isGroupStart: Bool) {

@@ -10,6 +10,7 @@ struct ProfileHeaderView: View {
     let user: User
     let chat: ChatResponse?
     let isTyping: Bool
+    var isRecording: Bool = false
     let isMe: Bool
     /// Owns the merge geometry; the fading copies below read it so this view never re-renders on scroll.
     let scrollState: ProfileScrollState
@@ -34,6 +35,7 @@ struct ProfileHeaderView: View {
                         user: user,
                         chat: chat,
                         isTyping: isTyping,
+                        isRecording: isRecording,
                         isMe: isMe,
                         scrollState: scrollState
                     )
@@ -79,6 +81,7 @@ private struct HeaderSubtitle: View {
     let user: User
     let chat: ChatResponse?
     let isTyping: Bool
+    var isRecording: Bool = false
     let isMe: Bool
     let scrollState: ProfileScrollState
 
@@ -97,6 +100,7 @@ private struct HeaderSubtitle: View {
                     isOnline: chat?.online ?? false,
                     isTyping: isTyping,
                     lastSeenAt: chat?.lastSeenAt,
+                    isRecording: isRecording,
                     fontSize: 16,
                     color: Theme.colors.secondaryText
                 )

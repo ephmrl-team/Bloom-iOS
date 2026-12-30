@@ -44,8 +44,8 @@ struct RootView: View {
         .onAppear {
             #if DEBUG
                 let arguments = ProcessInfo.processInfo.arguments
-                if arguments.contains(where: { $0.hasPrefix("-OpenMock") }) {
-                    if arguments.contains("-OpenMockSettings"), bloomManager.currentUser == nil {
+                if AppMode.current == .mock || arguments.contains(where: { $0.hasPrefix("-OpenMock") }) {
+                    if bloomManager.currentUser == nil {
                         bloomManager.setupSession(user: MockData.me)
                     }
                     appState.authenticate()

@@ -18,9 +18,16 @@ final class ChatListCell: UITableViewCell {
     let typingContainer = UIView()
     let typingLabel = UILabel()
     let typingDots = ChatTypingDotsView(diameter: 6, spacing: 4)
+    let recordingWaveform = ChatRecordingWaveformView(
+        barCount: 4,
+        barWidth: 2,
+        spacing: 2,
+        maxBarHeight: 14,
+        color: UIColor(Theme.colors.secondaryText)
+    )
     let chatAccessoryView = ChatListAccessoryView()
     let pinIconView = UIImageView()
-    private var model: ChatListRowModel?
+    var model: ChatListRowModel?
     private var appliedAccent: AppAccent?
     private var appliedReduceMotion = false
 
@@ -46,6 +53,7 @@ final class ChatListCell: UITableViewCell {
         avatarView.reset()
         chatAccessoryView.reset()
         typingDots.stop()
+        recordingWaveform.stop()
         model = nil
         appliedAccent = nil
         appliedReduceMotion = false
@@ -61,7 +69,9 @@ final class ChatListCell: UITableViewCell {
         {
             return
         }
-        let typingChanged = self.model.map { $0.isTyping != model.isTyping } ?? false
+        let statusChanged = self.model.map {
+            $0.isTyping != model.isTyping || $0.isRecording != model.isRecording
+        } ?? false
         self.model = model
         appliedAccent = accent
         appliedReduceMotion = reduceMotion
@@ -70,7 +80,12 @@ final class ChatListCell: UITableViewCell {
         contentView.backgroundColor = .clear
         configureContent(model)
         configureAccessory(model: model, accent: accent, reduceMotion: reduceMotion)
-        applyTyping(model.isTyping, changed: typingChanged, reduceMotion: reduceMotion)
+        applyTyping(
+            typing: model.isTyping,
+            recording: model.isRecording,
+            changed: statusChanged,
+            reduceMotion: reduceMotion
+        )
         setNeedsLayout()
     }
 
@@ -90,9 +105,7 @@ final class ChatListCell: UITableViewCell {
 
     private func configureMessageLabel(_ model: ChatListRowModel) {
         guard let draft = model.draftText else {
-            lastMessageLabel.attributedText = nil
-            lastMessageLabel.text = model.lastMessage
-            lastMessageLabel.textColor = UIColor(Theme.colors.secondaryText)
+            configureLastMessage(model)
             return
         }
         let attributed = NSMutableAttributedString(
@@ -129,28 +142,38 @@ final class ChatListCell: UITableViewCell {
         layoutContent(width: contentView.bounds.width)
     }
 
-    private func applyTyping(_ isTyping: Bool, changed: Bool, reduceMotion: Bool) {
+    private func applyTyping(typing: Bool, recording: Bool, changed: Bool, reduceMotion: Bool) {
+        let visible = typing || recording
+        typingLabel.text = recording ? String(localized: "Recording voice") : String(localized: "typing")
+        typingDots.isHidden = recording
+        recordingWaveform.isHidden = !recording
         let animated = changed && !reduceMotion && window != nil
         if animated {
-            crossfadeTyping(isTyping)
+            crossfadeTyping(visible)
         } else {
-            setTypingVisibility(isTyping)
+            setTypingVisibility(visible)
         }
-        if isTyping {
-            typingDots.start()
-        } else {
+        if recording {
             typingDots.stop()
+            recordingWaveform.start()
+        } else {
+            recordingWaveform.stop()
+            if typing {
+                typingDots.start()
+            } else {
+                typingDots.stop()
+            }
         }
     }
 
-    private func setTypingVisibility(_ isTyping: Bool) {
-        lastMessageLabel.isHidden = isTyping
-        typingContainer.isHidden = !isTyping
+    private func setTypingVisibility(_ visible: Bool) {
+        lastMessageLabel.isHidden = visible
+        typingContainer.isHidden = !visible
         lastMessageLabel.alpha = 1
         typingContainer.alpha = 1
     }
 
-    private func crossfadeTyping(_ isTyping: Bool) {
+    private func crossfadeTyping(_ visible: Bool) {
         lastMessageLabel.isHidden = false
         typingContainer.isHidden = false
         UIView.animate(
@@ -158,11 +181,13 @@ final class ChatListCell: UITableViewCell {
             delay: 0,
             options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]
         ) {
-            self.lastMessageLabel.alpha = isTyping ? 0 : 1
-            self.typingContainer.alpha = isTyping ? 1 : 0
+            self.lastMessageLabel.alpha = visible ? 0 : 1
+            self.typingContainer.alpha = visible ? 1 : 0
         } completion: { _ in
-            guard self.model?.isTyping == isTyping else { return }
-            self.setTypingVisibility(isTyping)
+            guard let model = self.model,
+                  (model.isTyping || model.isRecording) == visible
+            else { return }
+            self.setTypingVisibility(visible)
         }
     }
 }

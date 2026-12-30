@@ -10,6 +10,7 @@ final class ChatVoiceLoadingRingView: UIView {
     private let trackLayer = CAShapeLayer()
     private let arcLayer = CAShapeLayer()
     private var isSpinning = false
+    private var progress: Double?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -58,12 +59,43 @@ final class ChatVoiceLoadingRingView: UIView {
     }
 
     func setAnimating(_ animating: Bool) {
-        isHidden = !animating
-        guard animating else {
+        setLoading(animating, progress: nil)
+    }
+
+    func setLoading(_ loading: Bool, progress: Double?) {
+        self.progress = progress
+        if let progress {
+            isHidden = false
+            stopSpin()
+            applyProgress(progress)
+            return
+        }
+        isHidden = !loading
+        guard loading else {
             stopSpin()
             return
         }
+        applyProgress(0.35)
         startSpin()
+    }
+
+    private func applyProgress(_ value: Double) {
+        let target = max(0.05, min(1, value))
+        let current = arcLayer.presentation()?.strokeEnd ?? arcLayer.strokeEnd
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        arcLayer.strokeEnd = target
+        CATransaction.commit()
+        guard !UIAccessibility.isReduceMotionEnabled, current != target else {
+            arcLayer.removeAnimation(forKey: "progress")
+            return
+        }
+        let animation = CABasicAnimation(keyPath: "strokeEnd")
+        animation.fromValue = current
+        animation.toValue = target
+        animation.duration = 0.22
+        animation.timingFunction = CAMediaTimingFunction(name: .linear)
+        arcLayer.add(animation, forKey: "progress")
     }
 
     override func didMoveToWindow() {

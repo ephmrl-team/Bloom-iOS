@@ -26,6 +26,8 @@ struct ChatFeedUpdate {
     var hiddenMessages: Set<Int> = []
     var returnSources: [Int: CGRect] = [:]
     var unsentIDs: Set<Int> = []
+    var uploadProgress: [String: Double] = [:]
+    var peerIsRecording = false
     let accent: AppAccent
     let clearGlass: Bool
     let topInset: CGFloat
@@ -40,6 +42,8 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
     let clearGlass: Bool
     let topInset: CGFloat
     let composerHeight: CGFloat
+    let uploadProgress: [String: Double]
+    let peerIsRecording: Bool
     let scroll: ChatScrollModel
     let onVoicePlayerVisibility: (Bool) -> Void
     let onVoiceMiniPlayerReady: (ChatVoiceMiniPlayerView) -> Void
@@ -196,6 +200,8 @@ struct ChatMessageCollectionView: UIViewControllerRepresentable {
             hiddenMessages: Set(thread.sources.keys),
             returnSources: thread.returnSources,
             unsentIDs: store.unsentMessageIDs,
+            uploadProgress: uploadProgress,
+            peerIsRecording: peerIsRecording,
             accent: accent,
             clearGlass: clearGlass,
             topInset: topInset,

@@ -103,22 +103,21 @@ extension ChatListViewController {
     }
 
     private func makeRow(for chat: ChatResponse, snapshot: ChatListSnapshot) -> ChatListRowModel {
-        let name = displayName(for: chat)
         let pending = snapshot.activeChatID == chat.id ? snapshot.pendingMessage : nil
-        let lastText = pending?.content
-            ?? chat.lastMessage?.content
-            ?? String(localized: "No messages")
+        let last = lastMessagePreview(pending: pending, chat: chat)
         let draft = pending == nil ? snapshot.drafts[chat.id] : nil
         let receipt = receipt(for: chat, pending: pending, currentUserID: snapshot.currentUserID)
         return ChatListRowModel(
             chat: chat,
             chatID: chat.id,
-            name: name,
-            lastMessage: lastText,
+            name: displayName(for: chat),
+            lastMessage: last.text,
+            isVoiceMessage: last.isVoice,
             draftText: draft?.isEmpty == false ? draft : nil,
             time: formatTime(from: chat.lastMessage?.timestamp),
             isMuted: chat.isMuted,
             isTyping: snapshot.typingChatIDs.contains(chat.id),
+            isRecording: snapshot.recordingChatIDs.contains(chat.id),
             unreadCount: chat.unreadCount,
             receipt: receipt,
             isPinned: chat.isPinned,
@@ -128,6 +127,20 @@ extension ChatListViewController {
             avatarID: chat.recipient?.id ?? String(chat.id),
             avatarSeed: chat.recipient?.username ?? String(chat.id)
         )
+    }
+
+    private func lastMessagePreview(
+        pending: MessageItem?,
+        chat: ChatResponse
+    ) -> (text: String, isVoice: Bool) {
+        let attachments = pending?.attachments ?? chat.lastMessage?.message.attachments ?? []
+        if attachments.contains(where: { $0.kind == "voice" }) {
+            return (String(localized: "Voice message"), true)
+        }
+        let text = pending?.content
+            ?? chat.lastMessage?.content
+            ?? String(localized: "No messages")
+        return (text, false)
     }
 
     private func displayName(for chat: ChatResponse) -> String {

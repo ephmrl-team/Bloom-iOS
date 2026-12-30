@@ -38,6 +38,8 @@ final class ChatMessageCollectionController: UIViewController {
     var expandedStatus: Set<UUID> = []
     var accent: AppAccent = .blue
     var clearGlass = false
+    var uploadProgress: [String: Double] = [:]
+    var peerIsRecording = false
     private var statusTask: Task<Void, Never>?
     var sticky = ChatStickyDayState()
     let replySwipeIndicator = ChatReplyIndicatorView()
@@ -177,11 +179,13 @@ final class ChatMessageCollectionController: UIViewController {
         clearGlass = update.clearGlass
         let unsentChanged = update.unsentIDs != unsentIDs
         unsentIDs = update.unsentIDs
+        let recordingChanged = updateRecording(update.peerIsRecording)
+        updateUploadProgress(update.uploadProgress)
         apply(ApplyState(
             rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
-            force: accentChanged || clearGlassChanged || unsentChanged,
+            force: accentChanged || clearGlassChanged || unsentChanged || recordingChanged,
             rowChange: update.rowChange
         ))
         updateVoiceChrome(top: topInsetChanged, accent: accentChanged, glass: clearGlassChanged)

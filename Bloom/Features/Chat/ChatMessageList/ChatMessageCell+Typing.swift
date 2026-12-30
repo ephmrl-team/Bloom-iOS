@@ -20,6 +20,7 @@ extension ChatMessageCell {
         }
         layoutTypingBubble(metrics: metrics, state: state, isGroupStart: isGroupStart)
         typingBubble.isHidden = false
+        typingBubble.setMode(recording: state.isPeerRecording)
         typingBubble.start()
         bubble.isHidden = true
         quoteView.isHidden = true

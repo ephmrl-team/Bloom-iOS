@@ -30,23 +30,77 @@ extension ChatFooterView {
         isSendingRecording = true
         recorder.stopPlayback()
         let isOgg = url.pathExtension.lowercased() == "ogg"
-        let input = MediaUploadInput(
+        let durationMs = Int64((recorder.lastRecordedDuration * 1000).rounded())
+        let waveform = recorder.waveformData()
+        let placeholder = makeVoicePlaceholder(
+            isOgg: isOgg, durationMs: durationMs, waveform: waveform
+        )
+        guard let pendingID = store.beginAttachmentUpload(placeholder) else {
+            isSendingRecording = false
+            return
+        }
+        let input = makeVoiceInput(
+            url: url, isOgg: isOgg, durationMs: durationMs, waveform: waveform
+        )
+        Task { @MainActor in
+            await uploadVoice(input: input, placeholderID: placeholder.id, pendingID: pendingID)
+        }
+    }
+
+    private func uploadVoice(input: MediaUploadInput, placeholderID: String, pendingID: Int) async {
+        let attachment = await bloomManager.uploadMedia(input, progressID: placeholderID)
+        if let attachment {
+            await store.completeAttachmentUpload(pendingID: pendingID, attachment: attachment)
+            recorder.discardRecording()
+        } else {
+            store.removePendingAttachment(id: pendingID)
+        }
+        isSendingRecording = false
+    }
+
+    private func makeVoiceInput(
+        url: URL,
+        isOgg: Bool,
+        durationMs: Int64,
+        waveform: Data
+    ) -> MediaUploadInput {
+        MediaUploadInput(
             path: url.path,
             name: isOgg ? "voice.ogg" : "voice.caf",
             mimeType: isOgg ? "audio/ogg;codecs=opus" : "audio/x-caf",
             kind: "voice",
-            durationMs: Int64((recorder.lastRecordedDuration * 1000).rounded()),
-            waveform: recorder.waveformData()
+            durationMs: durationMs,
+            waveform: waveform
         )
+    }
+
+    private func makeVoicePlaceholder(
+        isOgg: Bool,
+        durationMs: Int64,
+        waveform: Data
+    ) -> MediaAttachment {
+        MediaAttachment(
+            id: "local-\(UUID().uuidString)",
+            kind: "voice",
+            name: isOgg ? "voice.ogg" : "voice.caf",
+            mimeType: isOgg ? "audio/ogg;codecs=opus" : "audio/x-caf",
+            size: 0,
+            durationMs: durationMs,
+            waveform: waveform,
+            fileUrl: "",
+            encryptedSize: 0,
+            chunkSize: 0
+        )
+    }
+
+    func updateRecordingStatus(_ recording: Bool) {
+        let chatID = store.chatID
         Task { @MainActor in
-            let attachment = await bloomManager.uploadMedia(input)
-            guard let attachment else {
-                isSendingRecording = false
-                return
+            if recording {
+                await bloomManager.startRecording(chatID: chatID)
+            } else {
+                await bloomManager.stopRecording(chatID: chatID)
             }
-            store.send(attachments: [attachment])
-            recorder.discardRecording()
-            isSendingRecording = false
         }
     }
 }

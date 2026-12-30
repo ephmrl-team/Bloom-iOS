@@ -15,7 +15,12 @@ final class ChatVoiceView: UIView {
     private let waveformView = ChatVoiceWaveformView()
     private let durationLabel = UILabel()
     private var metrics: ChatVoiceMetrics?
+    private var playbackProgress = 0.0
+    private var isPlayingState = false
+    private var isLoadingState = false
+    private var uploadProgress: Double?
     var onPlay: (() -> Void)?
+    var onSeek: ((Double) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -55,22 +60,55 @@ final class ChatVoiceView: UIView {
         iconView.tintColor = accent.uiContentColor
         loadingRing.setTint(accent.uiContentColor)
         waveformView.configure(waveform: attachment.waveform, isOutgoing: item.me, accent: accent)
+        waveformView.onSeek = { [weak self] progress in self?.onSeek?(progress) }
         iconView.setIcon("play", animated: false)
-        setState(progress: 0, isPlaying: false, isLoading: false)
+        setState(progress: 0, isPlaying: false, isLoading: false, uploadProgress: nil)
         setNeedsLayout()
     }
 
-    func setState(progress: Double, isPlaying: Bool, isLoading: Bool) {
-        waveformView.progress = progress
-        loadingRing.setAnimating(isLoading)
-        iconView.isHidden = isLoading
-        if isLoading {
-            playButton.accessibilityLabel = String(localized: "Loading voice message")
+    func setState(
+        progress: Double,
+        isPlaying: Bool,
+        isLoading: Bool,
+        uploadProgress: Double? = nil
+    ) {
+        playbackProgress = progress
+        isPlayingState = isPlaying
+        isLoadingState = isLoading
+        self.uploadProgress = uploadProgress
+        applyState()
+    }
+
+    func setUploadProgress(_ progress: Double?) {
+        guard uploadProgress != progress else { return }
+        uploadProgress = progress
+        applyState()
+    }
+
+    private func applyState() {
+        waveformView.isUserInteractionEnabled = uploadProgress == nil
+        waveformView.progress = playbackProgress
+        if let uploadProgress {
+            loadingRing.setLoading(true, progress: uploadProgress)
+            iconView.isHidden = true
+            playButton.isEnabled = false
+            let percent = Int64((max(0, min(1, uploadProgress)) * 100).rounded())
+            playButton.accessibilityLabel = String(
+                format: String(localized: "Uploading voice message %lld%%"),
+                percent
+            )
         } else {
-            iconView.setIcon(isPlaying ? "pause" : "play", animated: true)
-            playButton.accessibilityLabel = isPlaying
-                ? String(localized: "Pause voice message")
-                : String(localized: "Play voice message")
+            loadingRing.setLoading(isLoadingState, progress: nil)
+            iconView.isHidden = isLoadingState
+            playButton.isEnabled = true
+            if isLoadingState {
+                playButton.accessibilityLabel = String(localized: "Loading voice message")
+            } else {
+                iconView.setIcon(isPlayingState ? "pause" : "play", animated: true)
+                playButton.accessibilityLabel = isPlayingState
+                    ? String(localized: "Pause voice message")
+                    : String(localized: "Play voice message")
+            }
         }
     }
 

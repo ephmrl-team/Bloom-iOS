@@ -125,7 +125,8 @@ extension ChatListViewController: UITableViewDataSource, UITableViewDelegate {
             accent: snapshot?.accent ?? .blue,
             clearGlass: UserDefaults.standard.bool(forKey: ClearGlassSetting.storageKey),
             bloomManager: bloomManager,
-            isTyping: model.isTyping
+            isTyping: model.isTyping,
+            isRecording: model.isRecording
         )
         controller.preferredContentSize = CGSize(width: width, height: 480)
         controller.view.backgroundColor = UIColor(Theme.colors.background)

@@ -23,6 +23,7 @@ struct ChatMessageCellAppliedKey: Equatable {
     let isAfterDay: Bool
     let glassIncoming: Bool
     let isUnsent: Bool
+    let isPeerRecording: Bool
 }
 
 extension ChatMessageCell {
@@ -48,7 +49,8 @@ extension ChatMessageCell {
             isStatusExpanded: item.me ? state.isStatusExpanded : false,
             isAfterDay: state.isAfterDay,
             glassIncoming: state.glassIncoming,
-            isUnsent: item.me ? state.isUnsent : false
+            isUnsent: item.me ? state.isUnsent : false,
+            isPeerRecording: state.isPeerRecording
         )
     }
 }

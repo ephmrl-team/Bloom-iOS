@@ -19,12 +19,15 @@ extension ChatMessageCollectionController {
         voiceMiniPlayer.onPlayPause = { [weak self] in
             self?.toggleActiveVoice()
         }
-        voiceMiniPlayer.onSpeed = { [weak self] in
-            self?.voicePlayer.cycleSpeed()
-            self?.refreshVoiceMiniPlayer()
-        }
         voiceMiniPlayer.onClose = { [weak self] in
             self?.voicePlayer.stop()
+        }
+        voiceMiniPlayer.onSeek = { [weak self] progress in
+            self?.seekActiveVoice(progress: progress)
+        }
+        voiceMiniPlayer.onSelectSpeed = { [weak self] rate in
+            self?.voicePlayer.setSpeed(rate)
+            self?.refreshVoiceMiniPlayer()
         }
     }
 
@@ -33,6 +36,17 @@ extension ChatMessageCollectionController {
         voicePlayer.toggle(attachment: attachment) { attachment in
             await loader?(attachment)
         }
+    }
+
+    func seekVoice(_ attachment: MediaAttachment, _ progress: Double) {
+        let loader = loadVoiceURL
+        voicePlayer.seek(attachment: attachment, progress: progress) { attachment in
+            await loader?(attachment)
+        }
+    }
+
+    private func seekActiveVoice(progress: Double) {
+        voicePlayer.seek(to: progress)
     }
 
     func updateVoiceChrome(top: Bool, accent: Bool, glass: Bool) {
@@ -89,8 +103,33 @@ extension ChatMessageCollectionController {
         cell.updateVoice(
             progress: active ? voicePlayer.progress : 0,
             isPlaying: active && voicePlayer.isPlaying,
-            isLoading: active && voicePlayer.isLoading
+            isLoading: active && voicePlayer.isLoading,
+            uploadProgress: uploadProgress(for: attachment)
         )
+    }
+
+    func updateRecording(_ recording: Bool) -> Bool {
+        let changed = recording != peerIsRecording
+        peerIsRecording = recording
+        return changed
+    }
+
+    func updateUploadProgress(_ progress: [String: Double]) {
+        uploadProgress = progress
+        applyUploadProgressToVisibleCells()
+    }
+
+    func applyUploadProgressToVisibleCells() {
+        for case let cell as ChatMessageCell in collectionView.visibleCells {
+            guard let item = cell.item,
+                  let attachment = ChatBubbleLayout.voiceAttachment(in: item)
+            else { continue }
+            cell.updateVoiceUpload(progress: uploadProgress(for: attachment))
+        }
+    }
+
+    private func uploadProgress(for attachment: MediaAttachment) -> Double? {
+        uploadProgress[attachment.id] ?? (attachment.fileUrl.isEmpty ? 0 : nil)
     }
 
     private func voiceAttachment(inRow row: MessageRow) -> MediaAttachment? {
@@ -122,7 +161,8 @@ extension ChatMessageCollectionController {
             cell.updateVoice(
                 progress: active ? progress : 0,
                 isPlaying: active && isPlaying,
-                isLoading: active && isLoading
+                isLoading: active && isLoading,
+                uploadProgress: uploadProgress(for: attachment)
             )
         }
     }

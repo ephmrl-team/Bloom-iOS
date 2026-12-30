@@ -22,10 +22,12 @@ struct ChatCellState {
     let isAfterDay: Bool
     let glassIncoming: Bool
     let isUnsent: Bool
+    let isPeerRecording: Bool
     let onLongPress: (MessageItem, CGRect) -> Void
     let onStatusTap: (UUID) -> Void
     let onOpenThread: (Int) -> Void
     let onVoiceTap: (MediaAttachment) -> Void
+    let onVoiceSeek: (MediaAttachment, Double) -> Void
     let onReplySwipe: (ChatReplySwipeEvent) -> Void
     let onOpenLink: (URL) -> Void
     let onOpenMention: (String, UUID) -> Void
@@ -48,6 +50,7 @@ final class ChatMessageCell: UICollectionViewCell {
     var onStatusTap: ((UUID) -> Void)?
     var onOpenThread: ((Int) -> Void)?
     var onVoiceTap: ((MediaAttachment) -> Void)?
+    var onVoiceSeek: ((MediaAttachment, Double) -> Void)?
     var onReplySwipe: ((ChatReplySwipeEvent) -> Void)?
     var isSwiping = false
     var swipeTranslation: CGFloat = 0
@@ -59,7 +62,6 @@ final class ChatMessageCell: UICollectionViewCell {
     private var isEmojiMessage = false
     private var lastAppliedKey: ChatMessageCellAppliedKey?
     var showsStatus = false
-
     /// The untransformed bubble frame, so a reveal's +135 translation cannot move the pill.
     var bubbleFrame: CGRect = .zero
     var isTypingMorphing = false
@@ -135,11 +137,7 @@ final class ChatMessageCell: UICollectionViewCell {
         item = nil
         renderID = nil
         lastAppliedKey = nil
-        onLongPress = nil
-        onStatusTap = nil
-        onOpenThread = nil
-        onVoiceTap = nil
-        onReplySwipe = nil
+        resetCallbacks()
     }
 
     func configure(
@@ -206,24 +204,6 @@ final class ChatMessageCell: UICollectionViewCell {
         contentView.addSubview(host)
         statusHost = host
         return host
-    }
-
-    func setStatusOnTop(_ onTop: Bool) {
-        contentView.bringSubviewToFront(onTop ? (statusHost ?? bubble) : bubble)
-    }
-
-    func handleStatusLayerChange(_ onTop: Bool) {
-        guard !UIAccessibility.isReduceMotionEnabled, allowsBlur else { return }
-        setStatusOnTop(onTop)
-    }
-
-    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, expandedText: String) {
-        bubble.setStatus(phase, expandedText: expandedText)
-    }
-
-    func setStatusExpanded(_ expanded: Bool, animated: Bool) {
-        statusPill.setExpanded(expanded, animated: animated)
-        bubble.setStatusExpanded(expanded, animated: animated)
     }
 
     func setLifted(_ lifted: Bool) {

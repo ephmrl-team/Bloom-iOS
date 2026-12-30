@@ -21,6 +21,7 @@ enum ChatListLayout {
     static let muteSpacing: CGFloat = Theme.spacing.micro
     static let typingSpacing: CGFloat = Theme.spacing.micro
     static let typingDotsSize = CGSize(width: 26, height: 6)
+    static let recordingWaveformSize = CGSize(width: 14, height: 14)
     static let accessorySize = CGSize(width: 22, height: 22)
 
     static let nameFont = rounded(size: 17, weight: .semibold)

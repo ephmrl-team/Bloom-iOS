@@ -7,6 +7,24 @@ import BloomCore
 import UIKit
 
 extension ChatMessageCell {
+    func setStatusOnTop(_ onTop: Bool) {
+        contentView.bringSubviewToFront(onTop ? (statusHost ?? bubble) : bubble)
+    }
+
+    func handleStatusLayerChange(_ onTop: Bool) {
+        guard !UIAccessibility.isReduceMotionEnabled, allowsBlur else { return }
+        setStatusOnTop(onTop)
+    }
+
+    func setEmojiStatus(_ phase: ChatStatusPillModel.Phase?, expandedText: String) {
+        bubble.setStatus(phase, expandedText: expandedText)
+    }
+
+    func setStatusExpanded(_ expanded: Bool, animated: Bool) {
+        statusPill.setExpanded(expanded, animated: animated)
+        bubble.setStatusExpanded(expanded, animated: animated)
+    }
+
     func resetStatus() {
         statusPill.reset()
         bubble.onTimePillTap = nil

@@ -41,7 +41,7 @@ struct ChatFooterView: View {
     }
 
     private var hasPendingRecording: Bool {
-        !isRecordingLocked && !recorder.isRecording && recorder.recordingURL != nil
+        !isRecordingLocked && !recorder.isRecording && !isSendingRecording && recorder.recordingURL != nil
     }
 
     private var inputShape: RoundedRectangle {
@@ -119,6 +119,9 @@ struct ChatFooterView: View {
             store.updateLinkPreview(text)
         }
         .onChange(of: focused) { updateTyping() }
+        .onChange(of: recorder.isRecording) { _, recording in
+            updateRecordingStatus(recording)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 draftSaver?.flush(text)
@@ -135,6 +138,9 @@ struct ChatFooterView: View {
         .onDisappear {
             focused = false
             stopTyping()
+            if recorder.isRecording {
+                updateRecordingStatus(false)
+            }
             recorder.stopPlayback()
             draftSaver?.flush(text)
         }

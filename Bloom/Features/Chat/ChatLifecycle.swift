@@ -43,6 +43,7 @@ final class ChatLifecycle {
         self.store = store
         manager.activateMessagesStore(store)
         store.setPeerTyping(manager.isTyping(chatID: store.chatID))
+        store.setPeerRecording(manager.isRecording(chatID: store.chatID))
         state = .loading
         run { [weak self] in
             if store.chatID > 0 {
@@ -57,6 +58,7 @@ final class ChatLifecycle {
     private func resume(_ store: MessagesStore, manager: BloomManager) {
         manager.activateMessagesStore(store)
         store.setPeerTyping(manager.isTyping(chatID: store.chatID))
+        store.setPeerRecording(manager.isRecording(chatID: store.chatID))
         state = .active
         run {
             if store.chatID > 0 {
@@ -75,6 +77,7 @@ final class ChatLifecycle {
         operation?.cancel()
         operation = nil
         store?.setPeerTyping(false)
+        store?.setPeerRecording(false)
         if let store {
             manager.deactivateMessagesStore(store)
         }

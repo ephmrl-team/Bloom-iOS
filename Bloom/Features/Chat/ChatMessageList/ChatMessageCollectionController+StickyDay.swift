@@ -92,7 +92,7 @@ extension ChatMessageCollectionController {
 
 private extension ChatMessageCollectionController {
     var voiceMiniPlayerOffset: CGFloat {
-        isVoiceMiniPlayerVisible ? ChatVoiceMiniPlayerView.height : 0
+        isVoiceMiniPlayerVisible ? ChatVoiceMiniPlayerView.totalHeight : 0
     }
 
     func isDayCellAtOrAboveSticky(_ cell: ChatDayCell) -> Bool {
@@ -131,7 +131,7 @@ private extension ChatMessageCollectionController {
         )
         guard stickyDay.frame != frame else { return }
         if animated {
-            UIView.animate(withDuration: 0.32, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+            ChatVoiceMotion.animate {
                 self.stickyDay.frame = frame
             }
         } else {

@@ -180,6 +180,7 @@ extension ProfileView {
                             user: user,
                             chat: chat,
                             isTyping: bloomManager.isTyping(chatID: chat?.id ?? 0),
+                            isRecording: bloomManager.isRecording(chatID: chat?.id ?? 0),
                             isMe: isMe,
                             scrollState: scrollState
                         )

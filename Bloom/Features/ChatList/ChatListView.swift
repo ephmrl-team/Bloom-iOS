@@ -47,6 +47,7 @@ struct ChatListView: View {
         return ChatListSnapshot(
             chats: visibleChats,
             typingChatIDs: bloomManager.typingChatIDs,
+            recordingChatIDs: bloomManager.recordingChatIDs,
             currentUserID: bloomManager.currentUser?.id ?? "",
             activeChatID: pending?.chatID,
             pendingMessage: pending?.message,
@@ -86,7 +87,8 @@ struct ChatListView: View {
                 // Probes: open a mock screen so it can be screenshotted on the device.
                 if ProcessInfo.processInfo.arguments.contains("-OpenMockChat") {
                     try? await Task.sleep(for: .milliseconds(800))
-                    router.push(.chat(id: 1000))
+                    let voiceProbe = ProcessInfo.processInfo.arguments.contains("-MockVoiceStatus")
+                    router.push(.chat(id: voiceProbe ? 1 : 1000))
                 }
                 if ProcessInfo.processInfo.arguments.contains("-OpenMockProfile") {
                     router.push(.profile(id: "user_1"))
