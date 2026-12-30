@@ -15,8 +15,9 @@ struct ChatFeedMetrics {
         let replyKey: Int?
     }
 
-    private var cache: [MessageRow.RowID: Row] = [:]
-    private var replyCounts: [Int: Int] = [:]
+    var cache: [MessageRow.RowID: Row] = [:]
+    var replyCounts: [Int: Int] = [:]
+    var rootRows: [Int: (row: MessageRow, afterDay: Bool)] = [:]
     private(set) var width: CGFloat = 0
     /// The thread list shows bare bubbles: no quote above, no reply count below.
     var showsReplyChrome = true
@@ -28,6 +29,7 @@ struct ChatFeedMetrics {
             cache.removeAll()
         }
         replyCounts = Self.replyCounts(in: rows)
+        rootRows = Self.rootRows(in: rows)
         var updated: [MessageRow.RowID: Row] = [:]
         updated.reserveCapacity(rows.count)
         var iterator = rows.makeIterator()
@@ -52,39 +54,21 @@ struct ChatFeedMetrics {
             rebuild(rows: rows, width: width)
             return
         }
+        let affected = affectedRootIDs(changed: changed, removed: removed)
         updateCounts(changed: changed, removed: removed)
+        if removed.isEmpty {
+            updateRootRows(changed: changed)
+        } else {
+            rootRows = Self.rootRows(in: rows)
+        }
+        let changedIDs = Set(changed.map(\.row.id))
         for update in changed {
             let row = update.row
             cache[row.id] = measured(row, afterDay: update.afterDay, width: width)
         }
-    }
-
-    private mutating func updateCounts(changed: [MessageRow.Update], removed: [MessageRow.RowID]) {
-        for id in removed {
-            guard let old = cache.removeValue(forKey: id) else { continue }
-            if let replyKey = old.replyKey {
-                decrement(replyKey)
-            }
-        }
-        for update in changed {
-            let newKey = Self.replyKey(of: update.row)
-            let oldKey = cache[update.row.id]?.replyKey
-            guard newKey != oldKey else { continue }
-            if let oldKey {
-                decrement(oldKey)
-            }
-            if let newKey {
-                replyCounts[newKey, default: 0] += 1
-            }
-        }
-    }
-
-    private mutating func decrement(_ key: Int) {
-        guard let count = replyCounts[key] else { return }
-        if count <= 1 {
-            replyCounts.removeValue(forKey: key)
-        } else {
-            replyCounts[key] = count - 1
+        for id in affected {
+            guard let entry = rootRows[id], !changedIDs.contains(entry.row.id) else { continue }
+            cache[entry.row.id] = measured(entry.row, afterDay: entry.afterDay, width: width)
         }
     }
 
@@ -118,7 +102,7 @@ struct ChatFeedMetrics {
         return counts
     }
 
-    private static func replyKey(of row: MessageRow) -> Int? {
+    static func replyKey(of row: MessageRow) -> Int? {
         guard case let .message(item, _, _) = row, item.replyToID != nil else { return nil }
         return item.threadID
     }
@@ -136,7 +120,15 @@ struct ChatFeedMetrics {
     }
 
     private func cached(_ row: MessageRow, width: CGFloat) -> Row {
-        cache[row.id] ?? measureRow(for: row, width: width, afterDay: false, replyCount: 0)
+        if let cached = cache[row.id] {
+            return cached
+        }
+        var replyCount = 0
+        if case let .message(item, _, _) = row, showsReplyChrome {
+            let loaded = replyCounts[item.id] ?? 0
+            replyCount = item.threadRootID == nil ? max(loaded, item.threadReplyCount ?? 0) : loaded
+        }
+        return measureRow(for: row, width: width, afterDay: false, replyCount: replyCount)
     }
 
     private func measureRow(
