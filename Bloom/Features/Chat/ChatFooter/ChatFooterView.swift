@@ -21,7 +21,6 @@ struct ChatFooterView: View {
     @State var isHoldingVoiceButton: Bool = false
     @State var recorder = AudioRecorderManager()
     @State var typingTask: Task<Void, Never>?
-    @State var isSendingRecording = false
     @State private var draftSaver: DraftAutosaver?
 
     @FocusState var focused: Bool
@@ -42,7 +41,7 @@ struct ChatFooterView: View {
     }
 
     var hasPendingRecording: Bool {
-        !isRecordingLocked && !recorder.isRecording && !isSendingRecording && recorder.recordingURL != nil
+        !isRecordingLocked && !recorder.isRecording && recorder.recordingURL != nil
     }
 
     private var inputShape: RoundedRectangle {
@@ -81,7 +80,7 @@ struct ChatFooterView: View {
                         namespace: inputNS,
                         isDelete: hasPendingRecording,
                         action: {
-                            if hasPendingRecording, !isSendingRecording, !recorder.isEncoding {
+                            if hasPendingRecording, !recorder.isEncoding {
                                 deleteRecording()
                             }
                         }
@@ -187,7 +186,7 @@ struct ChatFooterView: View {
                     isRecordingLocked: $isRecordingLocked,
                     isHolding: $isHoldingVoiceButton,
                     hasPendingRecording: hasPendingRecording,
-                    isSending: isSendingRecording || recorder.isEncoding,
+                    isSending: recorder.isEncoding,
                     onSendRecording: sendRecording
                 )
                 .opacity(isExpanded ? 0 : 1)

@@ -23,11 +23,9 @@ extension ChatFooterView {
     }
 
     func sendRecording() {
-        guard !isSendingRecording,
-              !recorder.isEncoding,
+        guard !recorder.isEncoding,
               let url = recorder.recordingURL
         else { return }
-        isSendingRecording = true
         recorder.stopPlayback()
         let isOgg = url.pathExtension.lowercased() == "ogg"
         let durationMs = Int64((recorder.lastRecordedDuration * 1000).rounded())
@@ -35,27 +33,37 @@ extension ChatFooterView {
         let placeholder = makeVoicePlaceholder(
             isOgg: isOgg, durationMs: durationMs, waveform: waveform
         )
-        guard let pendingID = store.beginAttachmentUpload(placeholder) else {
-            isSendingRecording = false
-            return
-        }
+        guard let pendingID = store.beginAttachmentUpload(placeholder) else { return }
         let input = makeVoiceInput(
             url: url, isOgg: isOgg, durationMs: durationMs, waveform: waveform
         )
+        guard let cleanupURLs = recorder.takeRecordingForUpload() else {
+            store.removePendingAttachment(id: pendingID)
+            return
+        }
         Task { @MainActor in
-            await uploadVoice(input: input, placeholderID: placeholder.id, pendingID: pendingID)
+            await uploadVoice(
+                input: input,
+                placeholderID: placeholder.id,
+                pendingID: pendingID,
+                cleanupURLs: cleanupURLs
+            )
         }
     }
 
-    private func uploadVoice(input: MediaUploadInput, placeholderID: String, pendingID: Int) async {
+    private func uploadVoice(
+        input: MediaUploadInput,
+        placeholderID: String,
+        pendingID: Int,
+        cleanupURLs: [URL]
+    ) async {
         let attachment = await bloomManager.uploadMedia(input, progressID: placeholderID)
         if let attachment {
             await store.completeAttachmentUpload(pendingID: pendingID, attachment: attachment)
-            recorder.discardRecording()
         } else {
             store.removePendingAttachment(id: pendingID)
         }
-        isSendingRecording = false
+        await recorder.removeFiles(cleanupURLs)
     }
 
     private func makeVoiceInput(

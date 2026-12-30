@@ -24,7 +24,7 @@ extension ChatFooterView {
             } else if hasPendingRecording {
                 ChatFooterRecordingView(
                     recorder: recorder,
-                    isSending: isSendingRecording || recorder.isEncoding
+                    isSending: recorder.isEncoding
                 )
             }
         }

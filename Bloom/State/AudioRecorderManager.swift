@@ -140,6 +140,30 @@ final class AudioRecorderManager {
         }
     }
 
+    /// Hands the finished recording to an upload task without deleting its files.
+    /// The uploader owns cleanup so a new recording can start immediately.
+    func takeRecordingForUpload() -> [URL]? {
+        guard let url = recordingURL else { return nil }
+        let urls = [sourceURL, url].compactMap { $0 }
+        isRecording = false
+        recordingStartDate = nil
+        resetPendingState()
+        sourceURL = nil
+        recordingURL = nil
+        levelTask?.cancel()
+        levelTask = nil
+        trimTask?.cancel()
+        trimTask = nil
+        stopPlayback()
+        samples.removeAll()
+        recordedSamples.removeAll()
+        return urls
+    }
+
+    func removeFiles(_ urls: [URL]) async {
+        await encoder.remove(urls)
+    }
+
     func discardRecording() {
         isRecording = false
         recordingStartDate = nil
