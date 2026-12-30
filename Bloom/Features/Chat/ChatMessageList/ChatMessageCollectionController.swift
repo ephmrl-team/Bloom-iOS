@@ -187,7 +187,8 @@ final class ChatMessageCollectionController: UIViewController {
             rows: update.rows,
             appearing: update.appearing,
             seenID: update.seenID,
-            force: accentChanged || clearGlassChanged || unsentChanged || recordingChanged,
+            force: accentChanged || clearGlassChanged || unsentChanged,
+            refreshCells: recordingChanged,
             rowChange: update.rowChange
         ))
         updateVoiceChrome(top: topInsetChanged, accent: accentChanged, glass: clearGlassChanged)

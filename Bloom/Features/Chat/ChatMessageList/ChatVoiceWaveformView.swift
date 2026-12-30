@@ -65,7 +65,12 @@ final class ChatVoiceWaveformView: UIView {
         stopProgressAnimation()
     }
 
-    func configure(waveform: Data?, isOutgoing: Bool, accent: AppAccent) {
+    func configure(
+        waveform: Data?,
+        isOutgoing: Bool,
+        accent: AppAccent,
+        preserveProgress: Bool = false
+    ) {
         isScrubbing = false
         let newSamples = Self.normalized(waveform)
         let newColors = Self.colors(isOutgoing: isOutgoing, accent: accent)
@@ -77,6 +82,12 @@ final class ChatVoiceWaveformView: UIView {
         }
         baseColor = newColors.base
         playedColor = newColors.played
+        if preserveProgress {
+            if changed {
+                setNeedsDisplay()
+            }
+            return
+        }
         stopProgressAnimation()
         isConfiguring = true
         progress = 0

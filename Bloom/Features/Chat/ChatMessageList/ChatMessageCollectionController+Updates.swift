@@ -27,7 +27,7 @@ extension ChatMessageCollectionController {
     private func prepare(_ state: ApplyState) -> ChatFeedUpdate.RowChange? {
         let oldRevision = appliedRowRevision
         let rowsChanged = state.rowChange.revision != oldRevision
-        guard state.force || state.seenID != seenID || rowsChanged else { return nil }
+        guard state.force || state.refreshCells || state.seenID != seenID || rowsChanged else { return nil }
         appliedRowRevision = state.rowChange.revision
         let change = effectiveChange(state.rowChange, rowsChanged: rowsChanged, oldRevision: oldRevision)
         let newRows = state.rows.reversed()

@@ -19,6 +19,7 @@ final class ChatVoiceView: UIView {
     private var isPlayingState = false
     private var isLoadingState = false
     private var uploadProgress: Double?
+    private var configuredAttachmentID: String?
     var onPlay: (() -> Void)?
     var onSeek: ((Double) -> Void)?
 
@@ -59,10 +60,26 @@ final class ChatVoiceView: UIView {
         }
         iconView.tintColor = accent.uiContentColor
         loadingRing.setTint(accent.uiContentColor)
-        waveformView.configure(waveform: attachment.waveform, isOutgoing: item.me, accent: accent)
+        let sameAttachment = configuredAttachmentID == attachment.id
+        configuredAttachmentID = attachment.id
+        waveformView.configure(
+            waveform: attachment.waveform,
+            isOutgoing: item.me,
+            accent: accent,
+            preserveProgress: sameAttachment
+        )
         waveformView.onSeek = { [weak self] progress in self?.onSeek?(progress) }
-        iconView.setIcon("play", animated: false)
-        setState(progress: 0, isPlaying: false, isLoading: false, uploadProgress: nil)
+        if sameAttachment {
+            setState(
+                progress: playbackProgress,
+                isPlaying: isPlayingState,
+                isLoading: isLoadingState,
+                uploadProgress: uploadProgress
+            )
+        } else {
+            iconView.setIcon("play", animated: false)
+            setState(progress: 0, isPlaying: false, isLoading: false, uploadProgress: nil)
+        }
         setNeedsLayout()
     }
 
