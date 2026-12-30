@@ -20,11 +20,13 @@ extension ChatMessageCollectionController {
         let target = CGPoint(x: 0, y: -inset.top)
         if animated, let keyboard {
             // Same duration and curve as the keyboard, so the last message stays on its edge.
+            bottomScroll.cancel(runCompletion: true)
             setInset(inset)
             keyboard.animateWithKeyboard { [weak self] in
                 self?.collectionView.contentOffset = target
             }
         } else if collectionView.isTracking || collectionView.isDecelerating {
+            bottomScroll.cancel(runCompletion: true)
             setInset(inset)
             collectionView.contentOffset = target
         } else {
@@ -36,19 +38,14 @@ extension ChatMessageCollectionController {
         if shrinking {
             // A shrinking inset clamps the offset to the new bottom before the animation starts,
             // so the feed would jump. Move the content first and hand the room back afterwards.
-            UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
-                self.collectionView.contentOffset = target
-            } completion: { finished in
-                guard finished else { return }
-                self.setInset(inset)
+            bottomScroll.animate(to: target.y, duration: 0.28) { [weak self] in
+                self?.setInset(inset)
             }
         } else {
             // A growing composer changes the inset in one layout pass; move the last message with
-            // the same 0.2 s the composer's height animates over instead of jumping.
+            // the same curve the composer's height animates over instead of jumping.
             setInset(inset)
-            UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
-                self.collectionView.contentOffset = target
-            }
+            bottomScroll.animate(to: target.y, duration: 0.2)
         }
     }
 

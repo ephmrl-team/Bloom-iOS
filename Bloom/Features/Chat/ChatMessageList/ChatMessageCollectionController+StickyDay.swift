@@ -17,6 +17,7 @@ extension ChatMessageCollectionController {
         sticky.occludedDayID = nil
         view.addSubview(stickyDay)
         installReplySwipe()
+        bottomScroll.attach(collectionView)
     }
 
     /// Pins the day of the topmost visible message, like Telegram's floating date. It appears

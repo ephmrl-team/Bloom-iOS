@@ -76,27 +76,22 @@ extension ChatMessageCollectionController {
     ) {
         let wasAtBottom = !hasPositioned
             || collectionView.contentOffset.y <= -collectionView.contentInset.top + 4
+        let scrollsToBottom = insertsOwnPendingMessage(newRows, old: oldRows)
         if sameStructure(newRows, old: oldRows, change: change), !force {
-            let morphing = isTypingMorph(old: oldRows, new: newRows, change: change)
             applyInPlace(
                 newRows,
-                morphing: morphing,
+                morphing: isTypingMorph(old: oldRows, new: newRows, change: change),
                 wasAtBottom: wasAtBottom,
                 change: change
             )
         } else if oldRows.isEmpty || collectionView.bounds.width <= 0 {
-            reload(newRows, change: change)
+            reload(newRows, change: change, scrollsToBottom: scrollsToBottom)
         } else if let removed = typingRemovalIndex(old: oldRows, new: newRows, change: change) {
             beginTypingRemoval(newRows, at: removed, change: change)
-        } else if let inserted = insertionIndexes(
-            old: oldRows,
-            new: newRows,
-            wasAtBottom: wasAtBottom,
-            change: change
-        ) {
-            insert(newRows, at: inserted, change: change)
+        } else if let inserted = insertionIndexes(old: oldRows, new: newRows, change: change) {
+            insert(newRows, at: inserted, change: change, wasAtBottom: wasAtBottom)
         } else {
-            reload(newRows, change: change)
+            reload(newRows, change: change, scrollsToBottom: scrollsToBottom)
         }
     }
 

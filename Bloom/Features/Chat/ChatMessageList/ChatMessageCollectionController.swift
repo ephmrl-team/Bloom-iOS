@@ -9,7 +9,7 @@ import UIKit
 /// The chat feed: an inverted collection view, so index 0 is the newest message at the bottom and an
 /// older page appended to the data never moves `contentOffset`.
 final class ChatMessageCollectionController: UIViewController {
-    private let flowLayout = UICollectionViewFlowLayout()
+    let flowLayout = ChatFlowLayout()
     private(set) lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: flowLayout)
     let stickyDay = ChatDayPillView()
 
@@ -19,6 +19,7 @@ final class ChatMessageCollectionController: UIViewController {
     var rows: Rows = [MessageRow]().reversed()
     var feed = ChatFeedMetrics()
     let flight = ChatScrollFlight()
+    let bottomScroll = ChatScrollBottomAnimator()
     var seenID = 0
     var appliedRowRevision = Int.min
     var lastOwnID = 0
@@ -143,6 +144,7 @@ final class ChatMessageCollectionController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         flight.cancel()
+        bottomScroll.cancel(runCompletion: true)
         cancelTypingMorphOnDisappear()
         sticky.cancelHide()
         sticky.isVisible = false
@@ -209,7 +211,7 @@ final class ChatMessageCollectionController: UIViewController {
         isPinnedToBottom = true
         flight.cancel()
         collectionView.setContentOffset(collectionView.contentOffset, animated: false)
-        collectionView.setContentOffset(CGPoint(x: 0, y: -collectionView.contentInset.top), animated: true)
+        bottomScroll.animate(to: -collectionView.contentInset.top)
     }
 
     /// The read receipt expands in place; the state lives here so cell reuse cannot reset it.

@@ -10,11 +10,10 @@ import UIKit
 
 extension ChatMessageCollectionController {
     /// Older rows are appended at the far end, so the offset does not move and the scroll keeps its
-    /// inertia. New messages are inserted at index 0 only while the list sits at the bottom.
+    /// inertia. New messages can land at index 0 while scrolled up; the caller compensates the offset.
     func insertionIndexes(
         old: Rows,
         new: Rows,
-        wasAtBottom: Bool,
         change: ChatFeedUpdate.RowChange
     ) -> [IndexPath]? {
         guard new.count > old.count else { return nil }
@@ -25,8 +24,6 @@ extension ChatMessageCollectionController {
             insertedCount: insertedCount,
             change: change
         ) ?? scannedInsertionStart(old: old, new: new, insertedCount: insertedCount) else { return nil }
-        // Older pages land at the far end: the shift is offscreen and the offset never moves.
-        guard start == old.count || wasAtBottom else { return nil }
         return (start ..< (start + insertedCount)).map { IndexPath(item: $0, section: 0) }
     }
 
@@ -194,6 +191,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         cancelReplySwipe()
         flight.cancel()
+        bottomScroll.cancel(runCompletion: true)
         keyboard?.dismiss()
     }
 
