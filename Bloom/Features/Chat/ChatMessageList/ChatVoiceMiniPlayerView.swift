@@ -25,12 +25,12 @@ final class ChatVoiceMiniPlayerView: UIView {
     private let closeView = ChatBlurReplaceIconView(iconName: "x.mark", iconSize: 18)
     private var configuredKey = ""
     private var configuredGlass = ""
-    private var isShown = false
+    private(set) var isShown = false
     var blurOverlay: UIImageView?
     var blurLink: CADisplayLink?
     var blurStart: CFTimeInterval = 0
-    var sharpSnapshot: CIImage?
-    let ciContext = CIContext(options: [.cacheIntermediates: true])
+    var blurLevels: [UIImage] = []
+    var blurTask: Task<Void, Never>?
 
     var onPlayPause: (() -> Void)?
     var onSelectSpeed: ((Float) -> Void)?

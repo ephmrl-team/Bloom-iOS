@@ -23,9 +23,9 @@ extension ChatMessageCell {
         typingBubble.setMode(recording: state.isPeerRecording)
         typingBubble.start()
         bubble.isHidden = true
-        quoteView.isHidden = true
-        threadView.isHidden = true
-        blurView.isHidden = true
+        quoteView?.isHidden = true
+        threadView?.isHidden = true
+        blurView?.isHidden = true
         showsStatus = false
         // Prepared before the cell is in the hierarchy: an animator started in `willDisplay`
         // does not run yet and snaps straight to the final frame.
@@ -61,7 +61,7 @@ extension ChatMessageCell {
         configureReplyViews(metrics: metrics, item: item)
         allowsBlur = !metrics.emoji
         if !isAppearing {
-            blurView.isHidden = true
+            blurView?.isHidden = true
         }
         if previous.wasTyping {
             morphFromTyping(from: previous.frame)

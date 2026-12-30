@@ -40,11 +40,11 @@ final class ChatMessageCell: UICollectionViewCell {
 
     let bubble = ChatBubbleView()
     let typingBubble = ChatTypingBubbleView()
-    let quoteView = ChatQuoteView()
-    let threadView = ChatThreadBadgeView()
-    let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    var quoteView: ChatQuoteView?
+    var threadView: ChatThreadBadgeView?
+    var blurView: UIVisualEffectView?
     let statusPill = ChatStatusPillModel()
-    private(set) var statusHost: ChatStatusHostView?
+    var statusHost: ChatStatusHostView?
     var item: MessageItem?
     var onLongPress: ((MessageItem, CGRect) -> Void)?
     var onStatusTap: ((UUID) -> Void)?
@@ -78,18 +78,7 @@ final class ChatMessageCell: UICollectionViewCell {
         // otherwise its dots sit on top of an emoji-only message.
         typingBubble.isHidden = true
         contentView.addSubview(typingBubble)
-        quoteView.isHidden = true
-        contentView.addSubview(quoteView)
         contentView.addSubview(bubble)
-        threadView.isHidden = true
-        contentView.addSubview(threadView)
-        quoteView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleQuoteTap)))
-        threadView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleThreadTap)))
-        blurView.layer.cornerRadius = ChatBubbleLayout.cornerRadius
-        blurView.clipsToBounds = true
-        blurView.isUserInteractionEnabled = false
-        blurView.isHidden = true
-        contentView.addSubview(blurView)
 
         let press = UILongPressGestureRecognizer(target: self, action: #selector(handlePress(_:)))
         press.minimumPressDuration = 0.32
@@ -126,9 +115,9 @@ final class ChatMessageCell: UICollectionViewCell {
         contentView.alpha = 1
         cancelSwipe(animated: false)
         cancelTypingMorph()
-        blurView.isHidden = true
-        blurView.alpha = 1
-        blurView.transform = .identity
+        blurView?.isHidden = true
+        blurView?.alpha = 1
+        blurView?.transform = .identity
         isAppearing = false
         isEmojiMessage = false
         bubbleFrame = .zero
@@ -185,7 +174,7 @@ final class ChatMessageCell: UICollectionViewCell {
     }
 
     private func resetReplyViews() {
-        for view in [quoteView, threadView] {
+        for view in [quoteView, threadView].compactMap({ $0 }) {
             view.layer.removeAllAnimations()
             view.alpha = 1
             view.transform = .identity
@@ -195,24 +184,13 @@ final class ChatMessageCell: UICollectionViewCell {
         hasThread = false
     }
 
-    @discardableResult
-    func ensureStatusHost() -> ChatStatusHostView {
-        if let statusHost {
-            return statusHost
-        }
-        let host = ChatStatusHostView(model: statusPill)
-        contentView.addSubview(host)
-        statusHost = host
-        return host
-    }
-
     func setLifted(_ lifted: Bool) {
         if lifted {
             cancelSwipe(animated: false)
         }
         bubble.isHidden = lifted || item?.isTyping == true
-        quoteView.isHidden = lifted || !hasQuote
-        threadView.isHidden = lifted || !hasThread
+        quoteView?.isHidden = lifted || !hasQuote
+        threadView?.isHidden = lifted || !hasThread
         // `applyStatus` owns the animated hide; hiding again here would snap it shut.
         if lifted {
             statusPill.hide(animated: false)
@@ -221,7 +199,7 @@ final class ChatMessageCell: UICollectionViewCell {
             statusPill.show()
         }
         if lifted {
-            blurView.isHidden = true
+            blurView?.isHidden = true
         }
         if !lifted, !isAppearing, !isTypingMorphing {
             bubble.alpha = 1

@@ -19,8 +19,8 @@ final class ChatBubbleView: UIView {
     let textLabel = UILabel()
     let timeLabel = UILabel()
     let timePill = ChatTimePillView()
-    let linkPreviewView = ChatLinkPreviewView()
-    let voiceView = ChatVoiceView()
+    private(set) var linkPreviewView: ChatLinkPreviewView?
+    private(set) var voiceView: ChatVoiceView?
     let statusView = UIView()
     let firstCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
     let secondCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
@@ -58,17 +58,37 @@ final class ChatBubbleView: UIView {
 
         timeLabel.isUserInteractionEnabled = false
         addSubview(timeLabel)
-        linkPreviewView.isHidden = true
-        addSubview(linkPreviewView)
-        voiceView.isHidden = true
-        voiceView.onPlay = { [weak self] in self?.onVoicePlay?() }
-        voiceView.onSeek = { [weak self] progress in self?.onVoiceSeek?(progress) }
-        addSubview(voiceView)
         configureStatusView()
     }
 
     required init?(coder: NSCoder) {
         nil
+    }
+
+    @discardableResult
+    func ensureLinkPreviewView() -> ChatLinkPreviewView {
+        if let linkPreviewView {
+            return linkPreviewView
+        }
+        let view = ChatLinkPreviewView()
+        view.isHidden = true
+        insertSubview(view, belowSubview: statusView)
+        linkPreviewView = view
+        return view
+    }
+
+    @discardableResult
+    func ensureVoiceView() -> ChatVoiceView {
+        if let voiceView {
+            return voiceView
+        }
+        let view = ChatVoiceView()
+        view.isHidden = true
+        view.onPlay = { [weak self] in self?.onVoicePlay?() }
+        view.onSeek = { [weak self] progress in self?.onVoiceSeek?(progress) }
+        insertSubview(view, belowSubview: statusView)
+        voiceView = view
+        return view
     }
 
     func apply(item: MessageItem, metrics: ChatBubbleMetrics, accent: AppAccent, glass: GlassStyle) {
@@ -156,13 +176,13 @@ final class ChatBubbleView: UIView {
         glassBackground?.layer.cornerRadius = radius
         textLabel.frame = metrics.textFrame
         if metrics.voice != nil {
-            voiceView.frame = bounds
+            voiceView?.frame = bounds
             timeLabel.frame = metrics.timeFrame
             statusView.isHidden = true
         } else if metrics.emoji {
             layoutEmoji(metrics)
         } else if let preview = metrics.preview {
-            linkPreviewView.frame = preview.cardFrame
+            linkPreviewView?.frame = preview.cardFrame
             timeLabel.isHidden = true
             statusView.isHidden = true
         } else {
@@ -177,7 +197,7 @@ final class ChatBubbleView: UIView {
         isLoading: Bool,
         uploadProgress: Double? = nil
     ) {
-        voiceView.setState(
+        voiceView?.setState(
             progress: progress,
             isPlaying: isPlaying,
             isLoading: isLoading,
@@ -186,6 +206,6 @@ final class ChatBubbleView: UIView {
     }
 
     func updateVoiceUpload(progress: Double?) {
-        voiceView.setUploadProgress(progress)
+        voiceView?.setUploadProgress(progress)
     }
 }

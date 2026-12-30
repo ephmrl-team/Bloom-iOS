@@ -98,9 +98,9 @@ extension ChatMessageCell {
     private func applySwipeTranslation(_ translationX: CGFloat) {
         let transform = CGAffineTransform(translationX: translationX, y: 0)
         bubble.transform = transform
-        quoteView.transform = transform
-        threadView.transform = transform
-        blurView.transform = transform
+        quoteView?.transform = transform
+        threadView?.transform = transform
+        blurView?.transform = transform
         statusHost?.transform = transform
     }
 

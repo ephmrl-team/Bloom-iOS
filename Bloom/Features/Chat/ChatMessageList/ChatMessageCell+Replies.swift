@@ -52,14 +52,14 @@ extension ChatMessageCell {
     func configureReplyViews(metrics: ChatBubbleMetrics, item: MessageItem) {
         hasQuote = metrics.quoteSize != nil
         hasThread = metrics.threadText != nil
-        if let preview = item.replyPreview {
-            quoteView.apply(preview: preview, me: item.me)
+        if let preview = item.replyPreview, hasQuote {
+            ensureQuoteView().apply(preview: preview, me: item.me)
         }
-        if let text = metrics.threadText {
-            threadView.apply(text: text, me: item.me)
+        if let text = metrics.threadText, hasThread {
+            ensureThreadView().apply(text: text, me: item.me)
         }
-        quoteView.isHidden = !hasQuote
-        threadView.isHidden = !hasThread
+        quoteView?.isHidden = !hasQuote
+        threadView?.isHidden = !hasThread
     }
 
     func updateVoice(
@@ -97,14 +97,14 @@ extension ChatMessageCell {
         bubbleFrame = frame
         bubble.bounds = CGRect(origin: .zero, size: frame.size)
         bubble.center = CGPoint(x: frame.midX, y: frame.midY)
-        blurView.bounds = bubble.bounds
-        blurView.center = bubble.center
+        blurView?.bounds = bubble.bounds
+        blurView?.center = bubble.center
         if let quote {
-            place(quoteView, size: quote, top: top, state: state)
+            place(ensureQuoteView(), size: quote, top: top, state: state)
         }
         if let thread {
             let threadTop = bubbleTop + metrics.size.height + ChatBubbleLayout.threadGap
-            place(threadView, size: thread, top: threadTop, state: state)
+            place(ensureThreadView(), size: thread, top: threadTop, state: state)
         }
     }
 

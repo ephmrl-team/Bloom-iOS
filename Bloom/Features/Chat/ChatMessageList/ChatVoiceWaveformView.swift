@@ -10,20 +10,26 @@ import UIKit
 final class ChatVoiceWaveformView: UIView {
     private static let progressDuration: TimeInterval = 0.12
 
-    private let barWidth: CGFloat = 2
-    private let barSpacing: CGFloat = 2
-    private let minBarHeight: CGFloat = 3
-    private let maxBarHeight: CGFloat = 22
-    private var samples: [CGFloat] = []
-    private var baseColor = UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45)
-    private var playedColor = UIColor(Theme.colors.text)
+    let barWidth: CGFloat = 2
+    let barSpacing: CGFloat = 2
+    let minBarHeight: CGFloat = 3
+    let maxBarHeight: CGFloat = 22
+    var samples: [CGFloat] = []
+    var baseColor = UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45)
+    var playedColor = UIColor(Theme.colors.text)
     private var isConfiguring = false
-    private var displayedProgress: Double = 0
+    var displayedProgress: Double = 0
     private var animationFrom: Double = 0
     private var animationTarget: Double = 0
     private var animationStart: CFTimeInterval = 0
     private var displayLink: CADisplayLink?
     private var isScrubbing = false
+    var layoutVersion = 0
+    var cachedSize: CGSize = .zero
+    var cachedVersion = -1
+    var cachedCount = 0
+    var cachedStep: CGFloat = 0
+    var cachedPath: CGPath?
     var onSeek: ((Double) -> Void)?
 
     var progress: Double = 0 {
@@ -61,49 +67,37 @@ final class ChatVoiceWaveformView: UIView {
 
     func configure(waveform: Data?, isOutgoing: Bool, accent: AppAccent) {
         isScrubbing = false
-        samples = Self.normalized(waveform)
-        if isOutgoing {
-            let content = accent.uiContentColor
-            baseColor = content.withAlphaComponent(0.4)
-            playedColor = content
-        } else {
-            baseColor = UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45)
-            playedColor = UIColor(Theme.colors.text)
+        let newSamples = Self.normalized(waveform)
+        let newColors = Self.colors(isOutgoing: isOutgoing, accent: accent)
+        let changed = newSamples != samples || newColors.base != baseColor || newColors.played != playedColor
+            || displayedProgress != 0
+        if newSamples != samples {
+            samples = newSamples
+            layoutVersion += 1
         }
+        baseColor = newColors.base
+        playedColor = newColors.played
         stopProgressAnimation()
         isConfiguring = true
         progress = 0
         isConfiguring = false
         displayedProgress = 0
-        setNeedsDisplay()
+        if changed {
+            setNeedsDisplay()
+        }
+    }
+
+    private static func colors(isOutgoing: Bool, accent: AppAccent) -> (base: UIColor, played: UIColor) {
+        if isOutgoing {
+            let content = accent.uiContentColor
+            return (content.withAlphaComponent(0.4), content)
+        }
+        return (UIColor(Theme.colors.secondaryText).withAlphaComponent(0.45), UIColor(Theme.colors.text))
     }
 
     override func draw(_ rect: CGRect) {
-        let bounds = bounds
-        let count = max(1, Int((bounds.width + barSpacing) / (barWidth + barSpacing)))
-        let values = Self.resample(samples, to: count)
-        let step = count > 1 ? (bounds.width - barWidth) / CGFloat(count - 1) : 0
-        let centerY = bounds.midY
-        let base = baseColor.resolvedColor(with: traitCollection)
-        let played = playedColor.resolvedColor(with: traitCollection)
-        let position = displayedProgress * Double(count)
-        for (index, value) in values.enumerated() {
-            let height = max(minBarHeight, value * maxBarHeight)
-            let barRect = CGRect(
-                x: CGFloat(index) * step,
-                y: centerY - height / 2,
-                width: barWidth,
-                height: height
-            )
-            let path = UIBezierPath(roundedRect: barRect, cornerRadius: barWidth / 2)
-            base.setFill()
-            path.fill()
-            let fraction = min(max(position - Double(index), 0), 1)
-            if fraction > 0 {
-                played.setFill()
-                path.fill(with: .normal, alpha: CGFloat(fraction))
-            }
-        }
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        drawBars(in: context, path: barPath(for: bounds.size), size: bounds.size)
     }
 
     @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
@@ -199,7 +193,7 @@ final class ChatVoiceWaveformView: UIView {
         return data.map { CGFloat($0) / 255 }
     }
 
-    private static func resample(_ samples: [CGFloat], to count: Int) -> [CGFloat] {
+    static func resample(_ samples: [CGFloat], to count: Int) -> [CGFloat] {
         guard count > 0 else { return [] }
         guard !samples.isEmpty else {
             return Array(repeating: 0.35, count: count)

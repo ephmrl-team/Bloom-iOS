@@ -15,7 +15,8 @@ extension ChatBubbleView {
         accent: AppAccent
     ) {
         textLabel.attributedText = nil
-        linkPreviewView.isHidden = true
+        linkPreviewView?.isHidden = true
+        let voiceView = ensureVoiceView()
         voiceView.isHidden = false
         voiceView.configure(item: item, attachment: attachment, metrics: metrics, accent: accent)
         timePill.isHidden = true
@@ -29,8 +30,8 @@ extension ChatBubbleView {
         textLabel.attributedText = nil
         textLabel.font = ChatBubbleLayout.rounded(size: item.emojiSize, weight: .regular)
         textLabel.text = item.content
-        linkPreviewView.isHidden = true
-        voiceView.isHidden = true
+        linkPreviewView?.isHidden = true
+        voiceView?.isHidden = true
         timeLabel.isHidden = true
         timePill.isHidden = false
         timePill.setText(isExpanded ? expandedText : timeText, color: UIColor(Theme.colors.text))
@@ -48,8 +49,9 @@ extension ChatBubbleView {
         textLabel.attributedText = attributedText(item: item, color: color, reservesTime: false)
         timeLabel.isHidden = true
         timePill.isHidden = true
+        let linkPreviewView = ensureLinkPreviewView()
         linkPreviewView.isHidden = false
-        voiceView.isHidden = true
+        voiceView?.isHidden = true
         linkPreviewView.accent = accent
         linkPreviewView.onTap = { [weak self] url in self?.onOpenLink?(url) }
         linkPreviewView.configure(
@@ -63,8 +65,8 @@ extension ChatBubbleView {
 
     func applyText(item: MessageItem, color: UIColor, accent: AppAccent) {
         textLabel.attributedText = attributedText(item: item, color: color)
-        linkPreviewView.isHidden = true
-        voiceView.isHidden = true
+        linkPreviewView?.isHidden = true
+        voiceView?.isHidden = true
         timePill.isHidden = true
         timeLabel.isHidden = false
         timeLabel.textColor = color.withAlphaComponent(0.5)

@@ -39,6 +39,10 @@ enum ChatTextCache {
         _ = ChatTextParser.spans(for: content)
     }
 
+    static func prewarm(item: MessageItem, color: UIColor, reservesTime: Bool) {
+        _ = attributedText(item: item, color: color, reservesTime: reservesTime)
+    }
+
     private static func cacheKey(item: MessageItem, color: UIColor, reservesTime: Bool) -> NSString {
         let resolved = color.resolvedColor(with: UITraitCollection.current)
         var red: CGFloat = 0

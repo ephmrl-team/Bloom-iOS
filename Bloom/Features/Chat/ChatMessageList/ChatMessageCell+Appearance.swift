@@ -14,11 +14,12 @@ extension ChatMessageCell {
         bubble.layer.removeAllAnimations()
         bubble.alpha = 0
         bubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
-        blurView.isHidden = !allowsBlur
-        blurView.alpha = allowsBlur ? 1 : 0
-        blurView.transform = bubble.transform
-        quoteView.alpha = 0
-        threadView.alpha = 0
+        let blur = allowsBlur ? ensureBlurView() : blurView
+        blur?.isHidden = !allowsBlur
+        blur?.alpha = allowsBlur ? 1 : 0
+        blur?.transform = bubble.transform
+        quoteView?.alpha = 0
+        threadView?.alpha = 0
     }
 
     func animateAppearance(completion: @escaping @MainActor @Sendable () -> Void) {
@@ -73,13 +74,7 @@ extension ChatMessageCell {
     private func reveal() {
         // Same reveal as the SwiftUI list: opacity, a 135 pt rise and a fading blur. The content
         // view is flipped, so a positive y starts the bubble under the composer.
-        blurView.isHidden = !allowsBlur
-        blurView.alpha = allowsBlur ? 1 : 0
-        bubble.alpha = 0
-        bubble.transform = CGAffineTransform(translationX: 0, y: ChatBubbleLayout.appearanceRise)
-        blurView.transform = bubble.transform
-        quoteView.alpha = 0
-        threadView.alpha = 0
+        let blur = allowsBlur ? ensureBlurView() : blurView
         let animator = UIViewPropertyAnimator(
             duration: ChatBubbleLayout.appearanceDuration,
             timingParameters: UISpringTimingParameters(dampingRatio: 1)
@@ -87,15 +82,15 @@ extension ChatMessageCell {
         animator.addAnimations {
             self.bubble.alpha = 1
             self.bubble.transform = .identity
-            self.blurView.alpha = 0
-            self.blurView.transform = .identity
-            self.quoteView.alpha = 1
-            self.threadView.alpha = 1
+            blur?.alpha = 0
+            blur?.transform = .identity
+            self.quoteView?.alpha = 1
+            self.threadView?.alpha = 1
         }
         animator.addCompletion { _ in
             self.isAppearing = false
-            self.blurView.isHidden = true
-            self.blurView.alpha = 1
+            blur?.isHidden = true
+            blur?.alpha = 1
         }
         animator.startAnimation()
     }
