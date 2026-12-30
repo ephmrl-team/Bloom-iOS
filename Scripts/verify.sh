@@ -11,6 +11,8 @@ fail=0
 step() { printf '\n== %s ==\n' "$1"; }
 fail_step() { printf 'FAIL: %s\n' "$1"; fail=1; }
 
+mkdir -p build
+
 step "AGENTS.md length"
 lines=$(wc -l < AGENTS.md | tr -d ' ')
 if [ "$lines" -le 75 ]; then
@@ -20,39 +22,93 @@ else
     fail_step "AGENTS.md length"
 fi
 
-step "File size limits"
-./Scripts/check-file-size.sh || fail_step "check-file-size.sh"
+# Static checks and both builds are independent; run them concurrently and cap each
+# xcodebuild to half the cores so two builds do not fight over the CPU.
+ncpu=$(sysctl -n hw.ncpu 2>/dev/null || echo 4)
+jobs=$((ncpu / 2))
+[ "$jobs" -lt 2 ] && jobs=2
 
-step "Security audit"
-./Scripts/security-audit.sh || fail_step "security-audit.sh"
+run_bg() {
+    local name=$1
+    shift
+    "$@" > "build/verify-$name.log" 2>&1
+    echo $? > "build/verify-$name.status"
+}
 
-step "SwiftFormat"
+static_checks=()
+run_bg filesize ./Scripts/check-file-size.sh &
+static_checks+=("filesize:$!")
+
+run_bg security ./Scripts/security-audit.sh &
+static_checks+=("security:$!")
+
 if command -v swiftformat > /dev/null 2>&1; then
-    swiftformat --lint Bloom || fail_step "swiftformat --lint Bloom"
+    run_bg format swiftformat --lint Bloom --quiet --cache build/verify-swiftformat.cache &
+    static_checks+=("format:$!")
 else
-    echo "warning: swiftformat is not installed (brew install swiftformat), skipping"
+    echo "warning: swiftformat is not installed (brew install swiftformat), skipping" > build/verify-format.log
+    echo 0 > build/verify-format.status
 fi
 
-step "SwiftLint"
 if command -v swiftlint > /dev/null 2>&1; then
-    swiftlint lint --strict || fail_step "swiftlint lint --strict"
+    run_bg lint swiftlint lint --strict --quiet --cache-path build/verify-swiftlint-cache &
+    static_checks+=("lint:$!")
 else
-    echo "warning: swiftlint is not installed (brew install swiftlint), skipping"
+    echo "warning: swiftlint is not installed (brew install swiftlint), skipping" > build/verify-lint.log
+    echo 0 > build/verify-lint.status
 fi
 
-mkdir -p build
-# build <label> [extra xcodebuild settings...]
-build() {
+build_bg() {
     local label=$1
     shift
     local log="build/verify-$label.log"
     local derived="build/verify-derived-$label"
-    step "Build: $label"
-    if xcodebuild -project Bloom.xcodeproj -scheme Bloom \
+    xcodebuild -project Bloom.xcodeproj -scheme Bloom \
         -destination 'generic/platform=iOS' \
         -derivedDataPath "$derived" \
         -skipPackageUpdates \
-        -configuration Debug CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO "$@" build > "$log" 2>&1; then
+        -jobs "$jobs" \
+        -configuration Debug CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO "$@" build > "$log" 2>&1
+    echo $? > "build/verify-$label.status"
+}
+
+run_bg debug build_bg debug &
+run_bg strict build_bg strict SWIFT_STRICT_CONCURRENCY=complete &
+
+show_static() {
+    local name=$1 title=$2
+    step "$title"
+    cat "build/verify-$name.log"
+    local code
+    code=$(cat "build/verify-$name.status" 2>/dev/null || echo 1)
+    if [ "$code" -ne 0 ]; then
+        fail_step "$title"
+    fi
+}
+
+wait_for() {
+    local pids=("$@")
+    for pid in "${pids[@]}"; do
+        wait "$pid" 2>/dev/null || true
+    done
+}
+
+wait_for "${static_checks[@]#*:}" $(jobs -p)
+
+show_static filesize "File size limits"
+show_static security "Security audit"
+step "SwiftFormat"
+cat build/verify-format.log
+[ "$(cat build/verify-format.status 2>/dev/null || echo 1)" -eq 0 ] || fail_step "swiftformat --lint Bloom"
+step "SwiftLint"
+cat build/verify-lint.log
+[ "$(cat build/verify-lint.status 2>/dev/null || echo 1)" -eq 0 ] || fail_step "swiftlint lint --strict"
+
+show_build() {
+    local label=$1
+    step "Build: $label"
+    local log="build/verify-$label.log"
+    if [ "$(cat "build/verify-$label.status" 2>/dev/null || echo 1)" -eq 0 ]; then
         echo "BUILD SUCCEEDED ($label), log: $log"
         grep -E "warning:" "$log" | grep -v appintentsmetadataprocessor | sort -u | head -10
     else
@@ -62,8 +118,8 @@ build() {
     fi
 }
 
-build debug
-build strict SWIFT_STRICT_CONCURRENCY=complete
+show_build debug
+show_build strict
 
 printf '\n== Result ==\n'
 if [ "$fail" -eq 0 ]; then
