@@ -12,9 +12,10 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   `SettingsRoute` stack (`Features/Settings/SettingsRoute.swift`); keep its destinations there. Never add
   another cross-screen navigation mechanism.
 - Self-contained flows may own local presentation: `AuthFlow` has its own path, `AuthMnemonicRevealView`
-  presents the quiz sheet, `LegalConsentText` presents legal document sheets, and export/forward/legal views
-  wrap their content in their own `NavigationStack`. Do not use local sheet state for a new screen-level modal
-  that belongs in `Router`.
+  presents the quiz sheet, `LegalConsentText` presents legal document sheets, export/forward/legal views
+  wrap their content in their own `NavigationStack`, and `SettingsView` owns the full-screen QR cover with a
+  zoom transition (`SettingsQRCodeSheet`, `QRCodeTransition.id`). Do not use local sheet state for a new
+  screen-level modal that belongs in `Router`.
 - Selecting a chat while a sheet is open uses `selectChat(id:)`: it stashes a `pendingRoute` and dismisses the
   sheet, then `pushPendingRouteIfNeeded()` runs after the dismissal. Do not `push` and `dismiss` in parallel —
   the push is dropped by the system.
@@ -52,12 +53,14 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   `ChatMessageCollectionController.presentMenu(item:anchor:)`. It lifts the bubble, dims the backdrop and
   suspends the keyboard through `KeyboardTracker.suspendForContextMenu(viewportBottom:)`, then restores focus
   when the bubble returns.
-- Menu actions live in `ChatMenuActions` (`copy`, optional `reply`, optional `forward`, optional `delete`).
-  Delete is currently paused in `ChatMessageCollectionController.presentMenu`; reactions exist in
-  `ChatReactionBar`/`ChatMenuConfiguration` but are paused in `ChatMenuControls`/`ChatMenuLayoutEngine`.
+- Menu actions live in `ChatMenuActions` (`copy`, optional `reply`, optional `resend` for unsent messages,
+  optional `forward`, and delete: `delete` for unsent messages or `deleteForEveryone`/`deleteForMe` for sent
+  ones). Reactions exist in `ChatReactionBar`/`ChatMenuConfiguration` but are still paused in
+  `ChatMenuControls`/`ChatMenuLayoutEngine`.
 - Do not replace the bubble menu with native `.contextMenu` or hand `UIContextMenuInteraction` a custom
-  preview. The only native `.contextMenu` is on chat list rows (`ChatListRowView`) for Pin/Unpin and
-  Mute/Unmute.
+  preview. The only native context menu is on chat list rows, built with `UIContextMenuConfiguration` in
+  `ChatListViewController+Table.swift` (Pin/Unpin, Mute/Unmute, Delete chat; swipe actions cover pin/mute and
+  delete as well).
 - Menu icons follow one rule: primary (black in light, white in dark) for normal actions, red for destructive
   ones — `ChatMenuActionsView` uses `Theme.colors.text` and `Theme.colors.red` accordingly.
 
@@ -71,7 +74,7 @@ Read this before adding a screen, a route, a toolbar or a header/footer that flo
   native `scrollEdgeEffectStyle`.
 - In a bottom sheet with a toolbar, call `topVariableBlur(color:)` with the sheet's background color
   (export, forward and legal document sheets use `Theme.colors.secondaryBackground`), never the default screen
-  background.
+  background. The full-screen QR page uses black with `dimmingAlpha` (`Theme.qrCode.topBlurDimming`).
 - Bottom chrome (composer) belongs in `safeAreaInset(edge: .bottom)`; the scroll view keeps
   `.defaultScrollAnchor(.bottom)` and hides the keyboard on `.onScrollPhaseChange` through
   `KeyboardTracker.dismiss()`. `.scrollDismissesKeyboard` is not used on the chat: its modes drop the

@@ -1,53 +1,38 @@
-<div align="center">
+![Bloom iOS](docs/assets/banner.webp)
 
-  <img src="https://github.com/user-attachments/assets/e54561b6-0a13-4fbb-af9f-88e0ea252e42" alt="Bloom Logo" width="150"/>
-  <br/>
+Bloom is an iPhone messenger with end-to-end encryption. An account is a 12-word
+recovery phrase instead of a password, with Face ID for quick sign-in. Messages
+and keys are handled by `BloomRoot` through the sibling
+[`bloom-core`](https://github.com/ephmrl-team/bloom-core) package (`BloomCore`,
+which also carries the `BloomRoot` Go SDK binary target). This repository holds
+the app UI and iOS-specific code.
 
-  # Bloom
+## What's in the app
 
-  <p align="center">
-    <a href="https://developer.apple.com/ios/"><img src="https://img.shields.io/badge/iOS-26.0%2B-black?style=for-the-badge&logo=apple" alt="iOS 26+"/></a>
-    <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-5.0-orange?style=for-the-badge&logo=swift" alt="Swift 5"/></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green?style=for-the-badge" alt="License GPLv3"/></a>
-  </p>
-
-  <p align="center">
-    End-to-end encrypted iPhone messenger built with SwiftUI.
-  </p>
-</div>
-
----
-
-## What it is
-
-Bloom is an end-to-end encrypted messenger for iOS 26. The UI is SwiftUI with
-Liquid Glass. Platform-independent logic — API, BloomRoot client, models,
-`BloomManager`, `MessagesStore`, mocks, export, grouping, fingerprint, keychain
-and mnemonic helpers — lives in the sibling Swift package
-[`../bloom-core`](https://github.com/ephmrl-team/bloom-core) (`BloomCore`), which
-also carries the `BloomRoot` Go SDK binary target. An account is a 12-word
-recovery phrase instead of a password.
-
-The current app target is **iPhone-only**. It includes:
-
-- onboarding with a Face ID / recovery-phrase sign-in flow;
-- chats with search, pagination, optimistic sending and a custom glass message
-  menu (copy, reply, forward);
-- user search and pending-chat creation;
-- settings for profile (including camera/photo WebP avatars with cached
-  ThumbHash placeholders, a native photo picker and native avatar deletion),
-  appearance, encryption keys and fingerprint, recovery
-  phrase, cloud and local storage/cache, server status, notifications, language,
-  About/legal/contact, logout and account deletion;
+- Onboarding and sign-in with Face ID or a recovery phrase.
+- Chats with search, pagination, optimistic sending, replies and threads,
+  forwarding, export, and a custom glass message menu (copy, reply, resend,
+  forward, delete). The chat list supports pin, mute and delete through a
+  context menu and swipe actions.
+- Voice messages: record, trim and send Ogg Opus, waveform preview, in-bubble
+  playback, and a mini player with playback speed and auto-next.
+- User search and pending-chat creation.
+- Settings for profile (camera/photo WebP avatars with cached ThumbHash
+  placeholders, native photo picker and avatar deletion), the QR code page
+  (live camera background, personal QR code, scanner), appearance, encryption
+  keys and fingerprint, recovery phrase, cloud and local storage, server
+  status, notifications, language, About/legal/contact, logout and account
+  deletion.
 - English and Russian localization in `Bloom/Localizable.xcstrings`.
+
+The app target is **iPhone-only**.
 
 ## Requirements
 
 - Xcode 26 or newer
 - iOS 26 device for local runs and tests (the simulator is not used locally)
 - Sibling checkout of [`bloom-core`](https://github.com/ephmrl-team/bloom-core)
-  at `../bloom-core` — `BloomCore` is a local Swift package dependency; its
-  `BloomRoot` binary target is fetched from the public
+  at `../bloom-core`; its `BloomRoot` binary target is fetched from the public
   [`bloom-root`](https://github.com/ephmrl-team/bloom-root) release asset
 - For the scripts: `swiftformat`, `swiftlint`, `Pillow` and `ffmpeg` (see
   [`docs/device-workflow.md`](docs/device-workflow.md))
@@ -68,10 +53,10 @@ xcodebuild -project Bloom.xcodeproj -scheme Bloom \
   -destination 'generic/platform=iOS' -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-`BloomRoot.xcframework` is no longer placed in this repository. `BloomCore`
-resolves it from the pinned `bloom-root` release asset; the old local
-`BloomRoot.xcframework` directory is ignored if present. To build the SDK from
-source, see the `bloom-root` repository.
+`BloomRoot.xcframework` is not committed here: `BloomCore` resolves it from the
+pinned `bloom-root` release asset. The old local `BloomRoot.xcframework`
+directory is ignored if present. To build the SDK from source, see the
+`bloom-root` repository.
 
 ## Checks and tests
 
@@ -98,9 +83,10 @@ xcodebuild test -project Bloom.xcodeproj -scheme Bloom \
   -destination 'platform=iOS,id=<DEVICE ID>' -only-testing:BloomUITests
 ```
 
-`BloomTests/` keeps iOS/UI tests (AppState, Router, Chat lifecycle/feed/menu,
-KeyboardTracker, WelcomeCarousel, Smoke and UI formatting). Core logic tests
-(`BloomCoreTests`) live in `../bloom-core`.
+`BloomTests/` covers app state, routing, chat lifecycle/feed/menu/threads,
+keyboard tracking, voice encoding and playback polish, avatars, reply swipe,
+day occlusion, link previews, formatting, welcome carousel and smoke checks.
+Core logic tests (`BloomCoreTests`) live in `../bloom-core`.
 
 CI (`.github/workflows/ci.yml`) checks out `Bloom-iOS` and `bloom-core` as
 siblings inside `$GITHUB_WORKSPACE`, runs static checks, then builds Debug and
@@ -138,9 +124,12 @@ Bloom/
   App/          entry point, root view, auth flow, tabs
   Navigation/   Router, routes, app state
   Core/         Theme tokens
-  Components/   reusable views
+  Components/   reusable views (including the attachment picker)
+  Constants/    shared constants
   Extensions/   shared view and type helpers
-  Features/     Auth, ChatList, Chat, NewMessage, Profile, Settings, Saved, Debug
+  Features/     Auth, ChatList, Chat, NewMessage, Profile, Settings (incl. QRCode), Saved, Debug
+  Helpers/      small shared helpers
+  State/        audio capture, voice recording and Opus encoding
   Resources/    bundled animation resources
   Assets.xcassets
 BloomTests/             iOS/UI unit tests (Swift Testing)
@@ -166,14 +155,17 @@ docs/                   reference notes behind AGENTS.md
   which covers them when the scene is captured or inactive.
 - Logout keeps the local database key by design so the encrypted local database
   remains readable on the next launch.
+- `Bloom/Info.plist` declares usage descriptions for the camera (avatar photos
+  and QR scanning), microphone (voice messages), photo library (avatar) and
+  Face ID (sign-in and recovery phrase). ATS stays on with no exceptions.
 
 ## Current limitations
 
 - `BloomRoot` is distributed as a `bloom-root` release asset consumed by
   `BloomCore`; it is not committed to this repository.
-- Message and chat deletion and message reactions are currently paused; the
-  bubble menu exposes copy, reply and forward.
-- Voice-note recording code is parked and its button is disabled.
+- Message reactions are currently paused. The bubble menu exposes copy, reply,
+  resend (unsent messages), forward and delete (for me / for everyone); chat
+  deletion works from the chat header menu and the chat list.
 - Relative avatar paths are resolved through `AvatarCDNBaseURL` in
   `Bloom/Info.plist` (currently `https://avatars.thebloom.pw`); change it if the
   avatar CDN moves.

@@ -12,7 +12,9 @@ Read this before touching motion, transitions, the composer or anything that rea
   owns multiple independent values (as in `ChatFooterView`), keep each animation scoped to its value and avoid
   competing animations on the same property.
 - Respect Reduce Motion: read `@Environment(\.accessibilityReduceMotion)` and drop travel/blur, keep opacity.
-  `ChatMessageCell+Appearance`, `WelcomePageView` and `ChatContextMenuOverlay` are the reference implementations.
+  `WelcomePageView`, `ChatContextMenuOverlay` and `QRCodeMyCodeView`/`QRCodeScanOverlay` are the SwiftUI
+  reference implementations; UIKit code checks `UIAccessibility.isReduceMotionEnabled` (see
+  `ChatMessageCell+Swipe`).
 - Keep the animated value small and local: put a per-frame value (keyboard progress, audio level) in a tiny
   `@Observable` model that only the animating view reads, so the rest of the screen is not invalidated.
 - Do not start an animation inside `body`. Compute the target in the model, animate from the event handler.

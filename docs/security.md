@@ -15,8 +15,9 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
   sync so the user can sign in on another device. Never store the database key or any other secret there.
 - Writes use `SecItemUpdate` first and `SecItemAdd` only on `errSecItemNotFound`; failures throw
   `KeychainError.status(_:)` and are logged with the status only, never the value.
-- Service names: `pw.bloomapp.auth` for the local database key, `pw.bloomapp.icloud` for the synced recovery
-  key. Do not rename an existing service or account without a migration plan — it silently logs every user out.
+- Service names: `pw.bloomapp.auth` for local device-only items (the database key and fingerprint trust
+  records), `pw.bloomapp.icloud` for the synced recovery key. Do not rename an existing service or account
+  without a migration plan — it silently logs every user out.
 - The database key is deliberately kept on logout: deleting it while the encrypted database is still on disk
   leaves the next launch unable to open it. Logout clears SDK credentials through
   `BloomRootAPI.clearCredentials()` but deliberately keeps the iCloud recovery key.
@@ -42,7 +43,9 @@ Read this before touching the mnemonic, Keychain, logging, storage or anything t
 - Everything that comes back from `BloomRoot` (chats, users, messages as JSON) is untrusted: decode with
   strict models, bound sizes, and log decode failures instead of `catch {}`.
 - ATS stays on: no `NSAllowsArbitraryLoads`, no per-domain exceptions. No new permission, SDK, endpoint or
-  entitlement without maintainer approval.
+  entitlement without maintainer approval. Existing `Bloom/Info.plist` usage descriptions: camera (avatar
+  photos and QR scanning), microphone (voice messages), photo library (avatar) and Face ID (sign-in and
+  recovery phrase).
 - Recovery phrase reveal is gated by `PhraseUnlock` via `LAContext` and `.deviceOwnerAuthentication`
   (Face ID with device passcode fallback; returns true when the device has neither). The app itself is not
   Face ID-locked. Do not describe it as app-wide biometric protection, and do not add an "isUnlocked" flag as

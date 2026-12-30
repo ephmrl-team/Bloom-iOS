@@ -13,8 +13,8 @@ exists so the rules loaded in every session stay short.
   Debug, so `#if DEBUG` code executes on a normal run; Profile and Archive use Release.
 - Dependencies: local package `../bloom-core` (`BloomCore`; its `BloomRoot` binary target is fetched from the
   public `bloom-root` release asset, and it brings `Bip39` and `swift-collections`), plus
-  `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`, `Blobs` and `swift-collections` (`DequeModule` is linked
-  because `MessagesStore.data` exposes `Deque`).
+  `BlurUIKit`/`BlurSwiftUI`, `lottie-ios`, `Skullet-X`, `Blobs`, `libwebp-Xcode` and `swift-collections`
+  (`DequeModule` is linked because `MessagesStore.data` exposes `Deque`).
 - Platform-independent logic (API, BloomRoot client, models, `BloomManager`, `MessagesStore`, mocks, export,
   grouping, fingerprint, keychain and mnemonic helpers) lives in `../bloom-core` and is tested by `BloomCoreTests`.
   Bloom-iOS keeps only UI, UIKit and iOS-specific tests.
@@ -59,7 +59,8 @@ grep -rn "<symbolName>" "$SDK/System/Library/Frameworks/UIKit.framework/Headers"
 
 `.github/workflows/ci.yml` runs on `macos-26`:
 
-1. `static-checks` — `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`, `swiftlint lint --strict`.
+1. `static-checks` — AGENTS.md length, `./Scripts/check-file-size.sh`, `./Scripts/security-audit.sh`,
+   `swiftformat --lint Bloom`, `swiftlint lint --strict`.
 2. `build-and-test` — checks out `Bloom-iOS` and `bloom-core` as sibling folders in `$GITHUB_WORKSPACE`, runs
    the Debug build, strict-concurrency build, then `BloomTests` on a simulator. Core tests run in `bloom-core` CI.
    `../bloom-core` resolves as a local package because both repositories sit side by side.
@@ -132,15 +133,22 @@ radius, font or inset for one screen.
 - Modular structure: build Settings screens from `SettingsCard`, `SettingsCardDivider`, `SettingsRowView`,
   `SettingsRowLink`, `settingsCardRow()`/`settingsRowStyle()`, `StorageHeroCard` and `StorageProgressCard`.
   Extend or reuse these components instead of rewriting a screen from scratch.
-- Settings routes: main screen with the profile header, QR sheet and shared Edit button; Storage & cache hub
-  with Cloud storage and Local cache detail screens; Server status screen.
+- Settings routes: main screen with the profile header, QR full-screen cover and shared Edit button; Storage &
+  cache hub with Cloud storage and Local cache detail screens; Server status screen.
+- QR page: opened from the leading QR toolbar button in Settings as a full-screen cover with a zoom transition
+  (`QRCodeTransition.id`); tokens live in `Theme.qrCode`, camera and scanner code in
+  `Features/Settings/QRCode/`.
 
 ## UIKit and Objective-C policy
 
-Default to Swift and SwiftUI. Use UIKit (in Swift, via `UIViewRepresentable`) when SwiftUI cannot meet the
-budget or lacks the API — precedent: `Features/Chat/ChatFooter/KeyboardTrackerHost.swift`. Use Objective-C only for a measured
-CPU-bound hot loop, in `Bloom/Native/`, with class prefix `BLM`, ARC, `NS_ASSUME_NONNULL_BEGIN`, lightweight
-generics, no per-call allocation and `os_log` with `%{private}`.
+Prefer UIKit over SwiftUI where UIKit is the better fit: custom scroll/list layouts, cell reuse, precise
+gestures, text input and keyboard geometry, or anything that would otherwise need a `UIViewRepresentable`
+workaround. SwiftUI is still fine for ordinary screens such as Settings; mix the two instead of forcing one
+framework. Precedents: the chat list and message list are UIKit (`ChatListViewController`,
+`ChatMessageCollectionController`), and `Features/Chat/ChatFooter/KeyboardTrackerHost.swift` bridges the
+keyboard. Use Objective-C only for a measured CPU-bound hot loop, in `Bloom/Native/`, with class prefix
+`BLM`, ARC, `NS_ASSUME_NONNULL_BEGIN`, lightweight generics, no per-call allocation and `os_log` with
+`%{private}`.
 
 A replacement is accepted only with a before/after measurement on a physical device, a Release build, an
 improvement of ≥ 15 % on the target metric (or ≥ 1 ms per frame at p95), and a committed performance test.
@@ -151,8 +159,9 @@ diffing large message arrays, per-frame `CALayer` updates, keyboard-driven layou
 
 - `../bloom-core/Sources/BloomCore/Bloom/Helpers/KeychainHelper.swift` writes `kSecClassGenericPassword` items with
   `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, uses `SecItemUpdate` first, throws typed `KeychainError`
-  values and logs only statuses. Never add `kSecAttrSynchronizable` to local items; `ICloudKeychain` is the
-  only synchronizable store and holds only the recovery key.
+  values and logs only statuses. Local service `pw.bloomapp.auth` holds the database key and fingerprint
+  trust records. Never add `kSecAttrSynchronizable` to local items; `ICloudKeychain` is the only synchronizable
+  store and holds only the recovery key.
 - The recovery phrase reveal is gated by `PhraseUnlock` using `LAContext` and
   `.deviceOwnerAuthentication` (Face ID with device passcode fallback; it returns true when the device has
   neither). The app itself is not Face ID-locked. Do not add an "isUnlocked" flag as a substitute for
