@@ -4,12 +4,15 @@
 //
 
 import BloomCore
+import CoreImage
 import SwiftUI
 import UIKit
 
 /// Inset glass player under the toolbar: play/pause, waveform, speed and close controls.
 final class ChatVoiceMiniPlayerView: UIView {
-    static let height = Theme.composer.controlSize
+    static let height: CGFloat = 44
+    static let topOffset: CGFloat = Theme.spacing.xs
+    static let totalHeight: CGFloat = height + topOffset
 
     private let capsuleView = UIView()
     private let glassView = UIVisualEffectView(effect: ChatGlassEffect.regular)
@@ -17,16 +20,21 @@ final class ChatVoiceMiniPlayerView: UIView {
     private let iconView = ChatBlurReplaceIconView(iconName: "play", iconSize: 24)
     private let loadingRing = ChatVoiceLoadingRingView()
     private let waveformView = ChatVoiceWaveformView()
-    private let speedButton = UIButton(type: .system)
+    private let speedButton = ChatVoiceSpeedButton()
     private let closeButton = UIButton(type: .system)
     private let closeView = ChatBlurReplaceIconView(iconName: "x.mark", iconSize: 18)
     private var configuredKey = ""
     private var configuredGlass = ""
-    private var displayedSpeed = ""
     private var isShown = false
+    var blurOverlay: UIImageView?
+    var blurLink: CADisplayLink?
+    var blurStart: CFTimeInterval = 0
+    var sharpSnapshot: CIImage?
+    let ciContext = CIContext(options: [.cacheIntermediates: true])
 
     var onPlayPause: (() -> Void)?
-    var onSpeed: (() -> Void)?
+    var onSelectSpeed: ((Float) -> Void)?
+    var onSeek: ((Double) -> Void)?
     var onClose: (() -> Void)?
 
     override init(frame: CGRect) {
@@ -34,13 +42,21 @@ final class ChatVoiceMiniPlayerView: UIView {
         backgroundColor = .clear
         isOpaque = false
         clipsToBounds = false
+        isHidden = true
+        alpha = 0
         ChatBlurIconRenderer.preload(["play", "pause", "x.mark"])
         configureViews()
         configureControls()
+        waveformView.onSeek = { [weak self] progress in self?.onSeek?(progress) }
+        speedButton.onSelect = { [weak self] rate in self?.onSelectSpeed?(rate) }
     }
 
     required init?(coder: NSCoder) {
         nil
+    }
+
+    var capsuleFrame: CGRect {
+        ChatVoiceMiniPlayerMetrics(bounds: bounds).capsuleFrame
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -71,16 +87,13 @@ final class ChatVoiceMiniPlayerView: UIView {
                 ? String(localized: "Pause voice message")
                 : String(localized: "Play voice message")
         }
-        let speed = Self.speedText(rate)
-        guard speed != displayedSpeed else { return }
-        displayedSpeed = speed
-        speedButton.setTitle(speed, for: .normal)
-        speedButton.accessibilityValue = speed
+        speedButton.setRate(rate)
     }
 
     func setVisible(_ visible: Bool, animated: Bool) {
         guard visible != isShown else { return }
         isShown = visible
+        isUserInteractionEnabled = visible
         if visible {
             show(animated: animated)
         } else {
@@ -124,9 +137,6 @@ extension ChatVoiceMiniPlayerView {
         for view in [playButton, waveformView, speedButton, closeButton] {
             capsuleView.addSubview(view)
         }
-        speedButton.setTitleColor(content, for: .normal)
-        speedButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
-        speedButton.accessibilityLabel = String(localized: "Playback speed")
         playButton.accessibilityIdentifier = "voiceMiniPlayerPlayButton"
         speedButton.accessibilityIdentifier = "voiceMiniPlayerSpeedButton"
         closeButton.accessibilityIdentifier = "voiceMiniPlayerCloseButton"
@@ -135,65 +145,60 @@ extension ChatVoiceMiniPlayerView {
 
     private func configureControls() {
         playButton.addTarget(self, action: #selector(handlePlay), for: .touchUpInside)
-        speedButton.addTarget(self, action: #selector(handleSpeed), for: .touchUpInside)
         closeButton.addTarget(self, action: #selector(handleClose), for: .touchUpInside)
     }
 
     private func show(animated: Bool) {
+        let wasHidden = isHidden
+        cancelBlurAnimation()
         isHidden = false
-        guard animated else {
+        if !animated || UIAccessibility.isReduceMotionEnabled {
             alpha = 1
-            transform = .identity
             return
         }
-        alpha = 0
-        transform = CGAffineTransform(translationX: 0, y: -6)
+        if wasHidden {
+            alpha = 0
+        }
         UIView.animate(
-            withDuration: 0.235,
+            withDuration: ChatVoiceMotion.duration,
             delay: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction]
+            options: [.curveEaseInOut, .beginFromCurrentState, .allowUserInteraction]
         ) {
             self.alpha = 1
-            self.transform = .identity
         }
     }
 
     private func hide(animated: Bool) {
-        let finish = {
-            guard !self.isShown else { return }
-            self.isHidden = true
-            self.transform = .identity
-        }
         guard animated, !UIAccessibility.isReduceMotionEnabled else {
+            cancelBlurAnimation()
             alpha = 0
-            finish()
+            isHidden = true
             return
         }
-        UIView.animate(
-            withDuration: 0.2,
-            delay: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction]
-        ) {
-            self.alpha = 0
-            self.transform = CGAffineTransform(translationX: 0, y: -6)
-        } completion: { _ in
-            finish()
+        guard startBlurHide() else {
+            fadeOut()
+            return
         }
     }
 
-    @objc private func handleClose() {
-        onClose?()
+    private func fadeOut() {
+        UIView.animate(
+            withDuration: ChatVoiceMotion.duration,
+            delay: 0,
+            options: [.curveEaseInOut, .beginFromCurrentState, .allowUserInteraction]
+        ) {
+            self.alpha = 0
+        } completion: { _ in
+            guard !self.isShown else { return }
+            self.isHidden = true
+        }
     }
 
     @objc private func handlePlay() {
         onPlayPause?()
     }
 
-    @objc private func handleSpeed() {
-        onSpeed?()
-    }
-
-    private static func speedText(_ rate: Float) -> String {
-        String(format: "%gx", rate)
+    @objc private func handleClose() {
+        onClose?()
     }
 }

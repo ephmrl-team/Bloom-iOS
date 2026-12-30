@@ -10,23 +10,24 @@ import OSLog
 /// Plays one received voice message at a time; Ogg Opus is decoded through AVAudioFile.
 @MainActor
 final class ChatVoicePlayer {
-    private(set) var currentID: String?
-    private(set) var isPlaying = false
+    var currentID: String?
+    var isPlaying = false
     private(set) var isLoading = false
-    private(set) var progress: Double = 0
-    private(set) var playbackRate: Float = 1
+    var progress: Double = 0
+    var playbackRate: Float = 1
     var onUpdate: ((String?, Double, Bool, Bool) -> Void)?
     var onFinish: ((String) -> Void)?
-    private static let speeds: [Float] = [1, 1.5, 2]
-    private var engine: AVAudioEngine?
-    private var node: AVAudioPlayerNode?
-    private var timePitch: AVAudioUnitTimePitch?
-    private var file: AVAudioFile?
-    private var task: Task<Void, Never>?
-    private var loadTask: Task<Void, Never>?
-    private var token = 0
-    private var scheduleStart: AVAudioFramePosition = 0
-    private var resumeFrame: AVAudioFramePosition?
+    static let speeds: [Float] = [1, 1.5, 2]
+    var engine: AVAudioEngine?
+    var node: AVAudioPlayerNode?
+    var timePitch: AVAudioUnitTimePitch?
+    var file: AVAudioFile?
+    var task: Task<Void, Never>?
+    var loadTask: Task<Void, Never>?
+    var token = 0
+    var scheduleStart: AVAudioFramePosition = 0
+    var resumeFrame: AVAudioFramePosition?
+    var pendingProgress: Double?
     func toggle(
         attachment: MediaAttachment,
         resolveURL: @escaping @MainActor (MediaAttachment) async -> URL?
@@ -57,16 +58,16 @@ final class ChatVoicePlayer {
 
     func cycleSpeed() {
         let index = Self.speeds.firstIndex(of: playbackRate) ?? 0
-        playbackRate = Self.speeds[(index + 1) % Self.speeds.count]
-        timePitch?.rate = playbackRate
+        setSpeedIndex((index + 1) % Self.speeds.count)
     }
 
-    private func load(
+    func load(
         _ attachment: MediaAttachment,
         resolveURL: @escaping @MainActor (MediaAttachment) async -> URL?
     ) {
         if let cached = ChatVoiceCache.cachedURL(for: attachment) {
             if prepare(url: cached) {
+                applyPendingProgress()
                 startPlayback()
             } else {
                 currentID = nil
@@ -94,10 +95,11 @@ final class ChatVoicePlayer {
             notify()
             return
         }
+        applyPendingProgress()
         startPlayback()
     }
 
-    private func startPlayback() {
+    func startPlayback() {
         guard let file, let engine, let node else { return }
         do {
             timePitch?.rate = playbackRate
@@ -199,7 +201,7 @@ final class ChatVoicePlayer {
         progress = min(max(Double(frame) / Double(total), 0), 1)
     }
 
-    private func stopInternal() {
+    func stopInternal() {
         task?.cancel()
         task = nil
         loadTask?.cancel()
@@ -218,33 +220,7 @@ final class ChatVoicePlayer {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private func notify() {
+    func notify() {
         onUpdate?(currentID, progress, isPlaying, isLoading)
-    }
-}
-
-extension ChatVoicePlayer {
-    private func prepare(url: URL) -> Bool {
-        do {
-            let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
-            let engine = AVAudioEngine()
-            let node = AVAudioPlayerNode()
-            let pitch = AVAudioUnitTimePitch()
-            pitch.rate = playbackRate
-            engine.attach(node)
-            engine.attach(pitch)
-            engine.connect(node, to: pitch, format: file.processingFormat)
-            engine.connect(pitch, to: engine.mainMixerNode, format: file.processingFormat)
-            engine.prepare()
-            self.file = file
-            self.engine = engine
-            self.node = node
-            self.timePitch = pitch
-            resumeFrame = nil
-            return true
-        } catch {
-            Logger.bloom.error("voice bubble load failed: \(error, privacy: .public)")
-            return false
-        }
     }
 }

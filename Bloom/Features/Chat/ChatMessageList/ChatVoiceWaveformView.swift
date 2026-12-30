@@ -23,10 +23,12 @@ final class ChatVoiceWaveformView: UIView {
     private var animationTarget: Double = 0
     private var animationStart: CFTimeInterval = 0
     private var displayLink: CADisplayLink?
+    private var isScrubbing = false
+    var onSeek: ((Double) -> Void)?
 
     var progress: Double = 0 {
         didSet {
-            guard !isConfiguring, progress != oldValue else { return }
+            guard !isConfiguring, !isScrubbing, progress != oldValue else { return }
             animateProgress(to: progress)
         }
     }
@@ -39,6 +41,12 @@ final class ChatVoiceWaveformView: UIView {
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ChatVoiceWaveformView, _) in
             view.setNeedsDisplay()
         }
+        isUserInteractionEnabled = true
+        isMultipleTouchEnabled = false
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+        pan.maximumNumberOfTouches = 1
+        addGestureRecognizer(pan)
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))))
     }
 
     required init?(coder: NSCoder) {
@@ -52,6 +60,7 @@ final class ChatVoiceWaveformView: UIView {
     }
 
     func configure(waveform: Data?, isOutgoing: Bool, accent: AppAccent) {
+        isScrubbing = false
         samples = Self.normalized(waveform)
         if isOutgoing {
             let content = accent.uiContentColor
@@ -95,6 +104,58 @@ final class ChatVoiceWaveformView: UIView {
                 path.fill(with: .normal, alpha: CGFloat(fraction))
             }
         }
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            isScrubbing = true
+            stopProgressAnimation()
+            updateScrub(at: gesture.location(in: self))
+        case .changed:
+            updateScrub(at: gesture.location(in: self))
+        case .ended:
+            let value = scrubValue(at: gesture.location(in: self))
+            finishScrub(value, seek: true)
+        case .cancelled, .failed:
+            isScrubbing = false
+            setNeedsDisplay()
+        default:
+            break
+        }
+    }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        let value = scrubValue(at: gesture.location(in: self))
+        stopProgressAnimation()
+        isScrubbing = true
+        displayedProgress = value
+        finishScrub(value, seek: true)
+    }
+
+    private func updateScrub(at point: CGPoint) {
+        displayedProgress = scrubValue(at: point)
+        setNeedsDisplay()
+    }
+
+    private func finishScrub(_ value: Double, seek: Bool) {
+        isScrubbing = false
+        displayedProgress = value
+        setNeedsDisplay()
+        if seek {
+            onSeek?(value)
+        }
+    }
+
+    private func scrubValue(at point: CGPoint) -> Double {
+        guard bounds.width > 0 else { return 0 }
+        return min(max(Double(point.x / bounds.width), 0), 1)
+    }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: self)
+        return abs(velocity.x) > abs(velocity.y)
     }
 
     private func animateProgress(to target: Double) {
