@@ -17,6 +17,7 @@ extension AudioRecorderManager {
     }
 
     func stopPlayback() {
+        let hadPlayback = playbackEngine != nil || playbackNode != nil || isPlaying
         playbackTask?.cancel()
         playbackTask = nil
         playbackToken += 1
@@ -29,7 +30,9 @@ extension AudioRecorderManager {
         playbackFrame = nil
         isPlaying = false
         playbackProgress = 0
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if hadPlayback {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     private func startPlayback() {

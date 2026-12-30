@@ -15,9 +15,10 @@ struct ChatFooterView: View {
 
     let scroll: ChatScrollModel
 
-    @State private var text: String = ""
+    @State var text: String = ""
     @State var inputBarHeight: CGFloat = Self.controlSize
     @State var isRecordingLocked: Bool = false
+    @State var isHoldingVoiceButton: Bool = false
     @State var recorder = AudioRecorderManager()
     @State var typingTask: Task<Void, Never>?
     @State var isSendingRecording = false
@@ -32,7 +33,7 @@ struct ChatFooterView: View {
     @Environment(BloomManager.self) var bloomManager
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
 
-    private var isExpanded: Bool {
+    var isExpanded: Bool {
         inputBarHeight > Self.controlSize
     }
 
@@ -40,7 +41,7 @@ struct ChatFooterView: View {
         isRecordingLocked || (isExpanded && !hasText)
     }
 
-    private var hasPendingRecording: Bool {
+    var hasPendingRecording: Bool {
         !isRecordingLocked && !recorder.isRecording && !isSendingRecording && recorder.recordingURL != nil
     }
 
@@ -177,56 +178,23 @@ struct ChatFooterView: View {
     }
 
     private var inputBlock: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            field
-            if !isExpanded {
+        field
+            .padding(.trailing, isExpanded ? 0 : Theme.composer.actionSize)
+            .overlay(alignment: .bottomTrailing) {
                 ChatFooterSendView(
                     text: $text,
                     barHeight: $inputBarHeight,
                     isRecordingLocked: $isRecordingLocked,
+                    isHolding: $isHoldingVoiceButton,
                     hasPendingRecording: hasPendingRecording,
                     isSending: isSendingRecording || recorder.isEncoding,
                     onSendRecording: sendRecording
                 )
+                .opacity(isExpanded ? 0 : 1)
+                .allowsHitTesting(!isExpanded || isHoldingVoiceButton)
             }
-        }
-        .padding(.leading, hasPendingRecording ? Theme.spacing.xs : Theme.spacing.lg)
-        .padding(.trailing, Theme.spacing.xs)
-    }
-
-    private var field: some View {
-        ZStack(alignment: .leading) {
-            if isExpanded {
-                ChatFooterVoiceView(
-                    recorder: recorder,
-                    isRecordingLocked: isRecordingLocked,
-                    onStop: stopRecording
-                )
-            } else if hasPendingRecording {
-                ChatFooterRecordingView(
-                    recorder: recorder,
-                    isSending: isSendingRecording || recorder.isEncoding
-                )
-            } else {
-                ChatFooterTextView(focused: $focused, text: animatedText)
-                    .onTapGesture {
-                        focused = true
-                    }
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: Self.controlSize, alignment: .leading)
-    }
-
-    /// The field grows by a line at a time; animate the composer's height with it.
-    private var animatedText: Binding<String> {
-        Binding(
-            get: { text },
-            set: { value in
-                withAnimation(.smooth(duration: 0.2)) {
-                    text = value
-                }
-            }
-        )
+            .padding(.leading, hasPendingRecording ? Theme.spacing.xs : Theme.spacing.lg)
+            .padding(.trailing, Theme.spacing.xs)
     }
 }
 

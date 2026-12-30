@@ -10,6 +10,7 @@ import SwiftUI
 struct ChatFooterTextView: View {
     @FocusState.Binding var focused: Bool
     @Binding var text: String
+    let isHidden: Bool
 
     var body: some View {
         TextField(
@@ -17,7 +18,7 @@ struct ChatFooterTextView: View {
             text: $text,
             prompt: Text("Type a message...")
                 .font(.system(.headline, design: .rounded, weight: .regular))
-                .foregroundStyle(Theme.colors.secondaryText),
+                .foregroundStyle(isHidden ? Color.clear : Theme.colors.secondaryText),
             axis: .vertical
         )
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,9 +27,9 @@ struct ChatFooterTextView: View {
         .font(.system(.headline, design: .rounded, weight: .regular))
         .padding(.trailing, Theme.spacing.sm)
         .padding(.vertical, 10)
-        .foregroundStyle(Theme.colors.text)
+        .foregroundStyle(isHidden ? Color.clear : Theme.colors.text)
         .textFieldStyle(.plain)
-        .tint(Theme.colors.primary)
+        .tint(isHidden ? Color.clear : Theme.colors.primary)
         .accessibilityLabel("Message")
         .accessibilityIdentifier("chatMessageField")
     }

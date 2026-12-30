@@ -12,6 +12,7 @@ struct ChatFooterSendView: View {
     @Binding var text: String
     @Binding var barHeight: CGFloat
     @Binding var isRecordingLocked: Bool
+    @Binding var isHolding: Bool
     let hasPendingRecording: Bool
     let isSending: Bool
     let onSendRecording: () -> Void
@@ -107,6 +108,7 @@ struct ChatFooterSendView: View {
 
     private func handlePress(_ pressing: Bool) {
         guard !showsSend else { return }
+        isHolding = pressing
         if pressing {
             startHoldSequence()
         } else {
