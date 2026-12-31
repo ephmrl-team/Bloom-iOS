@@ -8,52 +8,27 @@ import SwiftUI
 struct ChatView: View {
     let chatId: Int
     let profileZoom: Namespace.ID
-    @Environment(BloomManager.self) private var bloomManager
+    @Environment(BloomManager.self) var bloomManager
     @Environment(NetworkMonitor.self) private var networkMonitor
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State private var lifecycle = ChatLifecycle()
     @State private var keyboard = KeyboardTracker()
+    @State private var picker = ChatPickerModel()
     @State private var contextMenu = ChatContextMenuModel()
     @State private var thread = ChatThreadModel()
     @State private var toolbarIdealWidth: CGFloat = 0
-    @State private var topInset: CGFloat = 0
-    @State private var composerHeight: CGFloat = 0
+    @State var topInset: CGFloat = 0
+    @State private var safeAreaBottom: CGFloat = 0
+    @State var composerHeight: CGFloat = 0
     @State private var avatarFrame: CGRect = .zero
-    @State private var scroll = ChatScrollModel()
-    @State private var mainVoicePlayerVisible = false
-    @State private var threadVoicePlayerVisible = false
-    @State private var mainVoiceMiniPlayer: ChatVoiceMiniPlayerView?
-    @State private var threadVoiceMiniPlayer: ChatVoiceMiniPlayerView?
+    @State var scroll = ChatScrollModel()
+    @State var mainVoicePlayerVisible = false
+    @State var threadVoicePlayerVisible = false
+    @State var mainVoiceMiniPlayer: ChatVoiceMiniPlayerView?
+    @State var threadVoiceMiniPlayer: ChatVoiceMiniPlayerView?
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
-    @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
-    private var store: MessagesStore? {
-        lifecycle.store
-    }
-
-    private var chat: ChatResponse? {
-        bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
-    }
-
-    private var avatarSource: AvatarSource {
-        let recipient = chat?.recipient
-        let name = chat?.title ?? recipient?.displayName ?? recipient?.username ?? String(localized: "Chat")
-        return AvatarSource(
-            id: recipient?.id ?? String(chat?.id ?? 0),
-            name: name,
-            seed: recipient?.username ?? "",
-            image: recipient?.avatar,
-            thumbhash: recipient?.avatarThumbhash
-        )
-    }
-
-    private var threadOpen: Bool {
-        thread.parentID != nil
-    }
-
-    private var accent: AppAccent {
-        AppAccent(rawValue: accentRaw) ?? .blue
-    }
+    @AppStorage(ClearGlassSetting.storageKey) var clearGlass = false
 
     private var scaffold: some View {
         Group {
@@ -72,6 +47,7 @@ struct ChatView: View {
             toolbarIdealWidth = width
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottom in
+            safeAreaBottom = bottom
             keyboard.update(safeAreaBottom: bottom)
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
@@ -85,6 +61,7 @@ struct ChatView: View {
     var body: some View {
         scaffold
             .environment(keyboard)
+            .environment(picker)
             .background {
                 KeyboardTrackerHost(tracker: keyboard)
             }
@@ -114,10 +91,38 @@ struct ChatView: View {
                     )
                 }
             }
+            .overlay {
+                ChatAttachmentPickerOverlay(
+                    picker: picker,
+                    topInset: topInset,
+                    bottomInset: safeAreaBottom,
+                    onCameraImage: { image in
+                        guard let store = lifecycle.store else { return }
+                        ChatAttachmentSender.send(cameraImage: image, store: store, manager: bloomManager)
+                    }
+                )
+                .environment(keyboard)
+            }
             .onAppear {
                 lifecycle.appear(chatID: chatId, manager: bloomManager)
+                keyboard.onPickerDismissRequest = { [weak picker, weak keyboard] in
+                    guard let picker, picker.isPresented else { return }
+                    picker.restoresKeyboard = false
+                    keyboard?.releaseAttachmentPicker()
+                    picker.isPresented = false
+                }
+            }
+            .onChange(of: keyboard.keyboardVisibleHeight) { _, height in
+                guard height != nil, picker.isPresented else { return }
+                picker.restoresKeyboard = false
+                keyboard.handOffAttachmentPickerToKeyboard()
+                picker.isPresented = false
             }
             .onDisappear {
+                keyboard.onPickerDismissRequest = nil
+                picker.isPresented = false
+                picker.restoresKeyboard = false
+                keyboard.releaseAttachmentPicker()
                 keyboard.dismiss()
                 keyboard.resetContextMenuLock()
                 contextMenu.dismissImmediately()
@@ -188,63 +193,31 @@ struct ChatView: View {
 }
 
 extension ChatView {
-    private func messages(_ store: MessagesStore) -> some View {
-        feed(store)
-            .overlay {
-                ChatThreadOverlay(
-                    store: store,
-                    accent: accent,
-                    topInset: topInset,
-                    composerHeight: composerHeight,
-                    uploadProgress: bloomManager.mediaUploadProgress,
-                    peerIsRecording: store.peerIsRecording,
-                    scroll: scroll,
-                    onVoicePlayerVisibility: { visible in
-                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
-                            threadVoicePlayerVisible = visible
-                        }
-                    },
-                    onVoiceMiniPlayerReady: { threadVoiceMiniPlayer = $0 }
-                )
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                ChatComposerInset(scroll: scroll) { composerHeight = $0 }
-                    .disabled(!store.hasMessages && (store.isLoading || store.loadFailed))
-            }
-            .ignoresSafeArea(.container, edges: .bottom)
+    private var store: MessagesStore? {
+        lifecycle.store
     }
 
-    private func setMainVoiceVisible(_ visible: Bool) {
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.235)) {
-            mainVoicePlayerVisible = visible
-        }
+    private var chat: ChatResponse? {
+        bloomManager.conversations.first { $0.id == (store?.chatID ?? chatId) } ?? store?.chat
     }
 
-    @ViewBuilder
-    private func feed(_ store: MessagesStore) -> some View {
-        if !store.hasMessages, store.isLoading {
-            ChatMessagesSkeleton()
-                .ignoresSafeArea()
-        } else {
-            ChatMessageCollectionView(
-                store: store,
-                accent: accent,
-                clearGlass: clearGlass,
-                topInset: topInset,
-                composerHeight: composerHeight,
-                uploadProgress: bloomManager.mediaUploadProgress,
-                peerIsRecording: store.peerIsRecording,
-                scroll: scroll,
-                onVoicePlayerVisibility: setMainVoiceVisible,
-                onVoiceMiniPlayerReady: { mainVoiceMiniPlayer = $0 }
-            )
-            .ignoresSafeArea()
-            .accessibilityIdentifier("chatMessageList")
-            .scrollEdgeEffectHidden(true, for: .all)
-            // The chat behind a thread is blurred and darkened; no extra backdrop layer.
-            .blur(radius: threadOpen ? 11 : 0)
-            .opacity(threadOpen ? 0.5 : 1)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: threadOpen)
-        }
+    private var avatarSource: AvatarSource {
+        let recipient = chat?.recipient
+        let name = chat?.title ?? recipient?.displayName ?? recipient?.username ?? String(localized: "Chat")
+        return AvatarSource(
+            id: recipient?.id ?? String(chat?.id ?? 0),
+            name: name,
+            seed: recipient?.username ?? "",
+            image: recipient?.avatar,
+            thumbhash: recipient?.avatarThumbhash
+        )
+    }
+
+    var threadOpen: Bool {
+        thread.parentID != nil
+    }
+
+    var accent: AppAccent {
+        AppAccent(rawValue: accentRaw) ?? .blue
     }
 }

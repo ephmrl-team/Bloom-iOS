@@ -13,49 +13,9 @@ final class KeyboardTracker: NSObject {
     static let hiddenPadding: CGFloat = 28
     static let visiblePadding: CGFloat = 16
 
-    enum ContextMenuHold: Equatable {
-        case idle
-        case suspended(viewportBottom: CGFloat, restoresKeyboard: Bool)
-        case restoring(viewportBottom: CGFloat)
-
-        var lockedViewportBottom: CGFloat? {
-            switch self {
-            case .idle:
-                return nil
-            case let .suspended(viewportBottom, _):
-                return viewportBottom
-            case let .restoring(viewportBottom):
-                return viewportBottom
-            }
-        }
-
-        mutating func suspend(viewportBottom: CGFloat, restoresKeyboard: Bool) {
-            self = .suspended(viewportBottom: viewportBottom, restoresKeyboard: restoresKeyboard)
-        }
-
-        /// Returns whether the composer should take the keyboard back.
-        mutating func resume() -> Bool {
-            guard case let .suspended(viewportBottom, restoresKeyboard) = self else { return false }
-            guard restoresKeyboard else {
-                self = .idle
-                return false
-            }
-            self = .restoring(viewportBottom: viewportBottom)
-            return true
-        }
-
-        mutating func reset() {
-            self = .idle
-        }
-
-        mutating func keyboardDidRestore() {
-            if case .restoring = self {
-                self = .idle
-            }
-        }
-    }
-
     private(set) var progress: CGFloat = 0
+    /// Per-frame keyboard progress from the system safe area, independent of the picker hold.
+    private(set) var keyboardProgress: CGFloat = 0
     /// Bumped when the back swipe takes the keyboard away, so the composer drops its focus state too.
     private(set) var focusResets = 0
     /// Bumped when the chat menu closes, so the composer takes the keyboard back.
@@ -67,11 +27,21 @@ final class KeyboardTracker: NSObject {
     /// The menu's hold on the keyboard's room; dropped once the keyboard is fully back or the screen goes.
     @ObservationIgnored private var contextMenuHold = ContextMenuHold.idle
     /// The keyboard's own animation, so the feed moves on the same curve instead of a hardcoded one.
-    @ObservationIgnored private var animationDuration: TimeInterval = 0.25
-    @ObservationIgnored private var animationCurve: UIView.AnimationCurve = .easeInOut
+    @ObservationIgnored var animationDuration: TimeInterval = 0.25
+    @ObservationIgnored var animationCurve: UIView.AnimationCurve =
+        .init(rawValue: 7) ?? .easeInOut
+    /// True only while the picker's hold is being applied or released, so the feed can use the
+    /// smooth spring path instead of the keyboard's frame path.
+    @ObservationIgnored var pickerOpenActive = false
+    @ObservationIgnored var pickerReleaseActive = false
+    /// Set when the picker hands the lift over to an opening keyboard; cleared once the keyboard
+    /// is fully up (or never arrives).
+    @ObservationIgnored var pendingPickerRelease = false
     /// Called in the keyboard notification itself, before SwiftUI's next update: the feed starts its
     /// inset animation in the same run loop as UIKit's keyboard, so the two cannot drift apart.
     @ObservationIgnored private var keyboardObservers: [KeyboardObserver] = []
+    /// Lets the chat close its picker when the list scroll asks the keyboard to go away.
+    @ObservationIgnored var onPickerDismissRequest: (() -> Void)?
 
     private final class KeyboardObserver {
         weak var owner: AnyObject?
@@ -134,7 +104,14 @@ final class KeyboardTracker: NSObject {
 
     /// Keyboard height while it is on screen, `nil` when it is hidden. Observed: the feed's inset
     /// and the composer both follow it, so it must invalidate SwiftUI on open and close.
-    private(set) var visibleHeight: CGFloat?
+    private(set) var keyboardVisibleHeight: CGFloat?
+    /// The attachment picker's hold on the keyboard's room. When set, the composer and feed lift
+    /// to that height and stay there while the sheet grows above it.
+    var pickerHeight: CGFloat?
+
+    var visibleHeight: CGFloat? {
+        pickerHeight ?? keyboardVisibleHeight
+    }
 
     /// Empty room under the last message while the menu holds the keyboard's place: it opens up as
     /// the content's bottom edge drops back down and closes again as the keyboard returns, so the
@@ -164,17 +141,22 @@ final class KeyboardTracker: NSObject {
     }
 
     /// Runs the animation with the duration and curve the keyboard is using right now.
-    func animateWithKeyboard(_ animations: @escaping () -> Void) {
+    func animateWithKeyboard(
+        _ animations: @escaping () -> Void,
+        completion: ((Bool) -> Void)? = nil
+    ) {
         let curve = UIView.AnimationOptions(rawValue: UInt(animationCurve.rawValue) << 16)
         UIView.animate(
             withDuration: animationDuration,
             delay: 0,
             options: [.beginFromCurrentState, curve],
-            animations: animations
+            animations: animations,
+            completion: completion
         )
     }
 
     func dismiss() {
+        onPickerDismissRequest?()
         if let window {
             window.endEditing(true)
         } else {
@@ -212,29 +194,40 @@ final class KeyboardTracker: NSObject {
             keyboardHeight = height
         }
         let visible = height > 0 ? height : nil
-        if visibleHeight != visible {
-            visibleHeight = visible
+        if keyboardVisibleHeight != visible {
+            keyboardVisibleHeight = visible
         }
         updateProgress()
+        pickerReleaseActive = false
+        notifyKeyboardObservers()
+    }
+
+    func notifyKeyboardObservers() {
         keyboardObservers.removeAll { $0.owner == nil }
         for observer in keyboardObservers {
             observer.handler()
         }
     }
 
-    private func updateProgress() {
+    func updateProgress() {
         guard let window else { return }
         // The safe area is the system's own per-frame keyboard animation: deriving the progress
         // from it keeps the composer on the keyboard's curve instead of a hardcoded one.
-        let target = Self.progress(
+        let nextKeyboard = Self.progress(
             safeArea: safeAreaBottom,
             restingInset: window.safeAreaInsets.bottom,
             keyboardHeight: keyboardHeight
         )
+        if keyboardProgress != nextKeyboard {
+            keyboardProgress = nextKeyboard
+        }
+        let target: CGFloat = pickerHeight != nil ? 1 : nextKeyboard
         if target >= 1 {
             contextMenuHold.keyboardDidRestore()
         }
-        guard progress != target else { return }
-        progress = target
+        if progress != target {
+            progress = target
+        }
+        finishPendingPickerReleaseIfNeeded()
     }
 }

@@ -16,8 +16,10 @@ struct ChatFooterSendView: View {
     let hasPendingRecording: Bool
     let isSending: Bool
     let onSendRecording: () -> Void
+    let onSendMedia: () -> Void
 
     @Environment(MessagesStore.self) private var store
+    @Environment(ChatPickerModel.self) private var picker
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(AppAccent.storageKey) private var accentRaw = AppAccent.blue.rawValue
 
@@ -31,8 +33,12 @@ struct ChatFooterSendView: View {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    private var hasSelectedMedia: Bool {
+        !picker.selectedAssets.isEmpty
+    }
+
     private var showsSend: Bool {
-        hasText || hasPendingRecording
+        hasText || hasPendingRecording || hasSelectedMedia
     }
 
     private var circleTransition: AnyTransition {
@@ -62,7 +68,12 @@ struct ChatFooterSendView: View {
 
     var body: some View {
         Button {
-            if hasText {
+            if hasSelectedMedia {
+                onSendMedia()
+                if hasText {
+                    send()
+                }
+            } else if hasText {
                 send()
             } else if hasPendingRecording {
                 onSendRecording()

@@ -21,6 +21,10 @@ struct ChatComposerInset: View {
             }
             .padding(.horizontal, KeyboardTracker.padding(for: keyboard.progress))
             .padding(.top, Theme.spacing.md)
-            .padding(.bottom, KeyboardTracker.bottomInset(for: keyboard.progress))
+            .padding(
+                .bottom,
+                KeyboardTracker.bottomInset(for: keyboard.progress) + keyboard.pickerLift
+            )
+            .animation(keyboard.animation, value: keyboard.pickerHeight)
     }
 }

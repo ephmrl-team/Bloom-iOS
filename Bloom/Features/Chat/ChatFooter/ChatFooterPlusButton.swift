@@ -10,6 +10,7 @@ import SwiftUI
 struct ChatFooterPlusButton: View {
     let namespace: Namespace.ID
     var isDelete: Bool = false
+    var isPickerOpen: Bool = false
     var action: () -> Void = {}
 
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
@@ -22,6 +23,8 @@ struct ChatFooterPlusButton: View {
                         .transition(.blurReplace)
                 } else {
                     icon("plus")
+                        .rotationEffect(.degrees(isPickerOpen ? 45 : 0))
+                        .animation(.smooth(duration: 0.235), value: isPickerOpen)
                         .transition(.blurReplace)
                 }
             }

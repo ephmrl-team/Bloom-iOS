@@ -27,7 +27,8 @@ struct ChatFooterView: View {
     @Namespace private var inputNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(KeyboardTracker.self) private var keyboard
+    @Environment(KeyboardTracker.self) var keyboard
+    @Environment(ChatPickerModel.self) var picker
     @Environment(MessagesStore.self) var store
     @Environment(BloomManager.self) var bloomManager
     @AppStorage(ClearGlassSetting.storageKey) private var clearGlass = false
@@ -64,14 +65,6 @@ struct ChatFooterView: View {
         )
     }
 
-    private var previewAnimation: Animation {
-        reduceMotion ? .smooth(duration: 0.2) : ChatScrollButton.morph
-    }
-
-    private var replyPreviewAnimation: Animation {
-        .smooth(duration: 0.235)
-    }
-
     var body: some View {
         GlassEffectContainer(spacing: Theme.spacing.lg) {
             HStack(alignment: .bottom, spacing: Theme.spacing.md) {
@@ -79,9 +72,16 @@ struct ChatFooterView: View {
                     ChatFooterPlusButton(
                         namespace: inputNS,
                         isDelete: hasPendingRecording,
+                        isPickerOpen: picker.isPresented,
                         action: {
-                            if hasPendingRecording, !recorder.isEncoding {
-                                deleteRecording()
+                            if hasPendingRecording {
+                                if !recorder.isEncoding {
+                                    deleteRecording()
+                                }
+                            } else if picker.isPresented {
+                                closePicker()
+                            } else {
+                                openPicker()
                             }
                         }
                     )
@@ -142,6 +142,10 @@ struct ChatFooterView: View {
                 updateRecordingStatus(false)
             }
             recorder.stopPlayback()
+            if picker.isPresented {
+                picker.isPresented = false
+            }
+            keyboard.releaseAttachmentPicker()
             draftSaver?.flush(text)
         }
     }
@@ -187,7 +191,8 @@ struct ChatFooterView: View {
                     isHolding: $isHoldingVoiceButton,
                     hasPendingRecording: hasPendingRecording,
                     isSending: recorder.isEncoding,
-                    onSendRecording: sendRecording
+                    onSendRecording: sendRecording,
+                    onSendMedia: sendSelectedMedia
                 )
                 .opacity(isExpanded ? 0 : 1)
                 .allowsHitTesting(!isExpanded || isHoldingVoiceButton)
@@ -197,11 +202,22 @@ struct ChatFooterView: View {
     }
 }
 
+extension ChatFooterView {
+    private var previewAnimation: Animation {
+        reduceMotion ? .smooth(duration: 0.2) : ChatScrollButton.morph
+    }
+
+    private var replyPreviewAnimation: Animation {
+        .smooth(duration: 0.235)
+    }
+}
+
 #if DEBUG
     #Preview {
         ChatFooterView(scroll: ChatScrollModel())
             .environment(MessagesStore())
             .environment(KeyboardTracker())
+            .environment(ChatPickerModel())
             .environment(BloomManager(backend: MockAPI()))
             .padding(.vertical, KeyboardTracker.hiddenPadding)
     }

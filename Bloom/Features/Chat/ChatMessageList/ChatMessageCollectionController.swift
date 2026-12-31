@@ -45,9 +45,9 @@ final class ChatMessageCollectionController: UIViewController {
     var sticky = ChatStickyDayState()
     let replySwipeIndicator = ChatReplyIndicatorView()
     var replySwipeTriggered = false
-    private var isLoadingOlder = false
+    var isLoadingOlder = false
     var topInset: CGFloat = 0
-    private var composerHeight: CGFloat = 0
+    var composerHeight: CGFloat = 0
     /// The composer's exact height above the screen edge: footer, its paddings and the keyboard.
     var bottomInset: CGFloat {
         guard !previewMode else { return Theme.spacing.lg }
@@ -59,6 +59,9 @@ final class ChatMessageCollectionController: UIViewController {
     }
 
     var hasPositioned = false
+    /// True while an animated keyboard/picker inset change is running, so scroll distance does not
+    /// momentarily jump and flip the scroll-to-bottom button mid-animation.
+    var isAnimatingInset = false
     /// The feed follows the composer and the keyboard while the reader stays on the newest
     /// message. Tracked from the drag, because the offset lags mid-animation during a resize.
     var isPinnedToBottom = true
@@ -101,7 +104,16 @@ final class ChatMessageCollectionController: UIViewController {
     weak var keyboard: KeyboardTracker? {
         didSet {
             guard keyboard !== oldValue else { return }
-            keyboard?.observeKeyboard(self) { [weak self] in self?.applyInsets(animated: true) }
+            keyboard?.observeKeyboard(self) { [weak self] in
+                guard let self, let keyboard = self.keyboard else { return }
+                if keyboard.pickerReleaseActive {
+                    applyInsetsForPickerRelease()
+                } else if keyboard.pickerOpenActive {
+                    applyInsetsForPickerOpen()
+                } else {
+                    applyInsets(animated: true)
+                }
+            }
         }
     }
 
@@ -163,35 +175,6 @@ final class ChatMessageCollectionController: UIViewController {
             reloadPreservingPosition()
         }
         updateStickyDay()
-    }
-
-    func update(_ update: ChatFeedUpdate) {
-        hasMore = update.hasMore
-        isLoadingOlder = update.isLoadingOlder
-        let topInsetChanged = topInset != update.topInset
-        topInset = update.topInset
-        composerHeight = update.composerHeight
-        applyInsets(animated: false)
-        updateLifted(update.lifted)
-        returnSources = update.returnSources
-        applyHiddenMessages(update.hiddenMessages)
-        let accentChanged = update.accent != accent
-        accent = update.accent
-        let clearGlassChanged = update.clearGlass != clearGlass
-        clearGlass = update.clearGlass
-        let unsentChanged = update.unsentIDs != unsentIDs
-        unsentIDs = update.unsentIDs
-        let recordingChanged = updateRecording(update.peerIsRecording)
-        updateUploadProgress(update.uploadProgress)
-        apply(ApplyState(
-            rows: update.rows,
-            appearing: update.appearing,
-            seenID: update.seenID,
-            force: accentChanged || clearGlassChanged || unsentChanged,
-            refreshCells: recordingChanged,
-            rowChange: update.rowChange
-        ))
-        updateVoiceChrome(top: topInsetChanged, accent: accentChanged, glass: clearGlassChanged)
     }
 
     // MARK: - Insets and lift

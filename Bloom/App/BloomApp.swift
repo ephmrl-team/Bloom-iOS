@@ -16,6 +16,7 @@ struct BloomApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
+        KeyboardHeightStore.shared.start()
         let result = Self.createEnvironment()
         _environment = State(initialValue: try? result.get())
         _startupError = State(initialValue: result.failureMessage)

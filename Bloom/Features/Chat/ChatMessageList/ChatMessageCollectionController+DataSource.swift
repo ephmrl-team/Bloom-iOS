@@ -202,7 +202,7 @@ extension ChatMessageCollectionController: UICollectionViewDelegateFlowLayout {
             loadOlderIfNeeded()
         }
         updateStickyDay()
-        if insertDepth == 0 {
+        if insertDepth == 0, !isAnimatingInset {
             onScrollDistance?(max(0, scrollView.contentOffset.y + scrollView.contentInset.top))
         }
         if collectionView.isDragging || collectionView.isDecelerating {

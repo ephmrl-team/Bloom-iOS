@@ -13,6 +13,7 @@ final class ChatScrollBottomAnimator {
     private var targetY: CGFloat = 0
     private var startTime: CFTimeInterval = 0
     private var duration: TimeInterval = 0.5
+    private var damping: Double = 9
     private var completion: (() -> Void)?
 
     var isAnimating: Bool {
@@ -27,7 +28,12 @@ final class ChatScrollBottomAnimator {
         self.scrollView = scrollView
     }
 
-    func animate(to targetY: CGFloat, duration: TimeInterval = 0.5, completion: (() -> Void)? = nil) {
+    func animate(
+        to targetY: CGFloat,
+        duration: TimeInterval = 0.5,
+        damping: Double = 9,
+        completion: (() -> Void)? = nil
+    ) {
         guard let scrollView else {
             completion?()
             return
@@ -43,6 +49,7 @@ final class ChatScrollBottomAnimator {
             completion?()
             return
         }
+        self.damping = damping
         begin(from: startY, to: targetY, duration: duration, completion: completion)
     }
 
@@ -101,7 +108,7 @@ final class ChatScrollBottomAnimator {
         let elapsed = CACurrentMediaTime() - startTime
         let raw = min(max(elapsed / duration, 0), 1)
         // Critically damped spring: zero bounce, settles softly like SwiftUI's `.smooth`.
-        let damped = raw * 9
+        let damped = raw * damping
         let eased = 1 - (1 + damped) * exp(-damped)
         if raw >= 1 {
             scrollView.contentOffset.y = targetY
