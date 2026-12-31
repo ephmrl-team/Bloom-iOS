@@ -41,10 +41,24 @@ extension ChatFooterView {
             store.removePendingAttachment(id: pendingID)
             return
         }
+        startVoiceUpload(
+            input: input,
+            placeholderID: placeholder.id,
+            pendingID: pendingID,
+            cleanupURLs: cleanupURLs
+        )
+    }
+
+    private func startVoiceUpload(
+        input: MediaUploadInput,
+        placeholderID: String,
+        pendingID: Int,
+        cleanupURLs: [URL]
+    ) {
         Task { @MainActor in
             await uploadVoice(
                 input: input,
-                placeholderID: placeholder.id,
+                placeholderID: placeholderID,
                 pendingID: pendingID,
                 cleanupURLs: cleanupURLs
             )

@@ -47,19 +47,8 @@ final class ChatVoiceView: UIView {
         accent: AppAccent
     ) {
         self.metrics = metrics
-        let duration = Double(attachment.durationMs ?? 0) / 1000
-        durationLabel.text = Self.format(duration)
-        let content = item.me ? accent.uiContentColor : UIColor(Theme.colors.text)
-        durationLabel.textColor = content.withAlphaComponent(0.5)
-        if item.me {
-            playButton.backgroundColor = UIColor(
-                Theme.colors.shiftedPreviewBackground(from: accent.color, accent: accent)
-            )
-        } else {
-            playButton.backgroundColor = accent.uiColor
-        }
-        iconView.tintColor = accent.uiContentColor
-        loadingRing.setTint(accent.uiContentColor)
+        durationLabel.text = Self.format(Double(attachment.durationMs ?? 0) / 1000)
+        configureAppearance(item: item, accent: accent)
         let sameAttachment = configuredAttachmentID == attachment.id
         configuredAttachmentID = attachment.id
         waveformView.configure(
@@ -81,6 +70,20 @@ final class ChatVoiceView: UIView {
             setState(progress: 0, isPlaying: false, isLoading: false, uploadProgress: nil)
         }
         setNeedsLayout()
+    }
+
+    private func configureAppearance(item: MessageItem, accent: AppAccent) {
+        let content = item.me ? accent.uiContentColor : UIColor(Theme.colors.text)
+        durationLabel.textColor = content.withAlphaComponent(0.5)
+        if item.me {
+            playButton.backgroundColor = UIColor(
+                Theme.colors.shiftedPreviewBackground(from: accent.color, accent: accent)
+            )
+        } else {
+            playButton.backgroundColor = accent.uiColor
+        }
+        iconView.tintColor = accent.uiContentColor
+        loadingRing.setTint(accent.uiContentColor)
     }
 
     func setState(
