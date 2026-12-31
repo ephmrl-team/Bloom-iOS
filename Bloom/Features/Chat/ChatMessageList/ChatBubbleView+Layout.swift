@@ -7,6 +7,15 @@ import SwiftUI
 import UIKit
 
 extension ChatBubbleView {
+    func layoutMedia(_ metrics: ChatMediaMetrics, radius: CGFloat) {
+        mediaView?.frame = bounds
+        mediaView?.layer.cornerRadius = radius
+        mediaView?.clipsToBounds = true
+        timePill.frame = metrics.timePillFrame
+        timeLabel.isHidden = true
+        statusView.isHidden = true
+    }
+
     func layoutEmoji(_ metrics: ChatBubbleMetrics) {
         let height = isExpanded
             ? max(ChatStatusPillView.expandedHeight, metrics.timeFrame.height)

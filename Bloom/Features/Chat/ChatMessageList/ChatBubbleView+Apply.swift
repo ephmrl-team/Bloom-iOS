@@ -16,6 +16,7 @@ extension ChatBubbleView {
     ) {
         textLabel.attributedText = nil
         linkPreviewView?.isHidden = true
+        mediaView?.isHidden = true
         let voiceView = ensureVoiceView()
         voiceView.isHidden = false
         voiceView.configure(item: item, attachment: attachment, metrics: metrics, accent: accent)
@@ -32,6 +33,7 @@ extension ChatBubbleView {
         textLabel.text = item.content
         linkPreviewView?.isHidden = true
         voiceView?.isHidden = true
+        mediaView?.isHidden = true
         timeLabel.isHidden = true
         timePill.isHidden = false
         timePill.setText(isExpanded ? expandedText : timeText, color: UIColor(Theme.colors.text))
@@ -52,6 +54,7 @@ extension ChatBubbleView {
         let linkPreviewView = ensureLinkPreviewView()
         linkPreviewView.isHidden = false
         voiceView?.isHidden = true
+        mediaView?.isHidden = true
         linkPreviewView.accent = accent
         linkPreviewView.onTap = { [weak self] url in self?.onOpenLink?(url) }
         linkPreviewView.configure(
@@ -63,10 +66,48 @@ extension ChatBubbleView {
         setStatus(nil)
     }
 
+    @discardableResult
+    func ensureMediaView() -> ChatMediaView {
+        if let mediaView {
+            return mediaView
+        }
+        let view = ChatMediaView()
+        view.isHidden = true
+        insertSubview(view, belowSubview: timePill)
+        mediaView = view
+        return view
+    }
+
+    func applyMedia(
+        item: MessageItem,
+        attachments: [MediaAttachment],
+        accent: AppAccent,
+        glass: Bool
+    ) {
+        guard let media = metrics?.media else { return }
+        linkPreviewView?.isHidden = true
+        voiceView?.isHidden = true
+        let mediaView = ensureMediaView()
+        mediaView.isHidden = false
+        mediaView.configure(attachments: attachments, metrics: media, imageLoader: loadPreviewImage)
+        if item.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            textLabel.attributedText = nil
+        } else {
+            let color = item.me ? UIColor(accent.contentColor) : UIColor(Theme.colors.text)
+            textLabel.attributedText = attributedText(item: item, color: color, reservesTime: false)
+        }
+        timeLabel.isHidden = true
+        timePill.isHidden = false
+        timePill.setText(timeText, color: UIColor(Theme.colors.text))
+        timePill.setStyle(clearGlass: glass)
+        setStatus(nil)
+    }
+
     func applyText(item: MessageItem, color: UIColor, accent: AppAccent) {
         textLabel.attributedText = attributedText(item: item, color: color)
         linkPreviewView?.isHidden = true
         voiceView?.isHidden = true
+        mediaView?.isHidden = true
         timePill.isHidden = true
         timeLabel.isHidden = false
         timeLabel.textColor = color.withAlphaComponent(0.5)

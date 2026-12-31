@@ -31,13 +31,29 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: false)
+        guard !isSheetDragging else { return }
         if indexPath.item == 0 {
             handleCameraTap()
         } else if indexPath.item <= extraActions.count {
             callbacks.onAction(extraActions[indexPath.item - 1])
+        } else if allowsMultipleSelection {
+            toggleSelection(at: indexPath.item - prefixCount)
         } else {
             selectPhoto(at: indexPath.item - prefixCount)
         }
+    }
+
+    private func toggleSelection(at assetIndex: Int) {
+        guard let asset = library.asset(at: assetIndex) else { return }
+        if let index = selectedAssets.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }) {
+            selectedAssets.remove(at: index)
+        } else {
+            selectedAssets.append(asset)
+        }
+        let isSelected = selectedAssets.contains { $0.localIdentifier == asset.localIdentifier }
+        let indexPath = IndexPath(item: assetIndex + prefixCount, section: 0)
+        (collectionView.cellForItem(at: indexPath) as? AttachmentPhotoCell)?.setSelected(isSelected)
+        callbacks.onSelectionChanged?(selectedAssets)
     }
 
     private func actionCell(
@@ -66,7 +82,14 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
         }
         let assetIndex = indexPath.item - prefixCount
         if let asset = library.asset(at: assetIndex) {
-            cell.configure(asset: asset, library: library, targetSize: thumbnailPixelSize)
+            let selected = selectedAssets.contains { $0.localIdentifier == asset.localIdentifier }
+            cell.configure(
+                asset: asset,
+                library: library,
+                targetSize: thumbnailPixelSize,
+                allowsMultipleSelection: allowsMultipleSelection,
+                isSelected: selected
+            )
         }
         return cell
     }
@@ -117,5 +140,15 @@ extension AttachmentPickerViewController: UICollectionViewDataSource, UICollecti
         default:
             return nil
         }
+    }
+
+    func showPhotoError() {
+        let alert = UIAlertController(
+            title: String(localized: "Could not load the photo."),
+            message: nil,
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
+        present(alert, animated: true)
     }
 }

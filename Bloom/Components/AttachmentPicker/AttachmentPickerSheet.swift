@@ -6,24 +6,8 @@
 import SwiftUI
 import UIKit
 
-/// Native bottom sheet hosting a pure UIKit photo picker: camera first, optional actions next,
-/// then an edge-to-edge photo grid. The sheet presentation stays native so it stays detached from
-/// the screen edges on modern iOS.
+/// Native bottom sheet hosting the pure UIKit photo picker for avatar selection.
 struct AttachmentPickerSheet: View {
-    private enum Mode {
-        case gallery
-        case files
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .gallery:
-                return "Gallery"
-            case .files:
-                return "Files"
-            }
-        }
-    }
-
     private static let buttonSize: CGFloat = 48
 
     let extraActions: [AttachmentPickerAction]
@@ -31,11 +15,11 @@ struct AttachmentPickerSheet: View {
     let onPhotoData: (Data) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var mode: Mode = .gallery
 
     var body: some View {
         AttachmentPickerControllerView(
             extraActions: extraActions,
+            allowsMultipleSelection: false,
             callbacks: AttachmentPickerCallbacks(
                 onCameraImage: { image in
                     dismiss()
@@ -48,12 +32,11 @@ struct AttachmentPickerSheet: View {
                 onAction: { action in
                     dismiss()
                     action.action()
-                }
+                },
+                onSelectionChanged: nil
             )
         )
-        .overlay(alignment: .bottom) {
-            bottomBar
-        }
+        .overlay(alignment: .bottom) { bottomBar }
         .ignoresSafeArea(.container, edges: .bottom)
         .presentationDetents([.fraction(0.6), .large])
         .presentationDragIndicator(.visible)
@@ -77,22 +60,7 @@ struct AttachmentPickerSheet: View {
             .buttonStyle(.plain)
             .glassEffect(.clear.tint(Theme.colors.black.opacity(0.5)).interactive(), in: .circle)
             .accessibilityLabel("Close")
-
             Spacer(minLength: 0)
-
-            Menu {
-                Button("Gallery") { mode = .gallery }
-                Button("Files") { mode = .files }
-            } label: {
-                Text(mode.title)
-                    .font(.system(size: 17, weight: .medium, design: .rounded))
-                    .foregroundStyle(Theme.colors.white)
-                    .padding(.horizontal, Theme.spacing.xl)
-                    .frame(height: Self.buttonSize)
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.clear.tint(Theme.colors.black.opacity(0.5)).interactive(), in: Capsule())
         }
         .padding(.horizontal, Theme.spacing.xxxl)
         .padding(.top, Theme.spacing.sm)
@@ -100,12 +68,17 @@ struct AttachmentPickerSheet: View {
     }
 }
 
-private struct AttachmentPickerControllerView: UIViewControllerRepresentable {
+struct AttachmentPickerControllerView: UIViewControllerRepresentable {
     let extraActions: [AttachmentPickerAction]
+    let allowsMultipleSelection: Bool
     let callbacks: AttachmentPickerCallbacks
 
     func makeUIViewController(context: Context) -> AttachmentPickerViewController {
-        AttachmentPickerViewController(extraActions: extraActions, callbacks: callbacks)
+        AttachmentPickerViewController(
+            extraActions: extraActions,
+            allowsMultipleSelection: allowsMultipleSelection,
+            callbacks: callbacks
+        )
     }
 
     func updateUIViewController(_ uiViewController: AttachmentPickerViewController, context: Context) {}

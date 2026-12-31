@@ -25,6 +25,11 @@ enum ChatLinkPreviewImageLoader {
         cache.object(forKey: id as NSString)
     }
 
+    static func store(_ image: UIImage, for id: String) {
+        let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
+        cache.setObject(image, forKey: id as NSString, cost: cost)
+    }
+
     static func image(
         for attachment: MediaAttachment,
         loader: @escaping @MainActor (MediaAttachment) async -> UIImage?
@@ -47,6 +52,7 @@ enum ChatLinkPreviewImageLoader {
     }
 
     static func load(attachment: MediaAttachment, manager: BloomManager?) async -> UIImage? {
+        guard attachment.kind != "video" else { return nil }
         let url = diskURL(for: attachment.id)
         if let cached = await loadFromDisk(url: url) {
             return cached

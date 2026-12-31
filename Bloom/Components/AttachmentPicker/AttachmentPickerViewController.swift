@@ -15,6 +15,7 @@ final class AttachmentPickerViewController: UIViewController {
     static let bottomContentInset: CGFloat = 120
 
     let extraActions: [AttachmentPickerAction]
+    let allowsMultipleSelection: Bool
     let callbacks: AttachmentPickerCallbacks
     let library = AttachmentPhotoLibrary()
     let layout = UICollectionViewFlowLayout()
@@ -30,6 +31,8 @@ final class AttachmentPickerViewController: UIViewController {
     var isPresentingCamera = false
     var hiddenSourceIndexPath: IndexPath?
     var layoutSide: CGFloat = 0
+    var selectedAssets: [PHAsset] = []
+    var isSheetDragging = false
 
     var prefixCount: Int {
         1 + extraActions.count
@@ -41,8 +44,13 @@ final class AttachmentPickerViewController: UIViewController {
         return CGSize(width: side, height: side)
     }
 
-    init(extraActions: [AttachmentPickerAction], callbacks: AttachmentPickerCallbacks) {
+    init(
+        extraActions: [AttachmentPickerAction],
+        allowsMultipleSelection: Bool = false,
+        callbacks: AttachmentPickerCallbacks
+    ) {
         self.extraActions = extraActions
+        self.allowsMultipleSelection = allowsMultipleSelection
         self.callbacks = callbacks
         super.init(nibName: nil, bundle: nil)
     }
@@ -216,15 +224,5 @@ final class AttachmentPickerViewController: UIViewController {
             collectionView.isHidden = true
             permissionView.isHidden = false
         }
-    }
-
-    func showPhotoError() {
-        let alert = UIAlertController(
-            title: String(localized: "Could not load the photo."),
-            message: nil,
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel))
-        present(alert, animated: true)
     }
 }

@@ -21,6 +21,7 @@ final class ChatBubbleView: UIView {
     let timePill = ChatTimePillView()
     private(set) var linkPreviewView: ChatLinkPreviewView?
     private(set) var voiceView: ChatVoiceView?
+    var mediaView: ChatMediaView?
     let statusView = UIView()
     let firstCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
     let secondCheck = UIImageView(image: UIImage(named: "checkmark")?.withRenderingMode(.alwaysTemplate))
@@ -107,6 +108,8 @@ final class ChatBubbleView: UIView {
         }
         if let voice = metrics.voice, let attachment = ChatBubbleLayout.voiceAttachment(in: item) {
             applyVoice(item: item, attachment: attachment, metrics: voice, accent: accent)
+        } else if let media = metrics.media, let attachments = ChatBubbleLayout.mediaAttachments(in: item) {
+            applyMedia(item: item, attachments: attachments, accent: accent, glass: glass.clear)
         } else if metrics.emoji {
             applyEmoji(item: item)
         } else if let preview = metrics.preview, item.preview != nil {
@@ -175,7 +178,9 @@ final class ChatBubbleView: UIView {
         glassBackground?.frame = bounds
         glassBackground?.layer.cornerRadius = radius
         textLabel.frame = metrics.textFrame
-        if metrics.voice != nil {
+        if let media = metrics.media {
+            layoutMedia(media, radius: radius)
+        } else if metrics.voice != nil {
             voiceView?.frame = bounds
             timeLabel.frame = metrics.timeFrame
             statusView.isHidden = true
